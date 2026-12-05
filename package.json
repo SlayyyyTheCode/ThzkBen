@@ -1,0 +1,12 @@
+{
+  "name": "sql-dojo",
+  "version": "1.0.0",
+  "description": "Personal SQL practice platform: 100 graded questions, in-browser SQLite, soft timers, served over HTTPS on localhost.",
+  "private": true,
+  "scripts": {
+    "start": "node server.js",
+    "validate": "node scripts/validate.js"
+  },
+  "engines": { "node": ">=18" },
+  "license": "MIT"
+}

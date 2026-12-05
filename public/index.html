@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SQL Dojo — learn SQL by doing</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🥋</text></svg>">
+  <link rel="stylesheet" href="vendor/codemirror/codemirror.css">
+  <link rel="stylesheet" href="vendor/codemirror/theme/material-darker.css">
+  <link rel="stylesheet" href="vendor/codemirror/addon/show-hint.css">
+  <link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+  <header class="topbar">
+    <button class="icon-btn" id="btnDrawer" title="Question list (Alt+L)">☰</button>
+    <div class="brand">SQL <span>Dojo</span></div>
+    <div class="progress-wrap" title="Solved questions">
+      <div class="progress"><div class="progress-fill" id="progressFill"></div></div>
+      <span id="progressText">0 / 100</span>
+    </div>
+    <div class="diff-stats" id="diffStats"></div>
+    <div class="spacer"></div>
+    <button class="btn ghost" id="btnCheat">📘 Cheat sheet</button>
+    <button class="btn ghost" id="btnSwap" title="Swap question / editor sides">⇄ Swap</button>
+    <button class="icon-btn" id="btnSettings" title="Settings">⚙</button>
+  </header>
+
+  <main class="split" id="split">
+    <section class="pane" id="questionPane">
+      <div class="q-head">
+        <div class="q-title-row">
+          <h1 id="qTitle"></h1>
+          <span class="badge" id="qDiff"></span>
+          <span class="status-pill" id="qStatus"></span>
+        </div>
+        <div class="q-meta" id="qMeta"></div>
+      </div>
+      <nav class="tabs" id="leftTabs">
+        <button data-tab="desc" class="active">Description</button>
+        <button data-tab="schema">Schema &amp; Data</button>
+        <button data-tab="solution">Solution</button>
+      </nav>
+      <div class="tab-body" id="tab-desc"></div>
+      <div class="tab-body hidden" id="tab-schema"></div>
+      <div class="tab-body hidden" id="tab-solution"></div>
+      <div class="q-nav">
+        <button class="btn" id="btnPrev">← Prev</button>
+        <button class="btn" id="btnRandom" title="Random unsolved question">🎲 Random unsolved</button>
+        <button class="btn" id="btnNext">Next →</button>
+      </div>
+    </section>
+
+    <div class="gutter gutter-v" id="gutterV"></div>
+
+    <section class="pane" id="editorPane">
+      <div class="toolbar">
+        <div class="timer" id="timer" title="Soft timer — it never locks you out">
+          <span class="timer-label" id="timerLabel">⏱</span>
+          <span class="timer-value" id="timerValue">--:--</span>
+          <button class="icon-btn sm" id="btnTimerPause" title="Pause / resume">⏸</button>
+          <button class="icon-btn sm" id="btnTimerAdd" title="Add 5 minutes">+5</button>
+          <button class="icon-btn sm" id="btnTimerReset" title="Restart timer">↺</button>
+        </div>
+        <div class="spacer"></div>
+        <button class="btn ghost" id="btnResetCode" title="Reset editor to starter code">Reset code</button>
+        <button class="btn" id="btnRun" title="Run (Ctrl/Cmd+Enter). Runs the selection if text is selected.">▶ Run</button>
+        <button class="btn primary" id="btnSubmit" title="Submit (Ctrl/Cmd+Shift+Enter)">Submit</button>
+      </div>
+      <div class="editor-wrap" id="editorWrap"><textarea id="editor"></textarea></div>
+      <div class="gutter gutter-h" id="gutterH"></div>
+      <div class="output" id="output">
+        <nav class="tabs small" id="outTabs">
+          <button data-tab="result" class="active">Result</button>
+          <button data-tab="expected" id="expectedTabBtn" class="hidden">Expected output</button>
+          <span class="spacer"></span>
+          <span class="out-info" id="outInfo"></span>
+        </nav>
+        <div class="verdict hidden" id="verdict"></div>
+        <div class="out-body" id="out-result"><div class="placeholder">Write a query and press <kbd>Ctrl</kbd>+<kbd>Enter</kbd> to run it.<br>Press <b>Submit</b> when you think it's right.</div></div>
+        <div class="out-body hidden" id="out-expected"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Question drawer -->
+  <aside class="drawer" id="drawer">
+    <div class="drawer-head">
+      <input type="search" id="qSearch" placeholder="Search title or concept…">
+      <button class="icon-btn" id="btnDrawerClose">✕</button>
+    </div>
+    <div class="filters" id="filters">
+      <select id="fDiff"><option value="">All levels</option><option>Easy</option><option>Medium</option><option>Hard</option><option>Extreme</option></select>
+      <select id="fStatus"><option value="">Any status</option><option value="solved">Solved</option><option value="attempted">Attempted</option><option value="todo">Not started</option></select>
+      <select id="fSchema"><option value="">All datasets</option></select>
+    </div>
+    <ul class="q-list" id="qList"></ul>
+  </aside>
+  <div class="scrim hidden" id="scrim"></div>
+
+  <!-- Modals -->
+  <div class="modal hidden" id="modalCheat"><div class="modal-card wide">
+    <div class="modal-head"><h2>SQL cheat sheet (SQLite dialect)</h2><button class="icon-btn" data-close>✕</button></div>
+    <div class="modal-body cheat" id="cheatBody"></div>
+  </div></div>
+
+  <div class="modal hidden" id="modalSettings"><div class="modal-card">
+    <div class="modal-head"><h2>Settings</h2><button class="icon-btn" data-close>✕</button></div>
+    <div class="modal-body settings">
+      <label>Timer pace
+        <select id="sPace">
+          <option value="1.5">Relaxed — 1.5× time (recommended to start)</option>
+          <option value="1">Standard</option>
+          <option value="0.6">Interview — 0.6× time</option>
+          <option value="0">Off — no timer</option>
+        </select>
+      </label>
+      <p class="muted" id="paceTable"></p>
+      <label><input type="checkbox" id="sAutoPause"> Pause the timer when this tab is hidden</label>
+      <label>Editor font size <input type="range" id="sFont" min="12" max="20" step="1"> <span id="sFontVal"></span>px</label>
+      <hr>
+      <div class="row">
+        <button class="btn" id="btnExport">Export progress</button>
+        <label class="btn">Import progress<input type="file" id="fileImport" accept="application/json" hidden></label>
+        <button class="btn danger" id="btnResetAll">Reset all progress</button>
+      </div>
+    </div>
+  </div></div>
+
+  <div class="toast hidden" id="toast"></div>
+
+  <script src="vendor/codemirror/codemirror.js"></script>
+  <script src="vendor/codemirror/mode/sql.js"></script>
+  <script src="vendor/codemirror/addon/show-hint.js"></script>
+  <script src="vendor/codemirror/addon/sql-hint.js"></script>
+  <script src="vendor/codemirror/addon/matchbrackets.js"></script>
+  <script src="vendor/codemirror/addon/closebrackets.js"></script>
+  <script src="js/schemas.js"></script>
+  <script src="js/questions.js"></script>
+  <script src="js/grader.js"></script>
+  <script src="js/cheatsheet.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
