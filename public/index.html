@@ -4,24 +4,26 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>SQL Dojo — learn SQL by doing</title>
+  <meta name="description" content="Practise SQL with 100 graded questions and 20 mini-projects, right in your browser.">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🥋</text></svg>">
   <link rel="stylesheet" href="vendor/codemirror/codemirror.css">
-  <link rel="stylesheet" href="vendor/codemirror/theme/material-darker.css">
   <link rel="stylesheet" href="vendor/codemirror/addon/show-hint.css">
   <link rel="stylesheet" href="css/app.css">
 </head>
 <body>
   <header class="topbar">
-    <button class="icon-btn" id="btnDrawer" title="Question list (Alt+L)">☰</button>
+    <button class="icon-btn" id="btnDrawer" title="Question & project list (Alt+L)">☰</button>
     <div class="brand">SQL <span>Dojo</span></div>
-    <div class="progress-wrap" title="Solved questions">
+    <div class="progress-wrap" title="Solved questions and completed projects">
       <div class="progress"><div class="progress-fill" id="progressFill"></div></div>
-      <span id="progressText">0 / 100</span>
+      <span id="progressText">0 / 120</span>
     </div>
     <div class="diff-stats" id="diffStats"></div>
     <div class="spacer"></div>
-    <button class="btn ghost" id="btnCheat">📘 Cheat sheet</button>
-    <button class="btn ghost" id="btnSwap" title="Swap question / editor sides">⇄ Swap</button>
+    <button class="btn ghost" id="btnProjects" title="Jump to the mini-projects">🧩 <span class="lbl">Projects</span></button>
+    <button class="btn ghost" id="btnCheat">📘 <span class="lbl">Cheat sheet</span></button>
+    <button class="btn ghost" id="btnSwap" title="Swap question / editor sides">⇄ <span class="lbl">Swap</span></button>
+    <button class="btn danger" id="btnReset" title="Reset progress so you can try again">↺ <span class="lbl">Reset</span></button>
     <button class="icon-btn" id="btnSettings" title="Settings">⚙</button>
   </header>
 
@@ -45,7 +47,7 @@
       <div class="tab-body hidden" id="tab-solution"></div>
       <div class="q-nav">
         <button class="btn" id="btnPrev">← Prev</button>
-        <button class="btn" id="btnRandom" title="Random unsolved question">🎲 Random unsolved</button>
+        <button class="btn" id="btnRandom" title="Random unsolved item">🎲 Random unsolved</button>
         <button class="btn" id="btnNext">Next →</button>
       </div>
     </section>
@@ -62,7 +64,7 @@
           <button class="icon-btn sm" id="btnTimerReset" title="Restart timer">↺</button>
         </div>
         <div class="spacer"></div>
-        <button class="btn ghost" id="btnResetCode" title="Reset editor to starter code">Reset code</button>
+        <button class="btn ghost" id="btnResetCode" title="Reset editor to starter code">Clear editor</button>
         <button class="btn" id="btnRun" title="Run (Ctrl/Cmd+Enter). Runs the selection if text is selected.">▶ Run</button>
         <button class="btn primary" id="btnSubmit" title="Submit (Ctrl/Cmd+Shift+Enter)">Submit</button>
       </div>
@@ -76,21 +78,26 @@
           <span class="out-info" id="outInfo"></span>
         </nav>
         <div class="verdict hidden" id="verdict"></div>
-        <div class="out-body" id="out-result"><div class="placeholder">Write a query and press <kbd>Ctrl</kbd>+<kbd>Enter</kbd> to run it.<br>Press <b>Submit</b> when you think it's right.</div></div>
+        <div class="out-body" id="out-result"></div>
         <div class="out-body hidden" id="out-expected"></div>
       </div>
     </section>
   </main>
 
-  <!-- Question drawer -->
+  <!-- Question / project drawer -->
   <aside class="drawer" id="drawer">
     <div class="drawer-head">
       <input type="search" id="qSearch" placeholder="Search title or concept…">
       <button class="icon-btn" id="btnDrawerClose">✕</button>
     </div>
-    <div class="filters" id="filters">
-      <select id="fDiff"><option value="">All levels</option><option>Easy</option><option>Medium</option><option>Hard</option><option>Extreme</option></select>
-      <select id="fStatus"><option value="">Any status</option><option value="solved">Solved</option><option value="attempted">Attempted</option><option value="todo">Not started</option></select>
+    <div class="mode-switch" id="modeSwitch">
+      <button data-mode="all" class="active">All</button>
+      <button data-mode="q">Questions</button>
+      <button data-mode="p">🧩 Projects</button>
+    </div>
+    <div class="filters">
+      <select id="fDiff"><option value="">All levels</option><option>Easy</option><option>Medium</option><option>Hard</option><option>Extreme</option><option value="Project">Mini-projects</option></select>
+      <select id="fStatus"><option value="">Any status</option><option value="solved">Solved</option><option value="attempted">In progress</option><option value="todo">Not started</option></select>
       <select id="fSchema"><option value="">All datasets</option></select>
     </div>
     <ul class="q-list" id="qList"></ul>
@@ -101,6 +108,31 @@
   <div class="modal hidden" id="modalCheat"><div class="modal-card wide">
     <div class="modal-head"><h2>SQL cheat sheet (SQLite dialect)</h2><button class="icon-btn" data-close>✕</button></div>
     <div class="modal-body cheat" id="cheatBody"></div>
+  </div></div>
+
+  <div class="modal hidden" id="modalReset"><div class="modal-card">
+    <div class="modal-head"><h2>↺ Reset progress</h2><button class="icon-btn" data-close>✕</button></div>
+    <div class="modal-body settings">
+      <label>What do you want to try again?
+        <select id="rScope">
+          <option value="current">Only the current question / project</option>
+          <option value="all">Everything (100 questions + 20 projects)</option>
+          <option value="questions">All 100 questions</option>
+          <option value="projects">All 20 mini-projects</option>
+          <option value="Easy">Easy questions only</option>
+          <option value="Medium">Medium questions only</option>
+          <option value="Hard">Hard questions only</option>
+          <option value="Extreme">Extreme questions only</option>
+        </select>
+      </label>
+      <label><input type="checkbox" id="rCode" checked> Also clear my saved SQL (start from a blank editor)</label>
+      <div class="reset-preview" id="rPreview"></div>
+      <div class="row">
+        <button class="btn danger" id="btnDoReset">Reset</button>
+        <button class="btn" data-close>Cancel</button>
+      </div>
+      <p class="muted" style="font-size:12.5px">Tip: use <b>Export progress</b> in ⚙ Settings first if you want a backup.</p>
+    </div>
   </div></div>
 
   <div class="modal hidden" id="modalSettings"><div class="modal-card">
@@ -121,7 +153,6 @@
       <div class="row">
         <button class="btn" id="btnExport">Export progress</button>
         <label class="btn">Import progress<input type="file" id="fileImport" accept="application/json" hidden></label>
-        <button class="btn danger" id="btnResetAll">Reset all progress</button>
       </div>
     </div>
   </div></div>
@@ -136,6 +167,7 @@
   <script src="vendor/codemirror/addon/closebrackets.js"></script>
   <script src="js/schemas.js"></script>
   <script src="js/questions.js"></script>
+  <script src="js/projects.js"></script>
   <script src="js/grader.js"></script>
   <script src="js/cheatsheet.js"></script>
   <script src="js/app.js"></script>

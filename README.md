@@ -3,12 +3,18 @@
 A personal SQL practice platform built for learning from zero. You get a question on one side and a SQL editor on the other. Press **Submit** and your query is graded against a reference answer.
 
 - **100 questions** in four levels: 35 Easy, 35 Medium, 20 Hard and 10 Extreme. They are LeetCode-style and use 6 realistic datasets: Company HR, Online Shop, Airline Ops, IoT Sensors, Logistics and App Analytics.
+- **20 mini-projects.** Each is a workplace scenario with 4 graded tasks and a longer timer (45–120 min at Standard pace). They run from Beginner to Expert, and some include write tasks (`UPDATE`, `DELETE`, `CREATE VIEW`, `CREATE TABLE`).
+- **Reset button.** Start over on the current question, one difficulty level, all questions, all projects, or everything.
 - **Real SQL engine in the browser.** SQLite is compiled to WebAssembly, so there is no database to install. Each run gets a fresh copy of the data, so a `DELETE` can't break anything.
 - **Soft timer per question.** It never locks you out. When time runs out it switches to overtime. You can pause it, add 5 minutes or turn it off.
 - **Learning aids:** a hint for each question, a reference solution you have to choose to reveal, an "expected output" view after a wrong answer, plain-English explanations of common errors, a schema browser with sample rows, autocomplete and a cheat sheet.
 - Progress, code and timers are saved in your browser (localStorage). You can export or import them from Settings.
 
-## Run it (HTTPS on localhost)
+## Hosted version
+
+The app is deployed on Vercel from this repository's default branch, and every push redeploys it. The Vercel build runs `node scripts/validate.js`, so a broken question fails the deploy instead of going live. Progress is stored in each browser, not on a server.
+
+## Run it locally (HTTPS on localhost)
 
 You need **Node.js 18+** and **OpenSSL**. OpenSSL comes with macOS and Linux, and with Git for Windows. There is nothing to `npm install`.
 
@@ -44,6 +50,7 @@ PORT=9443 npm start
 | Medium  | 20 min   | 30 min                  | 12 min           |
 | Hard    | 35 min   | 53 min                  | 21 min           |
 | Extreme | 50 min   | 75 min                  | 30 min           |
+| Project | 45–120 min | 68–180 min            | 27–72 min        |
 
 Start on Relaxed. Move to Standard once Easy questions feel routine, and use Interview pace for mock interviews.
 
@@ -74,18 +81,47 @@ Your final `SELECT` is compared with the reference solution's output:
 | 71–90 | Hard | CTEs, LAG, running totals, window frames, gaps & islands, retention, recursive CTEs (hierarchies, time series), Pareto |
 | 91–100 | Extreme | Median without MEDIAN, sensor breach detection, market basket, rolling distinct counts, cohort retention, fleet utilisation, graph path-finding, referral trees, RFM segmentation |
 
+### Mini-projects
+
+| # | Level | Project | Dataset |
+|---|---|---|---|
+| 101 | Beginner | HR Onboarding Report | Company HR |
+| 102 | Beginner | Store Catalogue Audit | Online Shop |
+| 103 | Beginner | Flight Ops Daily Brief | Airline Ops |
+| 104 | Beginner | Customer Data Cleanup (UPDATE/DELETE) | Online Shop |
+| 105 | Beginner | Sales Dashboard | Online Shop |
+| 106 | Intermediate | Sensor Health Check | IoT Sensors |
+| 107 | Intermediate | Delivery Network Review | Logistics |
+| 108 | Intermediate | Project Staffing & Budget | Company HR |
+| 109 | Intermediate | Passenger Loyalty Program | Airline Ops |
+| 110 | Intermediate | Subscription Revenue | App Analytics |
+| 111 | Intermediate | Engagement Analytics | App Analytics |
+| 112 | Intermediate | Referral Programme ROI | Online Shop |
+| 113 | Advanced | Hangar Climate Report | IoT Sensors |
+| 114 | Advanced | Fleet Maintenance Planner | Airline Ops |
+| 115 | Advanced | Payroll Restructure (UPDATE/VIEW/TABLE) | Company HR |
+| 116 | Advanced | Order Fulfilment SLA | Online Shop |
+| 117 | Advanced | Route Network Analysis | Airline Ops |
+| 118 | Expert | Cold-Chain Compliance Audit | IoT Sensors |
+| 119 | Expert | Customer Lifetime Value | Online Shop |
+| 120 | Expert | Capstone: Logistics Scorecard | Logistics |
+
+Each task runs on a fresh copy of the data. In write tasks, end your submission with a `SELECT` that shows the result.
+
 ## Project layout
 
 ```
 server.js                 HTTPS static server, no dependencies
 public/index.html         App shell
 public/js/questions.js    The question bank (add questions here)
+public/js/projects.js     The 20 mini-projects
 public/js/schemas.js      Datasets (CREATE TABLE + INSERT)
 public/js/grader.js       Compares your result with the expected result
 public/js/sql-worker.js   Runs SQL in a Web Worker and stops runaway queries after 8 s
 public/js/app.js          UI logic
 public/vendor/            sql.js (SQLite WASM) and CodeMirror 5, bundled so the app works offline
-scripts/validate.js       Runs every reference solution as a sanity check
+scripts/validate.js       Runs every reference solution as a sanity check (also the Vercel build step)
+vercel.json               Vercel static hosting config
 ```
 
 ## Adding questions
