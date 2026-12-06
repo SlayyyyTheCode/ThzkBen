@@ -19,12 +19,15 @@ window.SITE = {
   careers: [
     {
       id: "beyondsoft",
-      company: "Beyondsoft GovTech",
-      role: "Your Role Title",
-      period: "Start – End",
+      company: "Beyondsoft, GovTech, ST Engineering",
+      role: "AI Solution Architect",
+      period: "July 2026 – Present",
       location: "Singapore",
       summary:
-        "A short summary of what you did at Beyondsoft GovTech: the team, the problems you owned and the impact you made.",
+        "AI Solution Architect / AI Consultant specialising in enterprise AI, automation and intelligent systems. " +
+        "Experienced in advising C-suite and senior stakeholders, identifying high-impact AI opportunities, shaping solutions " +
+        "and supporting business development and client engagements. Technical background includes agentic AI, LLMs, RAG, " +
+        "computer vision, robotics and end-to-end AI solution delivery.",
       highlights: [
         { label: "Highlight one", text: "Short description of the work" },
         { label: "Highlight two", text: "Short description of the work" },
@@ -42,11 +45,17 @@ window.SITE = {
     {
       id: "st-engineering",
       company: "ST Engineering",
-      role: "Your Role Title",
-      period: "Start – End",
+      role: "Senior R&D Engineer (Applied AI)",
+      period: "September 2020 – November 2025",
       location: "Singapore",
       summary:
-        "A short summary of what you did at ST Engineering: the systems you worked on, the tools you used and what shipped.",
+        "I have led digital MRO and robotics initiatives, including drilling robots, UAV cleaning systems and automated " +
+        "inspections, achieving up to 50% cost and time savings and ~SGD 500K annual savings through predictive maintenance. " +
+        "I have worked closely with Airbus, Boeing, vendors and overseas partners to deliver AI and automation solutions, " +
+        "while driving MoUs and technology roadmaps to align R&D with commercialisation goals. Beyond project execution, " +
+        "I have supported teams by delivering prototypes such as AI defect detection and automated sorting systems, " +
+        "authoring ISO/HIRA/technical documents and securing patents to protect IP. I also mentor junior engineers on AI, " +
+        "robotics and process optimisation, strengthening team capability and knowledge transfer.",
       highlights: [
         { label: "Highlight one", text: "Short description of the work" },
         { label: "Highlight two", text: "Short description of the work" },
@@ -65,8 +74,9 @@ window.SITE = {
 
   /* ---- Connect ---------------------------------------------------------- */
   connect: {
-    email: "",     // e.g. "you@example.com" — the Connect button becomes a mailto link
-    linkedin: "",  // full URL
-    github: ""     // full URL
+    email: "Jiash3n@hotmail.com",                              // Connect button becomes a mailto link
+    linkedin: "https://www.linkedin.com/in/bentanjiashen/",
+    github: "",                                                // e.g. "https://github.com/your-username"
+    portfolio: "https://slayyyythecode.github.io/Portfolio-/"
   }
 };
