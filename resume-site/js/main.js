@@ -226,6 +226,20 @@
       '<h3 class="skill-group">' + esc(g.group) + '</h3><ul class="skill-tags">' +
       g.items.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join("") + '</ul></div>';
   }).join("");
+  var DEPLOY_ICONS = [
+    '<svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><path d="M14 17.5h7M17.5 14v7"/></svg>',
+    '<svg viewBox="0 0 24 24"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M4 7.5l8 4.5 8-4.5M12 12v9"/></svg>',
+    '<svg viewBox="0 0 24 24"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg>',
+    '<svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="6" rx="1"/><rect x="3" y="14" width="18" height="6" rx="1"/><path d="M7 7h.01M7 17h.01M11 7h6M11 17h6"/></svg>'
+  ];
+  $("#deployGrid").innerHTML = (S.deployment || []).map(function (d, i) {
+    return '<article class="deploy-card" data-reveal>' +
+      '<div class="deploy-top"><span class="deploy-icon">' + DEPLOY_ICONS[i % DEPLOY_ICONS.length] + '</span>' +
+      '<div><h4 class="deploy-name">' + esc(d.name) + '</h4><p class="deploy-use">' + esc(d.use) + '</p></div></div>' +
+      '<p class="deploy-label">Tools</p><ul class="skill-tags">' + d.tools.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join("") + '</ul>' +
+      '<p class="deploy-label">Approach</p><ol class="deploy-steps">' +
+      d.steps.map(function (st) { return '<li><span>' + esc(st) + '</span></li>'; }).join("") + '</ol></article>';
+  }).join("");
   $("#certList").innerHTML = (S.certifications || []).map(function (c) { return '<li>' + esc(c) + '</li>'; }).join("");
 
   /* ---------------------------------------------------------------- connect */

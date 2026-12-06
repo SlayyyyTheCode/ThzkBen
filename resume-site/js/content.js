@@ -178,7 +178,7 @@ window.SITE = {
   /* ---- Skills & Tools ---------------------------------------------------- */
   skills: [
     { group: "AI / Machine Learning", items: ["TensorFlow", "LangChain", "RAG pipelines", "Prompt engineering", "Computer vision", "Multimodal AI (VQA)"] },
-    { group: "MLOps & Deployment", items: ["Google Vertex AI", "GovPaaS", "Rabbit Deploy", "Model lifecycle & monitoring"] },
+    { group: "MLOps & Model Lifecycle", items: ["Google Vertex AI", "Training & evaluation", "Pipelines", "Model monitoring"] },
     { group: "Programming & Data", items: ["Python", "SQL", "R", "Feature engineering", "Statistical modelling", "API integration"] },
     { group: "Prototyping & Automation", items: ["Figma", "Figma Make", "Google NotebookLM"] },
     { group: "Dev Environment & AI Tooling", items: ["Jupyter", "PyCharm", "VS Code", "Ollama", "Claude Code"] },
@@ -186,6 +186,34 @@ window.SITE = {
     { group: "Engineering & Simulation", items: ["MATLAB", "ANSYS Fluent (CFD)", "Abaqus"] },
     { group: "Enterprise Workflow", items: ["ServiceNow", "Jira", "Confluence", "GitHub", "Slack + Glean"] }
   ],
+  /* How I take AI from prototype to production. steps = the approach, in order. */
+  deployment: [
+    {
+      name: "Low-code / No-code",
+      use: "Fastest path from idea to a working product",
+      tools: ["Figma Make", "Claude Code", "Rabbit Deploy", "GovPaaS", "n8n", "Workato"],
+      steps: ["Build POC", "Connect APIs", "Configure workflows", "Deploy to managed platform"]
+    },
+    {
+      name: "Containerised",
+      use: "Portable, scalable services",
+      tools: ["Docker", "Docker Compose", "AWS ECR", "ECS", "Fargate", "Kubernetes"],
+      steps: ["Develop application", "Package as Docker image", "Push to ECR", "Deploy on ECS / Fargate or Kubernetes"]
+    },
+    {
+      name: "Serverless / Event-driven",
+      use: "Pay-per-use workloads triggered on demand",
+      tools: ["AWS Lambda", "SQS", "API Gateway", "EventBridge", "RDS", "S3"],
+      steps: ["Trigger by API, event or schedule", "Process in Lambda", "Store in database or object storage"]
+    },
+    {
+      name: "On-premises / Private infrastructure",
+      use: "Models and data stay inside the organisation",
+      tools: ["Local GPU servers", "Ollama", "GGUF models", "gpt-oss", "Gemma", "Local LLM inference"],
+      steps: ["Host models on internal infrastructure", "Run application services", "Expose through internal APIs"]
+    }
+  ],
+
   certifications: [
     "AI Singapore – AI & Data Science Programme",
     "IBM Machine Learning / Data Science Professional Certificate",
