@@ -1,54 +1,119 @@
 #!/usr/bin/env node
-/* Runs every reference solution against its dataset and sanity-checks the question bank.
-   Usage: node scripts/validate.js [--show <id>] */
+/*
+ * Sanity-checks every track. Runs as the Vercel build step, so a broken question never ships.
+ *  - SQL:     every reference solution runs on its dataset and returns rows with the declared columns
+ *  - Python:  every reference solution passes all its tests in real CPython (Pyodide); every starter fails
+ *  - DevOps:  every reference solution meets all acceptance criteria; every starter misses at least one
+ *  - Quizzes: structure, answer indexes, explanations
+ * Usage: node scripts/validate.js [--show <sqlId>]
+ */
 const path = require('path');
-const initSqlJs = require('../public/vendor/sqljs/sql-wasm.js');
-const SCHEMAS = require('../public/js/schemas.js');
-const QUESTIONS = require('../public/js/questions.js');
-const PROJECTS = require('../public/js/projects.js');
-const { compare } = require('../public/js/grader.js');
+const pub = (p) => path.join(__dirname, '../public', p);
+const initSqlJs = require(pub('vendor/sqljs/sql-wasm.js'));
+const SCHEMAS = require(pub('js/schemas.js'));
+const QUESTIONS = require(pub('js/questions.js'));
+const PROJECTS = require(pub('js/projects.js'));
+const PY_QUESTIONS = require(pub('js/py-questions.js'));
+const PY_PROJECTS = require(pub('js/py-projects.js'));
+const DEVOPS = require(pub('js/devops-projects.js'));
+const { SEC_QUESTIONS, AI_QUESTIONS } = require(pub('js/quizzes.js'));
+const { compare } = require(pub('js/grader.js'));
+const { runChecks } = require(pub('js/config-checker.js'));
+const PY_HARNESS = require(pub('js/py-harness.js'));
 
+const LEVELS = ['Easy', 'Medium', 'Hard', 'Extreme'];
 const showIdx = process.argv.indexOf('--show');
 const showId = showIdx > -1 ? Number(process.argv[showIdx + 1]) : null;
+let failures = 0;
+const fail = (msg) => { console.error('✗ ' + msg); failures++; };
 
-initSqlJs({ locateFile: (f) => path.join(__dirname, '../public/vendor/sqljs', f) }).then((SQL) => {
-  let failures = 0;
+function checkIds(name, items, expectedCount) {
   const ids = new Set();
-  const counts = {};
-  // Flatten: each project task is checked like a question.
-  const items = [];
-  for (const q of QUESTIONS.concat(PROJECTS)) {
-    counts[q.difficulty] = (counts[q.difficulty] || 0) + 1;
-    if (ids.has(q.id)) { console.error(`Duplicate id ${q.id}`); failures++; }
-    ids.add(q.id);
-    if (q.tasks) {
-      if (!q.minutes || !q.brief || q.tasks.length < 3) { console.error(`P${q.id}: needs minutes, brief and >= 3 tasks`); failures++; }
-      q.tasks.forEach((t, i) => items.push({ ...t, id: `${q.id}.${i + 1}`, schema: q.schema, showKey: q.id }));
-    } else items.push({ ...q, showKey: q.id });
-  }
-  for (const q of items) {
-    if (!SCHEMAS[q.schema]) { console.error(`Q${q.id}: unknown schema ${q.schema}`); failures++; continue; }
+  items.forEach((q) => { if (ids.has(q.id)) fail(`${name}: duplicate id ${q.id}`); ids.add(q.id); });
+  if (expectedCount != null && items.length !== expectedCount) fail(`${name}: expected ${expectedCount} items, found ${items.length}`);
+  items.forEach((q) => {
+    if (!q.title) fail(`${name} #${q.id}: missing title`);
+    if (q.tasks) { if (!q.minutes || !q.brief || !q.level || q.tasks.length < 3) fail(`${name} #${q.id}: projects need minutes, brief, level and >= 3 tasks`); }
+    else if (!LEVELS.includes(q.difficulty)) fail(`${name} #${q.id}: bad difficulty ${q.difficulty}`);
+  });
+}
+const flatten = (items) => items.flatMap((q) => (q.tasks ? q.tasks.map((t, i) => ({ ...t, schema: q.schema, label: `${q.id}.${i + 1}`, parent: q.id })) : [{ ...q, label: String(q.id), parent: q.id }]));
+const counts = (items) => items.reduce((m, q) => ((m[q.difficulty] = (m[q.difficulty] || 0) + 1), m), {});
+
+async function validateSql() {
+  checkIds('SQL', QUESTIONS.concat(PROJECTS));
+  const SQL = await initSqlJs({ locateFile: (f) => pub('vendor/sqljs/' + f) });
+  const units = flatten(QUESTIONS.concat(PROJECTS));
+  for (const u of units) {
+    if (!SCHEMAS[u.schema]) { fail(`SQL ${u.label}: unknown schema ${u.schema}`); continue; }
     const db = new SQL.Database();
     try {
-      db.exec(SCHEMAS[q.schema].sql);
-      const res = db.exec(q.solution);
+      db.exec(SCHEMAS[u.schema].sql);
+      const res = db.exec(u.solution);
       const last = res[res.length - 1] || { columns: [], values: [] };
-      if (!last.values.length) { console.error(`Q${q.id}: solution returned 0 rows`); failures++; }
-      if (last.columns.length !== q.columns.length) {
-        console.error(`Q${q.id}: columns ${JSON.stringify(last.columns)} != declared ${JSON.stringify(q.columns)}`); failures++;
-      }
-      if (!compare(last, last, q.ordered).pass) { console.error(`Q${q.id}: self-compare failed`); failures++; }
-      if (showId === q.showKey || showId === 0) {
-        console.log(`\n#${q.id} ${q.title}  (${last.values.length} rows)`);
-        console.log(last.columns.join(' | '));
+      if (!last.values.length) fail(`SQL ${u.label}: solution returned 0 rows`);
+      if (last.columns.length !== u.columns.length) fail(`SQL ${u.label}: columns ${JSON.stringify(last.columns)} != declared ${JSON.stringify(u.columns)}`);
+      if (!compare(last, last, u.ordered).pass) fail(`SQL ${u.label}: self-compare failed`);
+      if (showId != null && (showId === u.parent || showId === 0)) {
+        console.log(`\n#${u.label} ${u.title}  (${last.values.length} rows)\n${last.columns.join(' | ')}`);
         last.values.forEach((r) => console.log(r.map((v) => (v === null ? 'NULL' : v)).join(' | ')));
       }
-    } catch (e) {
-      console.error(`Q${q.id}: ${e.message}`); failures++;
-    } finally { db.close(); }
+    } catch (e) { fail(`SQL ${u.label}: ${e.message}`); } finally { db.close(); }
   }
-  for (let i = 1; i <= QUESTIONS.length; i++) if (!ids.has(i)) { console.error(`Missing id ${i}`); failures++; }
-  console.log(`\n${QUESTIONS.length} questions + ${PROJECTS.length} projects (${items.length} graded items)`, counts);
-  console.log(failures ? `${failures} problem(s) found` : 'All solutions OK');
+  console.log(`SQL      ${QUESTIONS.length} questions + ${PROJECTS.length} projects (${units.length} graded items)`, counts(QUESTIONS));
+}
+
+async function validatePython() {
+  checkIds('Python', PY_QUESTIONS.concat(PY_PROJECTS));
+  const { loadPyodide } = require(pub('vendor/pyodide/pyodide.js'));
+  const py = await loadPyodide({ indexURL: pub('vendor/pyodide') + path.sep });
+  py.runPython(PY_HARNESS);
+  const run = py.globals.get('_dojo_run_json');
+  const tests = (u) => (u.fn ? u.tests.map(([a, e]) => [`${u.fn}(${a})`, e]) : u.tests);
+  const exec = (code, u) => JSON.parse(run(code, py.toPy(tests(u)), !!u.unordered, 1e6));
+  const units = flatten(PY_QUESTIONS.concat(PY_PROJECTS));
+  for (const u of units) {
+    if (!u.tests || u.tests.length < 2) fail(`Python ${u.label}: needs at least 2 tests`);
+    if (!u.fn && !u.starter) fail(`Python ${u.label}: class/expression tasks need a starter`);
+    const r = exec(u.solution, u);
+    if (!r.ok) fail(`Python ${u.label}: solution error ${r.error}`);
+    else r.tests.filter((t) => !t.passed).forEach((t) => fail(`Python ${u.label}: ${t.expr.slice(0, 80)} expected ${t.expected} got ${t.got} ${t.error || ''}`));
+    const s = exec(u.starter || `${u.sig}\n    pass\n`, u);
+    if (s.ok && s.tests.every((t) => t.passed)) fail(`Python ${u.label}: starter code already passes`);
+  }
+  console.log(`Python   ${PY_QUESTIONS.length} questions + ${PY_PROJECTS.length} projects (${units.length} graded items)`, counts(PY_QUESTIONS));
+}
+
+function validateDevops() {
+  checkIds('DevOps', DEVOPS, 20);
+  const units = flatten(DEVOPS);
+  for (const u of units) {
+    if (!u.file || !u.lang || !u.checks || u.checks.length < 3) fail(`DevOps ${u.label}: needs file, lang and >= 3 checks`);
+    const sol = runChecks(u.solution, u.checks).filter((r) => !r.passed);
+    if (sol.length) fail(`DevOps ${u.label}: solution misses ${sol.map((r) => r.d).join('; ')}`);
+    if (runChecks(u.starter, u.checks).every((r) => r.passed)) fail(`DevOps ${u.label}: starter already passes`);
+  }
+  const tools = DEVOPS.reduce((m, p) => ((m[p.tool] = (m[p.tool] || 0) + 1), m), {});
+  console.log(`DevOps   ${DEVOPS.length} projects (${units.length} graded tasks)`, tools);
+}
+
+function validateQuiz(name, items, expected) {
+  checkIds(name, items, expected);
+  for (const q of items) {
+    if (!Array.isArray(q.options) || q.options.length < 2) fail(`${name} #${q.id}: needs >= 2 options`);
+    if (!Array.isArray(q.answer) || !q.answer.length) fail(`${name} #${q.id}: needs an answer`);
+    else if (q.answer.some((a) => !Number.isInteger(a) || a < 0 || a >= q.options.length) || new Set(q.answer).size !== q.answer.length) fail(`${name} #${q.id}: bad answer indexes`);
+    if (!q.explain || !q.hint || !q.prompt) fail(`${name} #${q.id}: needs prompt, hint and explain`);
+  }
+  console.log(`${name.padEnd(8)} ${items.length} questions`, counts(items));
+}
+
+(async () => {
+  await validateSql();
+  await validatePython();
+  validateDevops();
+  validateQuiz('Security', SEC_QUESTIONS, 30);
+  validateQuiz('AI', AI_QUESTIONS, 45);
+  console.log(failures ? `\n${failures} problem(s) found` : '\nAll tracks OK');
   process.exit(failures ? 1 : 0);
-});
+})();

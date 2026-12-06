@@ -1,0 +1,2 @@
+Pyodide (https://pyodide.org) — Mozilla Public License 2.0.
+CPython — PSF License. Files are unmodified copies from the pyodide npm package.

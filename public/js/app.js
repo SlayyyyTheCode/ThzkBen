@@ -1,41 +1,65 @@
-/* SQL Dojo — main app */
+/* SQL Dojo — multi-track practice app (SQL, Python, Docker & Terraform, Security, AI) */
 (function () {
   'use strict';
 
   const $ = (s) => document.querySelector(s);
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-
-  const QUESTIONS = window.QUESTIONS;
-  const PROJECTS = window.PROJECTS;
-  const ALL = QUESTIONS.concat(PROJECTS);
   const SCHEMAS = window.SCHEMAS;
-  const BY_ID = new Map(ALL.map((q) => [q.id, q]));
-  const LEVELS = ['Easy', 'Medium', 'Hard', 'Extreme'];
-  /* Base minutes per question level at "Standard" pace. Projects carry their own `minutes`. */
-  const BASE_MIN = { Easy: 10, Medium: 20, Hard: 35, Extreme: 50 };
-  const QUERY_TIMEOUT_MS = 8000;
+  const QUESTION_LEVELS = ['Easy', 'Medium', 'Hard', 'Extreme'];
+  const CODE_MIN = { Easy: 10, Medium: 20, Hard: 35, Extreme: 50 };
+  const QUIZ_MIN = { Easy: 2, Medium: 3, Hard: 5, Extreme: 7 };
+
+  /* ------------------------------------------------------------------ tracks */
+  const TRACKS = [
+    { key: 'sql', label: 'SQL', icon: '🗄️', engine: 'sql', items: window.QUESTIONS.concat(window.PROJECTS), base: CODE_MIN, storeKey: 'sqldojo.v1',
+      blurb: 'Real SQLite in your browser · 100 questions + 20 mini-projects' },
+    { key: 'python', label: 'Python', icon: '🐍', engine: 'python', items: window.PY_QUESTIONS.concat(window.PY_PROJECTS), base: CODE_MIN, storeKey: 'dojo.python.v1',
+      blurb: 'Real Python 3 (Pyodide) in your browser · standard library only · 100 questions + 20 mini-projects' },
+    { key: 'devops', label: 'Docker & Terraform', icon: '🐳', engine: 'config', items: window.DEVOPS_PROJECTS, base: {}, storeKey: 'dojo.devops.v1',
+      blurb: '20 mini-projects · graded against acceptance criteria like a code review' },
+    { key: 'security', label: 'Service Auth & TLS', icon: '🔐', engine: 'quiz', items: window.SEC_QUESTIONS, base: QUIZ_MIN, storeKey: 'dojo.security.v1',
+      blurb: '30 concept questions · service-to-service authentication and transport security' },
+    { key: 'ai', label: 'AI & Architecture', icon: '🤖', engine: 'quiz', items: window.AI_QUESTIONS, base: QUIZ_MIN, storeKey: 'dojo.ai.v1',
+      blurb: '45 concept questions · ML, LLMs, LangChain/LangGraph, RAG patterns, system design' },
+  ];
+  TRACKS.forEach((t) => { t.byId = new Map(t.items.map((q) => [q.id, q])); });
+  const TRACK = Object.fromEntries(TRACKS.map((t) => [t.key, t]));
 
   const isProj = (q) => Array.isArray(q.tasks);
-  const baseMinutes = (q) => (isProj(q) ? q.minutes : BASE_MIN[q.difficulty]);
-  const pace = () => Number(store.settings.pace);
+  const pace = () => Number(settings.pace);
 
   /* ------------------------------------------------------------------ storage */
-  const STORE_KEY = 'sqldojo.v1';
-  const defaults = () => ({ q: {}, current: 1,
-    settings: { pace: 1.5, autoPause: true, font: 14, swapped: false, leftW: 42, editorH: 55 } });
-  function loadStore() {
+  const SETTINGS_KEY = 'dojo.settings.v1';
+  const defaultSettings = { pace: 1.5, autoPause: true, font: 14, swapped: false, leftW: 42, editorH: 55 };
+  let settings = (() => {
     try {
-      const s = JSON.parse(localStorage.getItem(STORE_KEY));
-      if (s && s.q) { const d = defaults(); return { ...d, ...s, settings: { ...d.settings, ...s.settings } }; }
+      const s = JSON.parse(localStorage.getItem(SETTINGS_KEY));
+      if (s) return { ...defaultSettings, ...s };
+      const legacy = JSON.parse(localStorage.getItem('sqldojo.v1'));   // migrate v1 settings
+      if (legacy && legacy.settings) return { ...defaultSettings, ...legacy.settings };
     } catch (_) { /* ignore */ }
-    return defaults();
+    return { ...defaultSettings };
+  })();
+  const saveSettings = () => localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+
+  const stores = {};
+  function loadStore(t) {
+    try {
+      const s = JSON.parse(localStorage.getItem(t.storeKey));
+      if (s && s.q) return { q: s.q, current: s.current || t.items[0].id };
+    } catch (_) { /* ignore */ }
+    return { q: {}, current: t.items[0].id };
   }
-  let store = loadStore();
+  TRACKS.forEach((t) => { stores[t.key] = loadStore(t); });
+
+  let T = TRACKS[0];
+  let store = stores.sql;
   let saveTimer = null;
   function save(now) {
     clearTimeout(saveTimer);
-    const write = () => localStorage.setItem(STORE_KEY, JSON.stringify(store));
+    const key = T.storeKey, data = store;
+    const write = () => localStorage.setItem(key, JSON.stringify(data));
     if (now) write(); else saveTimer = setTimeout(write, 400);
   }
   function qstate(id) {
@@ -44,18 +68,19 @@
     st.attempts = st.attempts || 0; st.elapsed = st.elapsed || 0; st.extra = st.extra || 0;
     st.codes = st.codes || {}; st.done = st.done || {}; st.hints = st.hints || {}; st.sols = st.sols || {};
     st.task = st.task || 0;
-    if (st.hintShown) { st.hints[0] = true; delete st.hintShown; }          // v1 migration
+    if (st.hintShown) { st.hints[0] = true; delete st.hintShown; }
     if (st.solutionShown) { st.sols[0] = true; delete st.solutionShown; }
     return st;
   }
   const taskIdx = (q) => (isProj(q) ? Math.min(qstate(q.id).task, q.tasks.length - 1) : 0);
-  const item = (q) => (isProj(q) ? q.tasks[taskIdx(q)] : q);
+  const unit = (q) => (isProj(q) ? q.tasks[taskIdx(q)] : q);
   const doneCount = (q) => (isProj(q) ? q.tasks.filter((_, i) => qstate(q.id).done[i]).length : 0);
   function savedCode(q) { const st = qstate(q.id); return isProj(q) ? st.codes[taskIdx(q)] : st.code; }
   function storeCode(q, v) { const st = qstate(q.id); if (isProj(q)) st.codes[taskIdx(q)] = v; else st.code = v; }
+  const baseMinutes = (q) => (isProj(q) ? q.minutes : T.base[q.difficulty]);
 
   /* ------------------------------------------------------------------ SQL runner (web worker) */
-  class Runner {
+  class SqlRunner {
     constructor() { this.seq = 0; this.spawn(); }
     spawn() {
       this.worker = new Worker('js/sql-worker.js');
@@ -72,7 +97,7 @@
       for (const p of this.pending.values()) { clearTimeout(p.timer); p.reject(err); }
       this.worker.terminate(); this.spawn();
     }
-    call(msg, timeout = QUERY_TIMEOUT_MS) {
+    call(msg, timeout = 8000) {
       const id = ++this.seq;
       return new Promise((resolve, reject) => {
         const timer = setTimeout(() => this.failAll(new Error(
@@ -84,35 +109,120 @@
     run(schema, queries) { return this.call({ type: 'run', schemaSql: SCHEMAS[schema].sql, queries }).then((r) => r.results); }
     describe(schema) { return this.call({ type: 'describe', schemaSql: SCHEMAS[schema].sql }, 15000).then((r) => r.tables); }
   }
-  const runner = new Runner();
+  const sqlRunner = new SqlRunner();
   const schemaCache = {};
-  const expectedCache = {};
   function getSchemaInfo(schema) {
-    if (!schemaCache[schema]) schemaCache[schema] = runner.describe(schema).catch((e) => { delete schemaCache[schema]; throw e; });
+    if (!schemaCache[schema]) schemaCache[schema] = sqlRunner.describe(schema).catch((e) => { delete schemaCache[schema]; throw e; });
     return schemaCache[schema];
   }
 
+  /* ------------------------------------------------------------------ Python runner (Pyodide module worker) */
+  class PyRunner {
+    constructor() { this.worker = null; this.ready = false; this.seq = 0; this.pending = new Map(); }
+    ensure() {
+      if (this.worker) return;
+      this.ready = false;
+      this.worker = new Worker('js/py-worker.js', { type: 'module' });
+      this.worker.onmessage = (ev) => {
+        const d = ev.data;
+        if (d.type === 'ready') { this.ready = true; pyStatus('ready'); return; }
+        if (d.type === 'fatal') { this.failAll(new Error('Python failed to start: ' + d.error)); return; }
+        const p = this.pending.get(d.id);
+        if (!p) return;
+        clearTimeout(p.timer); this.pending.delete(d.id);
+        d.error ? p.reject(new Error(d.error)) : p.resolve(d.result);
+      };
+      this.worker.onerror = (e) => { e.preventDefault(); this.failAll(new Error('Python worker error: ' + (e.message || 'could not load'))); };
+      pyStatus('loading');
+    }
+    failAll(err) {
+      for (const p of this.pending.values()) { clearTimeout(p.timer); p.reject(err); }
+      this.pending.clear();
+      if (this.worker) this.worker.terminate();
+      this.worker = null; this.ready = false;
+      pyStatus('stopped');
+    }
+    run(code, tests, unordered, limit) {
+      this.ensure();
+      const id = ++this.seq;
+      const timeout = this.ready ? 10000 : 90000;
+      return new Promise((resolve, reject) => {
+        const timer = setTimeout(() => this.failAll(new Error(this.ready
+          ? 'Your code ran for more than 10 seconds and was stopped — probably an infinite loop. Python will restart on the next run.'
+          : 'Python took too long to start. Check your connection and try again.')), timeout);
+        this.pending.set(id, { resolve, reject, timer });
+        this.worker.postMessage({ id, code, tests, unordered, limit });
+      });
+    }
+  }
+  const pyRunner = new PyRunner();
+  function pyStatus(s) {
+    if (T.engine !== 'python') return;
+    const el = $('#outInfo');
+    if (s === 'loading') el.textContent = '⏳ Starting Python…';
+    else if (s === 'ready') { if (el.textContent.startsWith('⏳')) el.textContent = '🐍 Python ready'; }
+    else if (s === 'stopped') el.textContent = 'Python stopped';
+  }
+  const pyTests = (u) => (u.fn ? u.tests.map(([args, exp]) => [`${u.fn}(${args})`, exp]) : u.tests);
+
   /* ------------------------------------------------------------------ editor */
+  if (window.CodeMirror && CodeMirror.defineSimpleMode) {
+    CodeMirror.defineSimpleMode('hcl', {
+      start: [
+        { regex: /"(?:[^\\"]|\\.)*?"/, token: 'string' },
+        { regex: /(#|\/\/).*/, token: 'comment' },
+        { regex: /\/\*/, token: 'comment', next: 'comment' },
+        { regex: /<<-?\s*\w+/, token: 'string-2' },
+        { regex: /\b(resource|data|variable|output|module|provider|terraform|locals|moved|import|check|dynamic|content|lifecycle|backend|required_providers)\b/, token: 'keyword' },
+        { regex: /\b(for_each|count|depends_on|for|in|if|true|false|null|each|var|local|self)\b/, token: 'builtin' },
+        { regex: /\b\d+(\.\d+)?\b/, token: 'number' },
+        { regex: /[A-Za-z_][\w-]*(?=\s*=)/, token: 'variable-2' },
+        { regex: /[{}[\]()]/, token: 'bracket' },
+      ],
+      comment: [{ regex: /.*?\*\//, token: 'comment', next: 'start' }, { regex: /.*/, token: 'comment' }],
+      meta: { lineComment: '#' },
+    });
+  }
   const cm = CodeMirror.fromTextArea($('#editor'), {
-    mode: 'text/x-sqlite', theme: 'pastel', lineNumbers: true, indentUnit: 2, tabSize: 2,
+    mode: 'text/x-sqlite', theme: 'pastel', lineNumbers: true, indentUnit: 2, tabSize: 4,
     matchBrackets: true, autoCloseBrackets: true, lineWrapping: false,
     extraKeys: {
-      'Ctrl-Enter': () => runQuery(), 'Cmd-Enter': () => runQuery(),
+      'Ctrl-Enter': () => runCode(), 'Cmd-Enter': () => runCode(),
       'Shift-Ctrl-Enter': () => submit(), 'Shift-Cmd-Enter': () => submit(),
-      'Ctrl-Space': 'autocomplete', 'Tab': (c) => (c.somethingSelected() ? c.indentSelection('add') : c.replaceSelection('  ')),
+      'Ctrl-Space': 'autocomplete',
+      'Tab': (c) => (c.somethingSelected() ? c.indentSelection('add') : c.replaceSelection(' '.repeat(c.getOption('indentUnit')))),
+      'Shift-Tab': (c) => c.indentSelection('subtract'),
     },
     hintOptions: { completeSingle: false, tables: {} },
   });
-  cm.on('change', () => { if (current) { storeCode(current, cm.getValue()); save(); } });
-  cm.on('inputRead', (c, ch) => { if (/^[a-zA-Z_.]$/.test(ch.text[0]) && !c.state.completionActive) c.showHint(); });
+  let loadingEditor = false;
+  cm.on('change', () => { if (current && !loadingEditor) { storeCode(current, cm.getValue()); save(); } });
+  cm.on('inputRead', (c, ch) => { if (T.engine === 'sql' && /^[a-zA-Z_.]$/.test(ch.text[0]) && !c.state.completionActive) c.showHint(); });
 
   function tablesOf(schema) { return Array.from(SCHEMAS[schema].sql.matchAll(/CREATE TABLE\s+(\w+)/gi)).map((m) => m[1]); }
+  function editorMode(q, u) {
+    if (T.engine === 'sql') return 'text/x-sqlite';
+    if (T.engine === 'python') return 'python';
+    const lang = u.lang;
+    if (lang === 'hcl') return 'hcl';
+    if (lang === 'dockerfile') return 'dockerfile';
+    if (lang === 'yaml') return 'yaml';
+    if (lang === 'shell') return 'shell';
+    if (/nginx/.test(u.file || '')) return 'nginx';
+    return 'text/plain';
+  }
   function starter(q) {
-    if (isProj(q)) {
-      const i = taskIdx(q);
-      return `-- Project #${q.id} ${q.title}\n-- Task ${i + 1}/${q.tasks.length}: ${q.tasks[i].title}\n-- Tables: ${tablesOf(q.schema).join(', ')}\n-- Each task runs on a fresh copy of the data.\n\n`;
+    const u = unit(q), i = taskIdx(q);
+    if (T.engine === 'sql') {
+      if (isProj(q)) return `-- Project #${q.id} ${q.title}\n-- Task ${i + 1}/${q.tasks.length}: ${q.tasks[i].title}\n-- Tables: ${tablesOf(q.schema).join(', ')}\n-- Each task runs on a fresh copy of the data.\n\n`;
+      return `-- #${q.id} ${q.title}\n-- Tables: ${tablesOf(q.schema).join(', ')}\n\n`;
     }
-    return `-- #${q.id} ${q.title}\n-- Tables: ${tablesOf(q.schema).join(', ')}\n\n`;
+    if (T.engine === 'python') {
+      const head = isProj(q) ? `# Project #${q.id} ${q.title} — Task ${i + 1}: ${u.title}\n` : `# #${q.id} ${q.title}\n`;
+      return head + (u.starter || `${u.sig}\n    # write your code here\n    pass\n`);
+    }
+    if (T.engine === 'config') return u.starter || '';
+    return '';
   }
 
   /* ------------------------------------------------------------------ timer */
@@ -145,7 +255,7 @@
     timer.last = now;
     if (pace() > 0 && !timer.notified && st.elapsed >= budgetSec(current)) {
       timer.notified = true;
-      toast("⏰ Target time reached. No lock-out — keep going, overtime is just tracked.", 5000);
+      toast('⏰ Target time reached. No lock-out — keep going, overtime is just tracked.', 5000);
     }
     renderTimer();
     save();
@@ -166,12 +276,12 @@
     $('#btnTimerPause').disabled = false;
     const left = budgetSec(current) - st.elapsed;
     if (left < 0) { el.classList.add('over'); $('#timerLabel').textContent = '⏰ +'; $('#timerValue').textContent = fmt(-left); }
-    else { if (left < 120) el.classList.add('warn'); $('#timerLabel').textContent = '⏱'; $('#timerValue').textContent = fmt(left); }
+    else { if (left < 60) el.classList.add('warn'); $('#timerLabel').textContent = '⏱'; $('#timerValue').textContent = fmt(left); }
     if (!timer.running) el.classList.add('paused');
     $('#btnTimerPause').textContent = timer.running ? '⏸' : '▶';
   }
 
-  /* ------------------------------------------------------------------ rendering */
+  /* ------------------------------------------------------------------ rendering helpers */
   let current = null;
   let listMode = 'all';
 
@@ -186,74 +296,125 @@
     const empty = rs.values.length ? '' : `<tr><td colspan="${rs.columns.length}" class="null">(0 rows)</td></tr>`;
     return `<div class="${opts.scroll ? 'tbl-scroll' : ''}"><table class="grid"><thead><tr>${head}</tr></thead><tbody>${body}${empty}</tbody></table></div>`;
   }
+  function seededPerm(n, seedStr) {
+    let s = 0;
+    for (const ch of seedStr) s = (s * 31 + ch.charCodeAt(0)) >>> 0;
+    const rnd = () => { s = (s * 1103515245 + 12345) >>> 0; return (s >>> 8) / 16777216; };
+    const a = [...Array(n).keys()];
+    for (let i = n - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+    return a;
+  }
+  const quizOrder = (q) => seededPerm(q.options.length, T.key + ':' + q.id);
+  const LETTERS = 'ABCDEFGH';
 
+  /* ------------------------------------------------------------------ description pane */
   function renderQuestion() {
-    const q = current, st = qstate(q.id), it = item(q), idx = taskIdx(q);
+    const q = current, st = qstate(q.id), u = unit(q), idx = taskIdx(q);
     $('#qTitle').textContent = `${q.id}. ${q.title}`;
     const d = $('#qDiff');
-    d.textContent = isProj(q) ? `Mini-project · ${q.level}` : q.difficulty;
+    d.textContent = isProj(q) ? `${q.tool ? q.tool + ' project' : 'Mini-project'} · ${q.level}` : q.difficulty;
     d.className = 'badge ' + q.difficulty;
     const sp = $('#qStatus');
     sp.className = 'status-pill ' + st.status;
     if (isProj(q)) sp.textContent = st.status === 'solved' ? '✅ Completed' : `${doneCount(q)} / ${q.tasks.length} tasks done`;
     else sp.textContent = st.status === 'solved' ? '✅ Solved' : st.status === 'attempted' ? `◐ ${st.attempts} attempt${st.attempts === 1 ? '' : 's'}` : '';
-    $('#qMeta').innerHTML = `<span>Dataset: <b>${esc(SCHEMAS[q.schema].title)}</b></span> · ` +
-      q.tags.map((t) => `<span class="tag">${esc(t)}</span>`).join(' ') +
+    const dataset = T.engine === 'sql' ? `<span>Dataset: <b>${esc(SCHEMAS[q.schema].title)}</b></span> · ` : '';
+    $('#qMeta').innerHTML = dataset + q.tags.map((t) => `<span class="tag">${esc(t)}</span>`).join(' ') +
       (pace() > 0 ? ` · <span>Target ${fmtMin(baseMinutes(q) * pace())}${st.extra ? ` (+${Math.round(st.extra / 60)} min)` : ''}</span>` : '');
 
     let html = '';
     if (isProj(q)) {
       html += `<div class="callout brief"><b>📋 Brief.</b> ${q.brief}</div>
         <div class="section-label">Tasks — click to switch</div>
-        <div class="stepper">${q.tasks.map((t, i) => `<button class="step ${i === idx ? 'active' : ''} ${st.done[i] ? 'done' : ''}" data-task="${i}" title="${esc(t.title)}">${st.done[i] ? '✓' : i + 1}. ${esc(t.title)}</button>`).join('')}</div>
-        <div class="task-title">Task ${idx + 1} of ${q.tasks.length} · ${esc(it.title)}</div>`;
+        <div class="stepper">${q.tasks.map((t, i) => `<button class="step ${i === idx ? 'active' : ''} ${st.done[i] ? 'done' : ''}" data-task="${i}">${st.done[i] ? '✓' : i + 1 + '.'} ${esc(t.title)}</button>`).join('')}</div>
+        <div class="task-title">Task ${idx + 1} of ${q.tasks.length} · ${esc(u.title)}</div>`;
     }
-    html += `<div class="prompt">${it.prompt}</div>
-      <div class="section-label">Expected columns (in this order)</div>
-      <div class="cols">${it.columns.map((c) => `<code>${esc(c)}</code>`).join('')}</div>
-      <p class="muted" style="font-size:12.5px;margin-top:8px">
-        Column names are not graded, only values${it.ordered ? ' <b>and row order</b>' : ' (row order is ignored)'}.
-        Numbers are compared to 2 decimal places.</p>
-      <div class="section-label">Hint</div>
-      ${st.hints[idx] ? `<div class="callout hint">${it.hint}</div>` : '<button class="btn" id="btnHint">💡 Show hint</button>'}
-      <div class="section-label">Tables in this dataset</div>
-      <div class="muted">${esc(SCHEMAS[q.schema].description)} Open the <a href="#" id="lnkSchema">Schema &amp; Data</a> tab to see columns and sample rows.</div>
-      <div class="cols" style="margin-top:6px">${tablesOf(q.schema).map((t) => `<code>${t}</code>`).join('')}</div>`;
+    if (T.engine === 'config' && u.file) html += `<div class="file-chip">📄 ${esc(u.file)}</div>`;
+    html += `<div class="prompt">${u.prompt}</div>`;
+    html += engineDescription(q, u);
+    html += `<div class="section-label">Hint</div>
+      ${st.hints[idx] ? `<div class="callout hint">${u.hint}</div>` : '<button class="btn" id="btnHint">💡 Show hint</button>'}`;
+    if (T.engine === 'sql') {
+      html += `<div class="section-label">Tables in this dataset</div>
+        <div class="muted">${esc(SCHEMAS[q.schema].description)} Open the <a href="#" id="lnkSchema">Schema &amp; Data</a> tab to see columns and sample rows.</div>
+        <div class="cols" style="margin-top:6px">${tablesOf(q.schema).map((t) => `<code>${t}</code>`).join('')}</div>`;
+    }
     $('#tab-desc').innerHTML = html;
     const hb = $('#btnHint');
     if (hb) hb.onclick = () => { st.hints[idx] = true; save(); renderQuestion(); };
-    $('#lnkSchema').onclick = (e) => { e.preventDefault(); showLeftTab('schema'); };
+    const ls = $('#lnkSchema');
+    if (ls) ls.onclick = (e) => { e.preventDefault(); showLeftTab('schema'); };
     $$('#tab-desc .step').forEach((b) => b.onclick = () => selectTask(Number(b.dataset.task)));
 
     renderSolutionTab();
-    renderSchemaTab();
+    if (T.engine === 'sql') renderSchemaTab();
+    if (T.engine === 'quiz') renderQuiz();
     renderTimer();
   }
 
+  function engineDescription(q, u) {
+    if (T.engine === 'sql') {
+      return `<div class="section-label">Expected columns (in this order)</div>
+        <div class="cols">${u.columns.map((c) => `<code>${esc(c)}</code>`).join('')}</div>
+        <p class="muted small">Column names are not graded, only values${u.ordered ? ' <b>and row order</b>' : ' (row order is ignored)'}. Numbers are compared to 2 decimal places.</p>`;
+    }
+    if (T.engine === 'python') {
+      const ex = pyTests(u).slice(0, 3);
+      const sig = u.sig ? `<div class="section-label">Signature</div><pre class="snippet">${esc(u.sig)}</pre>` : '';
+      return sig + `<div class="section-label">Examples</div>
+        <div class="examples">${ex.map(([e, x]) => `<div class="example"><code>${esc(e)}</code> <span class="arrow">→</span> <code>${esc(x)}</code></div>`).join('')}</div>
+        <p class="muted small"><b>Run</b> checks these examples; <b>Submit</b> runs all ${pyTests(u).length} tests. Return values (don't print them). ${u.unordered ? 'List order is ignored.' : ''} Floats are compared to 6 decimals.</p>`;
+    }
+    if (T.engine === 'config') {
+      return `<div class="section-label">Acceptance criteria (${u.checks.length})</div>
+        <ul class="criteria">${u.checks.map((c) => `<li>${esc(c.d)}</li>`).join('')}</ul>
+        <p class="muted small">Graded like a strict code review: each criterion is checked against your file (full-line comments are ignored). Nothing is executed. <b>Check</b> shows progress; <b>Submit</b> records it.</p>`;
+    }
+    const multi = u.answer.length > 1;
+    return `<p class="muted small">${multi ? '☑ <b>Select all that apply</b>, then Submit.' : '◉ <b>Choose one answer</b>, then Submit.'} Options are on the ${settings.swapped ? 'left' : 'right'}. Keys <kbd>1</kbd>–<kbd>${u.options.length}</kbd> toggle options.</p>`;
+  }
+
+  function solutionUnlocked(q) {
+    const st = qstate(q.id), idx = taskIdx(q);
+    if (st.sols[idx]) return true;
+    if (isProj(q)) return !!st.done[idx];
+    if (T.engine === 'quiz') return st.status === 'solved' || (st.attempts - (st.status === 'solved' ? 1 : 0)) >= 2;
+    return st.status === 'solved';
+  }
+
   function renderSolutionTab() {
-    const q = current, st = qstate(q.id), it = item(q), idx = taskIdx(q);
+    const q = current, st = qstate(q.id), u = unit(q), idx = taskIdx(q);
     const el = $('#tab-solution');
-    const unlocked = st.sols[idx] || (isProj(q) ? st.done[idx] : st.status === 'solved');
     const label = isProj(q) ? `task ${idx + 1}` : 'this question';
-    if (!unlocked) {
-      el.innerHTML = `<div class="callout">Try to solve ${label} first — struggling a bit is how it sticks.
-        <br><span class="muted">Tip: read the hint and make at least 2 attempts before peeking.</span></div>
-        <p><button class="btn" id="btnReveal">👁 Reveal solution for ${label}</button></p>`;
+    if (!solutionUnlocked(q)) {
+      el.innerHTML = `<div class="callout">Try ${label} first — struggling a bit is how it sticks.
+        <br><span class="muted">${T.engine === 'quiz' ? 'The answer unlocks automatically after 2 wrong attempts.' : 'Tip: read the hint and make at least 2 attempts before peeking.'}</span></div>
+        <p><button class="btn" id="btnReveal">👁 Reveal ${T.engine === 'quiz' ? 'answer' : 'solution'} for ${label}</button></p>`;
       $('#btnReveal').onclick = () => {
-        if (!confirm(`Reveal the reference solution for ${label}? It will be marked as "solution viewed".`)) return;
-        st.sols[idx] = true; save(); renderSolutionTab(); renderList();
+        if (!confirm(`Reveal the ${T.engine === 'quiz' ? 'answer' : 'reference solution'} for ${label}? It will be marked as "solution viewed".`)) return;
+        st.sols[idx] = true; save(); renderSolutionTab(); renderList(); if (T.engine === 'quiz') renderQuiz();
       };
       return;
     }
-    el.innerHTML = `<div class="section-label" style="margin-top:0">Reference solution${isProj(q) ? ` — task ${idx + 1}` : ''}</div>
-      <pre class="solution">${esc(it.solution)}</pre>
-      <p class="muted">There is usually more than one correct query. If yours returns the same result, it's accepted.</p>
+    if (T.engine === 'quiz') {
+      const order = quizOrder(u);
+      const letters = u.answer.map((a) => LETTERS[order.indexOf(a)]).sort();
+      el.innerHTML = `<div class="section-label" style="margin-top:0">Answer</div>
+        <div class="callout ok-callout"><b>${letters.join(', ')}</b> — ${u.answer.map((a) => esc(stripTags(u.options[a]))).join(' · ')}</div>
+        <div class="section-label">Why</div><div class="prompt">${u.explain}</div>`;
+      return;
+    }
+    el.innerHTML = `<div class="section-label" style="margin-top:0">Reference solution${isProj(q) ? ` — task ${idx + 1}` : ''}${u.file ? ` · ${esc(u.file)}` : ''}</div>
+      <pre class="solution">${esc(u.solution)}</pre>
+      <p class="muted">There is usually more than one correct answer. If yours ${T.engine === 'config' ? 'meets every criterion' : 'produces the same result'}, it's accepted.</p>
       <button class="btn" id="btnLoadSol">Copy into editor</button>`;
     $('#btnLoadSol').onclick = () => {
-      cm.setValue(cm.getValue().replace(/\s*$/, '') + '\n\n/* reference solution */\n' + it.solution + '\n');
+      const c = T.engine === 'sql' ? '/* reference solution */' : '# reference solution';
+      cm.setValue(T.engine === 'config' ? u.solution : cm.getValue().replace(/\s*$/, '') + `\n\n${c}\n` + u.solution + '\n');
       cm.focus();
     };
   }
+  const stripTags = (h) => String(h).replace(/<[^>]+>/g, '');
 
   async function renderSchemaTab() {
     const q = current;
@@ -265,8 +426,7 @@
       const hintTables = {};
       tables.forEach((t) => { hintTables[t.name] = t.cols.map((c) => c.name); });
       cm.setOption('hintOptions', { completeSingle: false, tables: hintTables });
-      el.innerHTML = `<p class="muted" style="margin-top:0">${esc(SCHEMAS[q.schema].description)}
-        Click a table or column name to insert it into the editor.</p>` +
+      el.innerHTML = `<p class="muted" style="margin-top:0">${esc(SCHEMAS[q.schema].description)} Click a table or column name to insert it into the editor.</p>` +
         tables.map((t) => `
         <details class="tbl-card" open>
           <summary><span class="tname" data-ins="${esc(t.name)}">${esc(t.name)}</span><span class="muted">${t.count} rows</span></summary>
@@ -291,42 +451,95 @@
     ['result', 'expected'].forEach((t) => $('#out-' + t).classList.toggle('hidden', t !== name));
   }
 
-  function renderStats() {
-    const solved = ALL.filter((q) => qstate(q.id).status === 'solved');
-    $('#progressFill').style.width = (solved.length / ALL.length * 100) + '%';
-    $('#progressText').textContent = `${solved.length} / ${ALL.length}`;
-    const chip = (cls, label, done, total) => `<span><span class="badge ${cls}" style="padding:0 7px">${label}</span> <b>${done}</b>/${total}</span>`;
-    $('#diffStats').innerHTML = LEVELS.map((l) => chip(l, l,
-      solved.filter((q) => q.difficulty === l).length, QUESTIONS.filter((q) => q.difficulty === l).length)).join('') +
-      chip('Project', 'Projects', solved.filter(isProj).length, PROJECTS.length);
+  /* ------------------------------------------------------------------ quiz panel */
+  let quizSel = new Set();
+  function renderQuiz(feedback) {
+    const q = current, st = qstate(q.id), u = q;
+    const order = quizOrder(u);
+    const multi = u.answer.length > 1;
+    const solved = st.status === 'solved';
+    const reveal = solutionUnlocked(q);
+    const panel = $('#quizPanel');
+    panel.innerHTML = `
+      <div class="quiz-head">${multi ? '☑ Select all that apply' : '◉ Choose one answer'}</div>
+      <div class="quiz-q">${u.prompt}</div>
+      <div class="options">${order.map((oi, di) => {
+        const sel = quizSel.has(oi);
+        const correct = u.answer.includes(oi);
+        let cls = sel ? 'selected' : '';
+        if (solved || reveal) cls += correct ? ' correct' : (sel ? ' wrong' : '');
+        else if (feedback && sel) cls += feedback.pass ? ' correct' : ' tried';
+        return `<button class="opt ${cls}" data-oi="${oi}" ${solved ? 'disabled' : ''}>
+          <span class="letter">${(solved || reveal) && correct ? '✓' : multi ? (sel ? '☑' : '☐') : LETTERS[di]}</span><span class="otext">${multi ? `<b>${LETTERS[di]}.</b> ` : ''}${u.options[oi]}</span></button>`;
+      }).join('')}</div>
+      <div id="quizFeedback"></div>`;
+    $$('#quizPanel .opt').forEach((b) => b.onclick = () => toggleOption(Number(b.dataset.oi)));
+    const fb = $('#quizFeedback');
+    if (solved) fb.innerHTML = `<div class="verdict ok"><span class="big">✅ Correct!</span></div><div class="explain">${u.explain}</div>
+      <div class="row-right"><button class="btn primary" id="qNext">Next question →</button></div>`;
+    else if (feedback && !feedback.pass) fb.innerHTML = `<div class="verdict bad"><span class="big">❌ Not quite</span><span>${esc(feedback.reason)}</span></div>` +
+      (reveal ? `<div class="explain"><b>Answer:</b> ${u.answer.map((a) => LETTERS[order.indexOf(a)]).sort().join(', ')}<br>${u.explain}</div>` : '');
+    else if (reveal) fb.innerHTML = `<div class="explain"><b>Answer:</b> ${u.answer.map((a) => LETTERS[order.indexOf(a)]).sort().join(', ')}<br>${u.explain}</div>`;
+    const nx = $('#qNext');
+    if (nx) nx.onclick = nextUnsolvedOrNext;
+  }
+  function toggleOption(oi) {
+    const q = current;
+    if (qstate(q.id).status === 'solved') return;
+    if (q.answer.length > 1) { quizSel.has(oi) ? quizSel.delete(oi) : quizSel.add(oi); }
+    else { quizSel = new Set([oi]); }
+    renderQuiz();
   }
 
+  /* ------------------------------------------------------------------ stats, list */
+  function renderStats() {
+    const items = T.items;
+    const solved = items.filter((q) => qstate(q.id).status === 'solved');
+    $('#progressFill').style.width = (solved.length / items.length * 100) + '%';
+    $('#progressText').textContent = `${solved.length} / ${items.length}`;
+    const chip = (cls, label, done, total) => `<span><span class="badge ${cls}" style="padding:0 7px">${label}</span> <b>${done}</b>/${total}</span>`;
+    const parts = QUESTION_LEVELS.filter((l) => items.some((q) => q.difficulty === l)).map((l) =>
+      chip(l, l, solved.filter((q) => q.difficulty === l).length, items.filter((q) => q.difficulty === l).length));
+    const projects = items.filter(isProj);
+    if (projects.length) parts.push(chip('Project', 'Projects', solved.filter(isProj).length, projects.length));
+    $('#diffStats').innerHTML = parts.join('');
+    $$('#trackTabs button').forEach((b) => {
+      const t = TRACK[b.dataset.track];
+      const st = stores[t.key];
+      const n = t.items.filter((q) => st.q[q.id] && st.q[q.id].status === 'solved').length;
+      b.querySelector('.cnt').textContent = `${n}/${t.items.length}`;
+    });
+  }
+
+  function groupLabel(q) {
+    if (!isProj(q)) return q.difficulty;
+    return q.tool ? `${q.tool} · ${q.level}` : `Mini-projects · ${q.level}`;
+  }
   function renderList() {
     const term = $('#qSearch').value.trim().toLowerCase();
-    const fd = $('#fDiff').value, fs = $('#fStatus').value, fsc = $('#fSchema').value;
-    const items = ALL.filter((q) => {
+    const fd = $('#fDiff').value, fs = $('#fStatus').value;
+    const items = T.items.filter((q) => {
       const st = qstate(q.id);
       if (listMode === 'q' && isProj(q)) return false;
       if (listMode === 'p' && !isProj(q)) return false;
       if (fd && q.difficulty !== fd) return false;
       if (fs && st.status !== fs) return false;
-      if (fsc && q.schema !== fsc) return false;
       if (term && !(q.title.toLowerCase().includes(term) || q.tags.join(' ').toLowerCase().includes(term) || String(q.id) === term)) return false;
       return true;
     });
     let html = '', lastGroup = null;
     for (const q of items) {
-      const group = isProj(q) ? `Mini-projects · ${q.level}` : q.difficulty;
+      const group = groupLabel(q);
       if (group !== lastGroup) {
         lastGroup = group;
-        const note = !isProj(q) && pace() > 0 ? ` · ~${Math.round(BASE_MIN[q.difficulty] * pace())} min each` : '';
-        html += `<li class="group">${group}${note}</li>`;
+        const note = !isProj(q) && pace() > 0 ? ` · ~${Math.round(T.base[q.difficulty] * pace())} min each` : '';
+        html += `<li class="group">${esc(group)}${note}</li>`;
       }
       const st = qstate(q.id);
       let icon = st.status === 'solved' ? '✅' : st.status === 'attempted' ? '◐' : '';
       if (isProj(q) && st.status !== 'solved' && doneCount(q)) icon = `${doneCount(q)}/${q.tasks.length}`;
       const viewed = Object.keys(st.sols).length ? ' <span title="Solution viewed">👁</span>' : '';
-      const sub = isProj(q) ? `<div class="sub">${q.tasks.length} tasks · ${fmtMin(q.minutes * (pace() || 1))} · ${esc(SCHEMAS[q.schema].title)}</div>` : '';
+      const sub = isProj(q) ? `<div class="sub">${q.tasks.length} tasks · ${fmtMin(q.minutes * (pace() || 1))}${q.schema && SCHEMAS[q.schema] && T.engine === 'sql' ? ' · ' + esc(SCHEMAS[q.schema].title) : ''}</div>` : '';
       html += `<li class="item ${current && current.id === q.id ? 'current' : ''}" data-id="${q.id}">
         <span class="dot ${q.difficulty}"></span><span class="num">${q.id}</span>
         <span class="ttl">${esc(q.title)}${viewed}${sub}</span><span class="st">${icon}</span></li>`;
@@ -336,37 +549,87 @@
     $$('#modeSwitch button').forEach((b) => b.classList.toggle('active', b.dataset.mode === listMode));
   }
 
+  /* ------------------------------------------------------------------ track switching */
+  function applyTrackUI() {
+    $$('#trackTabs button').forEach((b) => b.classList.toggle('active', b.dataset.track === T.key));
+    document.body.dataset.engine = T.engine;
+    $('#trackBlurb').textContent = T.blurb;
+    const hasQ = T.items.some((q) => !isProj(q)), hasP = T.items.some(isProj);
+    $('#modeSwitch').classList.toggle('hidden', !(hasQ && hasP));
+    $('#btnProjects').classList.toggle('hidden', !(hasQ && hasP));
+    if (!(hasQ && hasP)) listMode = 'all';
+    // level filter options
+    const levels = QUESTION_LEVELS.filter((l) => T.items.some((q) => q.difficulty === l));
+    $('#fDiff').innerHTML = '<option value="">All levels</option>' + levels.map((l) => `<option>${l}</option>`).join('') + (hasP ? '<option value="Project">Mini-projects</option>' : '');
+    // left tabs
+    $('#leftTabs [data-tab="schema"]').classList.toggle('hidden', T.engine !== 'sql');
+    $('#leftTabs [data-tab="solution"]').textContent = T.engine === 'quiz' ? 'Answer' : 'Solution';
+    // right pane layout
+    const quiz = T.engine === 'quiz';
+    ['#editorWrap', '#gutterH', '#output', '#btnRun', '#btnResetCode'].forEach((s) => $(s).classList.toggle('hidden', quiz));
+    $('#quizPanel').classList.toggle('hidden', !quiz);
+    $('#btnRun').textContent = T.engine === 'config' ? '✔ Check' : T.engine === 'python' ? '▶ Run examples' : '▶ Run';
+    $('#cheatTitle').textContent = { sql: 'SQL cheat sheet (SQLite dialect)', python: 'Python cheat sheet', devops: 'Docker & Terraform cheat sheet', security: 'Service auth & TLS glossary', ai: 'AI, ML & architecture glossary' }[T.key];
+    $('#cheatBody').innerHTML = (window.CHEATSHEETS || {})[T.key] || '';
+    cm.setOption('indentUnit', T.engine === 'python' ? 4 : 2);
+    if (T.engine === 'python') pyRunner.ensure();
+  }
+  function switchTrack(key, id) {
+    if (!TRACK[key]) return;
+    if (current) { timerStop(); save(true); }
+    T = TRACK[key];
+    store = stores[T.key];
+    localStorage.setItem('dojo.track', T.key);
+    current = null;
+    applyTrackUI();
+    renderStats();
+    goTo(id != null && T.byId.has(id) ? id : (T.byId.has(store.current) ? store.current : T.items[0].id));
+  }
+
   /* ------------------------------------------------------------------ navigation */
   function resetOutput() {
     $('#verdict').classList.add('hidden');
     $('#expectedTabBtn').classList.add('hidden');
-    $('#out-result').innerHTML = '<div class="placeholder">Write a query and press <kbd>Ctrl</kbd>+<kbd>Enter</kbd> to run it.<br>Press <b>Submit</b> when you think it\'s right.</div>';
-    $('#outInfo').textContent = '';
+    const tips = {
+      sql: 'Write a query and press <kbd>Ctrl</kbd>+<kbd>Enter</kbd> to run it.<br>Press <b>Submit</b> when you think it\'s right.',
+      python: 'Write your function, then <kbd>Ctrl</kbd>+<kbd>Enter</kbd> runs the examples.<br><b>Submit</b> runs every test. <span class="muted">(First run loads Python — a few seconds.)</span>',
+      config: 'Write your file, then <kbd>Ctrl</kbd>+<kbd>Enter</kbd> checks it against the acceptance criteria.<br>Press <b>Submit</b> to record your result.',
+    };
+    $('#out-result').innerHTML = `<div class="placeholder">${tips[T.engine] || ''}</div>`;
+    if (!(T.engine === 'python' && !pyRunner.ready && pyRunner.worker)) $('#outInfo').textContent = '';
     showOutTab('result');
   }
   function loadEditor() {
+    if (T.engine === 'quiz') return;
+    const u = unit(current);
     const code = savedCode(current);
+    loadingEditor = true;
+    cm.setOption('mode', editorMode(current, u));
     cm.setValue(code != null ? code : starter(current));
     cm.clearHistory();
+    loadingEditor = false;
     cm.setCursor(cm.lineCount(), 0);
   }
 
   function goTo(id) {
-    const q = BY_ID.get(id);
+    const q = T.byId.get(id);
     if (!q) return;
     timerStop();
     current = q;
+    quizSel = new Set();
     store.current = id; save();
-    if (location.hash !== '#q' + id) history.replaceState(null, '', '#q' + id);
+    const hash = `#${T.key}/${id}`;
+    if (location.hash !== hash) history.replaceState(null, '', hash);
     timer.notified = qstate(id).elapsed >= budgetSec(q);
     loadEditor();
     resetOutput();
     showLeftTab('desc');
     renderQuestion();
     renderList();
-    document.title = `${q.id}. ${q.title} — SQL Dojo`;
+    renderStats();
+    document.title = `${q.title} — ${T.label} — Dev Dojo`;
     timerStart();
-    setTimeout(() => cm.focus(), 0);
+    if (T.engine !== 'quiz') setTimeout(() => cm.focus(), 0);
   }
   function selectTask(i) {
     const st = qstate(current.id);
@@ -378,32 +641,48 @@
     cm.focus();
   }
   function step(d) {
-    const i = ALL.indexOf(current);
-    goTo(ALL[(i + d + ALL.length) % ALL.length].id);
+    const i = T.items.indexOf(current);
+    goTo(T.items[(i + d + T.items.length) % T.items.length].id);
+  }
+  function nextUnsolvedOrNext() {
+    const i = T.items.indexOf(current);
+    const after = T.items.slice(i + 1).find((q) => qstate(q.id).status !== 'solved');
+    goTo(after ? after.id : T.items[(i + 1) % T.items.length].id);
   }
 
   /* ------------------------------------------------------------------ run / submit */
   let busy = false;
   function setBusy(b) { busy = b; $('#btnRun').disabled = b; $('#btnSubmit').disabled = b; }
+  const stripSqlComments = (s) => s.replace(/--.*$/gm, '').replace(/\/\*[\s\S]*?\*\//g, '').trim();
 
-  async function runQuery() {
-    if (busy || !current) return;
-    const sql = (cm.somethingSelected() ? cm.getSelection() : cm.getValue()).trim();
-    if (!stripComments(sql)) return toast('Editor is empty — write a query first.');
+  async function runCode() {
+    if (busy || !current || T.engine === 'quiz') return;
+    const q = current, u = unit(q);
+    const code = cm.getValue();
     setBusy(true);
     $('#verdict').classList.add('hidden');
     showOutTab('result');
     try {
-      const [r] = await runner.run(current.schema, [sql]);
-      showResult(r, cm.somethingSelected() ? ' (selection)' : '');
+      if (T.engine === 'sql') {
+        const sql = (cm.somethingSelected() ? cm.getSelection() : code).trim();
+        if (!stripSqlComments(sql)) return toast('Editor is empty — write a query first.');
+        const [r] = await sqlRunner.run(q.schema, [sql]);
+        showSqlResult(r, cm.somethingSelected() ? ' (selection)' : '');
+      } else if (T.engine === 'python') {
+        $('#out-result').innerHTML = `<div class="placeholder">${pyRunner.ready ? 'Running…' : '⏳ Starting Python (first run only)…'}</div>`;
+        const r = await pyRunner.run(code, pyTests(u).slice(0, 3), !!u.unordered, 3);
+        showPyResult(r, 'examples');
+      } else if (T.engine === 'config') {
+        showConfigResult(ConfigChecker.runChecks(code, u.checks));
+      }
     } catch (e) {
       $('#out-result').innerHTML = `<div class="error-box">${esc(e.message)}</div>`;
     } finally { setBusy(false); }
   }
 
-  function showResult(r, suffix = '') {
+  function showSqlResult(r, suffix = '') {
     if (!r.ok) {
-      $('#out-result').innerHTML = `<div class="error-box">${esc(r.error)}</div>${explainError(r.error)}`;
+      $('#out-result').innerHTML = `<div class="error-box">${esc(r.error)}</div>${explainSqlError(r.error)}`;
       $('#outInfo').textContent = 'Error';
       return;
     }
@@ -412,10 +691,7 @@
       ? `${r.values.length}${r.truncated ? '+' : ''} row${r.values.length === 1 ? '' : 's'} · ${r.ms.toFixed(1)} ms${suffix}`
       : `Done · ${r.ms.toFixed(1)} ms${suffix}`;
   }
-
-  function stripComments(s) { return s.replace(/--.*$/gm, '').replace(/\/\*[\s\S]*?\*\//g, '').trim(); }
-
-  function explainError(msg) {
+  function explainSqlError(msg) {
     const tips = [
       [/no such column: (\S+)/i, (m) => `Column <code>${esc(m[1])}</code> doesn't exist in the tables you're querying. Check spelling in the Schema tab, and whether you need a JOIN or a table alias prefix.`],
       [/no such table: (\S+)/i, (m) => `Table <code>${esc(m[1])}</code> doesn't exist in this dataset. Available: ${tablesOf(current.schema).map((t) => `<code>${t}</code>`).join(' ')}.`],
@@ -430,31 +706,102 @@
     for (const [re, fn] of tips) { const m = msg.match(re); if (m) return `<div class="callout hint" style="margin-top:10px">💡 ${fn(m)}</div>`; }
     return '';
   }
+  function explainPyError(tb) {
+    const tips = [
+      [/IndentationError/, 'Python uses indentation to define blocks. Make sure the body of each <code>def</code>/<code>if</code>/<code>for</code> is indented by 4 spaces, consistently.'],
+      [/NameError: name '(\w+)' is not defined/, (m) => `<code>${esc(m[1])}</code> isn't defined. Check spelling, and make sure your function/class is named exactly as the question asks.`],
+      [/SyntaxError/, 'Syntax error — look for a missing colon after <code>def</code>/<code>if</code>/<code>for</code>, unbalanced brackets, or a stray quote.'],
+      [/TypeError: .*NoneType/, 'Something is <code>None</code> — did your function forget to <code>return</code> a value?'],
+      [/RecursionError/, 'Infinite recursion — check your base case.'],
+      [/ModuleNotFoundError/, 'Only the Python standard library is available here.'],
+    ];
+    for (const [re, fn] of tips) { const m = tb.match(re); if (m) return `<div class="callout hint" style="margin-top:10px">💡 ${typeof fn === 'function' ? fn(m) : fn}</div>`; }
+    return '';
+  }
+  function showPyResult(r, kind) {
+    let html = '';
+    if (r.stdout) html += `<div class="section-label" style="margin-top:0">Printed output</div><pre class="stdout">${esc(r.stdout)}</pre>`;
+    if (!r.ok) {
+      html += `<div class="section-label" ${r.stdout ? '' : 'style="margin-top:0"'}>Error</div><div class="error-box">${esc(r.error)}</div>${explainPyError(r.error)}`;
+      $('#outInfo').textContent = 'Error';
+    } else {
+      const passed = r.tests.filter((t) => t.passed).length;
+      const allNone = r.tests.length && r.tests.every((t) => t.got === 'None');
+      html += `<div class="section-label" ${r.stdout ? '' : 'style="margin-top:0"'}>${kind === 'examples' ? 'Examples' : 'Tests'} — ${passed}/${r.tests.length} passed</div>
+        <table class="grid tests"><thead><tr><th></th><th>Call</th><th>Expected</th><th>Got</th></tr></thead><tbody>` +
+        r.tests.map((t) => `<tr class="${t.passed ? 'pass' : 'fail'}"><td>${t.passed ? '✅' : '❌'}</td><td><code>${esc(t.expr.length > 140 ? t.expr.slice(0, 137) + '…' : t.expr)}</code></td>
+          <td><code>${esc(t.expected == null ? '—' : t.expected)}</code></td><td>${t.error ? `<pre class="cell-err">${esc(t.error)}</pre>` : `<code>${esc(t.got)}</code>`}</td></tr>`).join('') +
+        '</tbody></table>' + (allNone ? '<div class="callout hint" style="margin-top:10px">💡 Every call returned <code>None</code> — did you <code>print</code> instead of <code>return</code>, or forget the return statement?</div>' : '');
+      $('#outInfo').textContent = `${passed}/${r.tests.length} ${kind === 'examples' ? 'examples' : 'tests'} passed`;
+    }
+    $('#out-result').innerHTML = html;
+  }
+  function showConfigResult(results) {
+    const passed = results.filter((r) => r.passed).length;
+    $('#out-result').innerHTML = `<div class="section-label" style="margin-top:0">Acceptance criteria — ${passed}/${results.length} met</div>
+      <ul class="checklist">${results.map((r) => `<li class="${r.passed ? 'pass' : 'fail'}"><span>${r.passed ? '✅' : '❌'}</span> ${esc(r.d)}${r.not && !r.passed ? ' <span class="muted">(found something that must not be there)</span>' : ''}</li>`).join('')}</ul>`;
+    $('#outInfo').textContent = `${passed}/${results.length} criteria met`;
+  }
 
   async function submit() {
     if (busy || !current) return;
-    const q = current, st = qstate(q.id), idx = taskIdx(q), it = item(q);
-    const sql = cm.getValue().trim();
-    if (!stripComments(sql)) return toast('Editor is empty — write a query first.');
+    const q = current, st = qstate(q.id), idx = taskIdx(q), u = unit(q);
+    let verdict;
+    if (T.engine === 'quiz') {
+      if (st.status === 'solved') return toast('Already solved. Use ↺ Reset to try it again.');
+      if (!quizSel.size) return toast('Pick an answer first.');
+      const want = new Set(u.answer);
+      const pass = quizSel.size === want.size && [...quizSel].every((x) => want.has(x));
+      const missing = [...want].filter((x) => !quizSel.has(x)).length, extra = [...quizSel].filter((x) => !want.has(x)).length;
+      verdict = { pass, reason: u.answer.length > 1 ? (extra && missing ? 'Some choices are wrong and some correct ones are missing.' : extra ? 'You included at least one wrong option.' : `You missed ${missing} correct option${missing > 1 ? 's' : ''}.`) : 'That\'s not the best answer. Read the hint and try again.' };
+      recordResult(q, st, idx, verdict);
+      renderQuiz(verdict);
+      return;
+    }
+    const code = cm.getValue();
+    if (!code.trim()) return toast('Editor is empty.');
     setBusy(true);
     try {
-      const [mine, expected] = await runner.run(q.schema, [sql, it.solution]);
-      expectedCache[q.id + '.' + idx] = expected;
-      showOutTab('result');
-      showResult(mine);
-      if (current !== q || taskIdx(q) !== idx) return;
-      let verdict;
-      if (!mine.ok) verdict = { pass: false, reason: 'Your query has an error (see below).' };
-      else if (!mine.columns.length) verdict = { pass: false, reason: 'Your last statement did not return any rows. The final statement must be a SELECT.' };
-      else verdict = Grader.compare(expected, mine, it.ordered);
-      st.attempts++;
+      if (T.engine === 'sql') {
+        if (!stripSqlComments(code)) return toast('Editor is empty — write a query first.');
+        const [mine, expected] = await sqlRunner.run(q.schema, [code, u.solution]);
+        showOutTab('result');
+        showSqlResult(mine);
+        if (current !== q || taskIdx(q) !== idx) return;
+        lastExpected = expected;
+        if (!mine.ok) verdict = { pass: false, reason: 'Your query has an error (see below).' };
+        else if (!mine.columns.length) verdict = { pass: false, reason: 'Your last statement did not return any rows. The final statement must be a SELECT.' };
+        else verdict = Grader.compare(expected, mine, u.ordered);
+        verdict.expected = true;
+      } else if (T.engine === 'python') {
+        $('#out-result').innerHTML = `<div class="placeholder">${pyRunner.ready ? 'Running all tests…' : '⏳ Starting Python (first run only)…'}</div>`;
+        const r = await pyRunner.run(code, pyTests(u), !!u.unordered);
+        if (current !== q || taskIdx(q) !== idx) return;
+        showPyResult(r, 'tests');
+        const failed = r.ok ? r.tests.filter((t) => !t.passed).length : -1;
+        verdict = failed === 0 ? { pass: true } : { pass: false, reason: failed < 0 ? 'Your code raised an error before the tests could run (see below).' : `${failed} of ${r.tests.length} tests failed — see the table below.` };
+      } else {
+        const res = ConfigChecker.runChecks(code, u.checks);
+        showConfigResult(res);
+        const failed = res.filter((r) => !r.passed).length;
+        verdict = failed === 0 ? { pass: true } : { pass: false, reason: `${failed} of ${res.length} acceptance criteria not met yet.` };
+      }
+      recordResult(q, st, idx, verdict);
+    } catch (e) {
+      $('#out-result').innerHTML = `<div class="error-box">${esc(e.message)}</div>`;
+    } finally { setBusy(false); }
+  }
+  let lastExpected = null;
 
-      if (verdict.pass) {
-        const wasSolved = st.status === 'solved';
-        if (isProj(q)) st.done[idx] = true;
-        const complete = !isProj(q) || q.tasks.every((_, i) => st.done[i]);
-        if (complete && !wasSolved) { timerTick(); st.solvedIn = Math.round(st.elapsed); st.status = 'solved'; st.solvedAt = new Date().toISOString(); timerStop(); }
-        else if (!complete && st.status === 'todo') st.status = 'attempted';
+  function recordResult(q, st, idx, verdict) {
+    st.attempts++;
+    if (verdict.pass) {
+      const wasSolved = st.status === 'solved';
+      if (isProj(q)) st.done[idx] = true;
+      const complete = !isProj(q) || q.tasks.every((_, i) => st.done[i]);
+      if (complete && !wasSolved) { timerTick(); st.solvedIn = Math.round(st.elapsed); st.status = 'solved'; st.solvedAt = new Date().toISOString(); timerStop(); }
+      else if (!complete && st.status === 'todo') st.status = 'attempted';
+      if (T.engine !== 'quiz') {
         if (complete) {
           const target = budgetSec(q);
           const paceMsg = pace() > 0
@@ -464,15 +811,13 @@
         } else {
           showVerdict('ok', `Task ${idx + 1} passed!`, `${doneCount(q)} of ${q.tasks.length} tasks done. The project timer keeps running.`, 'task');
         }
-      } else {
-        if (st.status !== 'solved') st.status = 'attempted';
-        showVerdict('bad', 'Not quite', verdict.reason);
       }
-      save(true);
-      renderQuestion(); renderList(); renderStats();
-    } catch (e) {
-      $('#out-result').innerHTML = `<div class="error-box">${esc(e.message)}</div>`;
-    } finally { setBusy(false); }
+    } else {
+      if (st.status !== 'solved') st.status = 'attempted';
+      if (T.engine !== 'quiz') showVerdict('bad', 'Not quite', verdict.reason, verdict.expected ? 'expected' : null);
+    }
+    save(true);
+    renderQuestion(); renderList(); renderStats();
   }
 
   function showVerdict(kind, title, msg, action) {
@@ -481,7 +826,7 @@
     let btn = '';
     if (action === 'next') btn = '<button class="btn primary" id="vAct">Next →</button>';
     else if (action === 'task') btn = '<button class="btn primary" id="vAct">Next task →</button>';
-    else btn = '<button class="btn" id="vExpected">Compare with expected output</button>';
+    else if (action === 'expected') btn = '<button class="btn" id="vExpected">Compare with expected output</button>';
     v.innerHTML = `<span class="big">${kind === 'ok' ? '✅' : '❌'} ${esc(title)}</span><span>${esc(msg)}</span><span class="spacer"></span>${btn}`;
     if (action === 'next') $('#vAct').onclick = nextUnsolvedOrNext;
     else if (action === 'task') $('#vAct').onclick = () => {
@@ -490,37 +835,37 @@
       const nxt = order.find((k) => !st.done[k]);
       selectTask(nxt != null ? nxt : (i + 1) % current.tasks.length);
     };
-    else $('#vExpected').onclick = () => {
-      const exp = expectedCache[current.id + '.' + taskIdx(current)];
-      $('#out-expected').innerHTML = `<p class="muted" style="margin-top:0">This is what the correct query returns${item(current).ordered ? ' (order matters)' : ''}. Work out what your query does differently.</p>` + renderGrid(exp);
+    else if (action === 'expected') $('#vExpected').onclick = () => {
+      $('#out-expected').innerHTML = `<p class="muted" style="margin-top:0">This is what the correct query returns${unit(current).ordered ? ' (order matters)' : ''}. Work out what your query does differently.</p>` + renderGrid(lastExpected);
       $('#expectedTabBtn').classList.remove('hidden');
       showOutTab('expected');
     };
   }
 
-  function nextUnsolvedOrNext() {
-    const i = ALL.indexOf(current);
-    const after = ALL.slice(i + 1).find((q) => qstate(q.id).status !== 'solved');
-    goTo(after ? after.id : ALL[(i + 1) % ALL.length].id);
-  }
-
   /* ------------------------------------------------------------------ reset */
+  function resetScopes() {
+    const out = [['current', 'Only the current ' + (isProj(current) ? 'project' : 'question')], ['all', `Everything in ${T.label} (${T.items.length} items)`]];
+    const qs = T.items.filter((q) => !isProj(q)), ps = T.items.filter(isProj);
+    if (qs.length && ps.length) { out.push(['questions', `All ${qs.length} questions`]); out.push(['projects', `All ${ps.length} mini-projects`]); }
+    QUESTION_LEVELS.forEach((l) => { const n = qs.filter((q) => q.difficulty === l).length; if (n) out.push([l, `${l} questions only (${n})`]); });
+    return out;
+  }
   function resetTargets(scope) {
     switch (scope) {
       case 'current': return [current];
-      case 'all': return ALL;
-      case 'questions': return QUESTIONS;
-      case 'projects': return PROJECTS;
-      default: return QUESTIONS.filter((q) => q.difficulty === scope);
+      case 'all': return T.items;
+      case 'questions': return T.items.filter((q) => !isProj(q));
+      case 'projects': return T.items.filter(isProj);
+      default: return T.items.filter((q) => !isProj(q) && q.difficulty === scope);
     }
   }
   function updateResetPreview() {
     const targets = resetTargets($('#rScope').value);
     const solved = targets.filter((q) => qstate(q.id).status === 'solved').length;
     const touched = targets.filter((q) => qstate(q.id).status !== 'todo').length;
-    $('#rPreview').innerHTML = `This resets <b>${targets.length}</b> item${targets.length === 1 ? '' : 's'}: ` +
+    $('#rPreview').innerHTML = `This resets <b>${targets.length}</b> item${targets.length === 1 ? '' : 's'} in <b>${esc(T.label)}</b>: ` +
       `<b>${solved}</b> solved and <b>${touched - solved}</b> in progress go back to "not started". ` +
-      `Timers, attempts, hints and revealed solutions are cleared${$('#rCode').checked ? ', and your saved SQL is wiped' : '; your saved SQL is kept'}.`;
+      `Timers, attempts, hints and revealed solutions are cleared${T.engine === 'quiz' ? '' : ($('#rCode').checked ? ', and your saved code is wiped' : '; your saved code is kept')}. Other tracks are not affected.`;
   }
   function doReset() {
     const targets = resetTargets($('#rScope').value);
@@ -552,12 +897,15 @@
   const openModal = (id) => $(id).classList.remove('hidden');
   $$('.modal').forEach((m) => m.addEventListener('click', (e) => { if (e.target === m || e.target.closest('[data-close]')) m.classList.add('hidden'); }));
 
-  $('#btnRun').onclick = runQuery;
+  $('#trackTabs').innerHTML = TRACKS.map((t) => `<button data-track="${t.key}" title="${esc(t.blurb)}"><span class="ti">${t.icon}</span><span class="tl">${esc(t.label)}</span><span class="cnt"></span></button>`).join('');
+  $$('#trackTabs button').forEach((b) => b.onclick = () => { if (b.dataset.track !== T.key) switchTrack(b.dataset.track); });
+
+  $('#btnRun').onclick = runCode;
   $('#btnSubmit').onclick = submit;
   $('#btnPrev').onclick = () => step(-1);
   $('#btnNext').onclick = () => step(1);
   $('#btnRandom').onclick = () => {
-    const pool = ALL.filter((q) => qstate(q.id).status !== 'solved' && q.id !== current.id && isProj(q) === isProj(current));
+    const pool = T.items.filter((q) => qstate(q.id).status !== 'solved' && q.id !== current.id && isProj(q) === isProj(current));
     if (!pool.length) return toast('Everything here is solved. 🏆');
     goTo(pool[Math.floor(Math.random() * pool.length)].id);
   };
@@ -576,57 +924,65 @@
   $('#btnProjects').onclick = () => openDrawer('p');
   $('#btnDrawerClose').onclick = closeDrawer;
   $('#scrim').onclick = closeDrawer;
-  ['#qSearch', '#fDiff', '#fStatus', '#fSchema'].forEach((s) => $(s).addEventListener('input', renderList));
-  $('#fSchema').innerHTML += Object.entries(SCHEMAS).map(([k, v]) => `<option value="${k}">${esc(v.title)}</option>`).join('');
-  $('#cheatBody').innerHTML = window.CHEATSHEET;
+  ['#qSearch', '#fDiff', '#fStatus'].forEach((s) => $(s).addEventListener('input', renderList));
   $('#btnCheat').onclick = () => openModal('#modalCheat');
-  $('#btnReset').onclick = () => { $('#rScope').value = 'current'; updateResetPreview(); openModal('#modalReset'); };
+  $('#btnReset').onclick = () => {
+    $('#rScope').innerHTML = resetScopes().map(([v, l]) => `<option value="${v}">${esc(l)}</option>`).join('');
+    $('#rCodeRow').classList.toggle('hidden', T.engine === 'quiz');
+    updateResetPreview(); openModal('#modalReset');
+  };
   $('#rScope').onchange = updateResetPreview;
   $('#rCode').onchange = updateResetPreview;
   $('#btnDoReset').onclick = () => {
     const scope = $('#rScope').value;
-    if (scope !== 'current' && !confirm('Reset progress for ' + $('#rScope').selectedOptions[0].textContent.toLowerCase() + '? This cannot be undone.')) return;
+    if (scope !== 'current' && !confirm('Reset progress for: ' + $('#rScope').selectedOptions[0].textContent + '? This cannot be undone.')) return;
     doReset();
   };
 
   /* settings */
   function applySettings() {
-    const s = store.settings;
-    $('#split').classList.toggle('swapped', !!s.swapped);
-    document.documentElement.style.setProperty('--left-w', s.leftW + '%');
-    document.documentElement.style.setProperty('--editor-h', s.editorH + '%');
-    document.querySelector('.CodeMirror').style.fontSize = s.font + 'px';
+    $('#split').classList.toggle('swapped', !!settings.swapped);
+    document.documentElement.style.setProperty('--left-w', settings.leftW + '%');
+    document.documentElement.style.setProperty('--editor-h', settings.editorH + '%');
+    document.querySelector('.CodeMirror').style.fontSize = settings.font + 'px';
     cm.refresh();
   }
   function paceTable() {
     const p = Number($('#sPace').value);
-    $('#paceTable').textContent = p ? 'Targets: ' + LEVELS.map((l) => `${l} ${Math.round(BASE_MIN[l] * p)} min`).join(' · ') +
-      ` · Mini-projects ${fmtMin(45 * p)}–${fmtMin(120 * p)}. The timer is soft: when it runs out it just switches to overtime.`
+    $('#paceTable').textContent = p ? `Coding questions: ${QUESTION_LEVELS.map((l) => `${l} ${Math.round(CODE_MIN[l] * p)} min`).join(' · ')}. Quiz questions: ${Math.round(QUIZ_MIN.Easy * p)}–${Math.round(QUIZ_MIN.Extreme * p)} min. Mini-projects: ${fmtMin(45 * p)}–${fmtMin(120 * p)}. The timer is soft: when it runs out it just switches to overtime.`
       : 'The timer is hidden. Solve times are still recorded.';
   }
   $('#btnSettings').onclick = () => {
-    $('#sPace').value = String(store.settings.pace);
-    $('#sAutoPause').checked = !!store.settings.autoPause;
-    $('#sFont').value = store.settings.font; $('#sFontVal').textContent = store.settings.font;
+    $('#sPace').value = String(settings.pace);
+    $('#sAutoPause').checked = !!settings.autoPause;
+    $('#sFont').value = settings.font; $('#sFontVal').textContent = settings.font;
     paceTable(); openModal('#modalSettings');
   };
-  $('#sPace').onchange = () => { store.settings.pace = Number($('#sPace').value); paceTable(); save(); renderQuestion(); renderList(); timer.notified = qstate(current.id).elapsed >= budgetSec(current); };
-  $('#sAutoPause').onchange = () => { store.settings.autoPause = $('#sAutoPause').checked; save(); };
-  $('#sFont').oninput = () => { store.settings.font = Number($('#sFont').value); $('#sFontVal').textContent = store.settings.font; applySettings(); save(); };
-  $('#btnSwap').onclick = () => { store.settings.swapped = !store.settings.swapped; applySettings(); save(); };
+  $('#sPace').onchange = () => { settings.pace = Number($('#sPace').value); paceTable(); saveSettings(); renderQuestion(); renderList(); timer.notified = qstate(current.id).elapsed >= budgetSec(current); };
+  $('#sAutoPause').onchange = () => { settings.autoPause = $('#sAutoPause').checked; saveSettings(); };
+  $('#sFont').oninput = () => { settings.font = Number($('#sFont').value); $('#sFontVal').textContent = settings.font; applySettings(); saveSettings(); };
+  $('#btnSwap').onclick = () => { settings.swapped = !settings.swapped; applySettings(); saveSettings(); if (T.engine === 'quiz') renderQuestion(); };
   $('#btnExport').onclick = () => {
-    const blob = new Blob([JSON.stringify(store, null, 2)], { type: 'application/json' });
+    const data = { version: 2, settings, tracks: Object.fromEntries(TRACKS.map((t) => [t.key, stores[t.key]])) };
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
-    a.download = `sql-dojo-progress-${new Date().toISOString().slice(0, 10)}.json`; a.click();
+    a.download = `dev-dojo-progress-${new Date().toISOString().slice(0, 10)}.json`; a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   };
   $('#fileImport').onchange = async (e) => {
     const f = e.target.files[0]; if (!f) return;
     try {
       const data = JSON.parse(await f.text());
-      if (!data || typeof data.q !== 'object') throw new Error('Not a SQL Dojo progress file');
-      timerStop(); store = { ...defaults(), ...data, settings: { ...defaults().settings, ...data.settings } }; save(true);
-      applySettings(); renderStats(); goTo(BY_ID.has(store.current) ? store.current : 1); toast('Progress imported');
+      timerStop();
+      if (data && data.tracks) {
+        for (const t of TRACKS) if (data.tracks[t.key] && data.tracks[t.key].q) { stores[t.key] = data.tracks[t.key]; localStorage.setItem(t.storeKey, JSON.stringify(stores[t.key])); }
+        if (data.settings) { settings = { ...defaultSettings, ...data.settings }; saveSettings(); }
+      } else if (data && data.q) {             // v1 export (SQL only)
+        stores.sql = { q: data.q, current: data.current || 1 }; localStorage.setItem(TRACK.sql.storeKey, JSON.stringify(stores.sql));
+        if (data.settings) { settings = { ...defaultSettings, ...data.settings }; saveSettings(); }
+      } else throw new Error('Not a SQL Dojo progress file');
+      store = stores[T.key]; current = null;
+      applySettings(); switchTrack(T.key); toast('Progress imported');
     } catch (err) { alert('Import failed: ' + err.message); }
     e.target.value = '';
   };
@@ -637,47 +993,65 @@
       e.preventDefault(); gutter.classList.add('dragging'); document.body.style.userSelect = 'none';
       const move = (ev) => onMove(ev);
       const up = () => { gutter.classList.remove('dragging'); document.body.style.userSelect = '';
-        window.removeEventListener('mousemove', move); window.removeEventListener('mouseup', up); cm.refresh(); save(); };
+        window.removeEventListener('mousemove', move); window.removeEventListener('mouseup', up); cm.refresh(); saveSettings(); };
       window.addEventListener('mousemove', move); window.addEventListener('mouseup', up);
     });
   }
   dragger($('#gutterV'), (e) => {
     const r = $('#split').getBoundingClientRect();
     let pct = ((e.clientX - r.left) / r.width) * 100;
-    if (store.settings.swapped) pct = 100 - pct;
-    store.settings.leftW = Math.min(70, Math.max(22, pct)); applySettings();
+    if (settings.swapped) pct = 100 - pct;
+    settings.leftW = Math.min(70, Math.max(22, pct)); applySettings();
   });
   dragger($('#gutterH'), (e) => {
     const pane = $('#editorPane').getBoundingClientRect();
     const top = $('#editorWrap').getBoundingClientRect().top;
     const pct = ((e.clientY - top) / (pane.bottom - top)) * 100;
-    store.settings.editorH = Math.min(85, Math.max(15, pct)); applySettings();
+    settings.editorH = Math.min(85, Math.max(15, pct)); applySettings();
   });
 
   /* global keys */
   document.addEventListener('keydown', (e) => {
     const mod = e.ctrlKey || e.metaKey;
+    const typing = /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName) || cm.hasFocus();
     if (e.key === 'Escape') { closeDrawer(); $$('.modal').forEach((m) => m.classList.add('hidden')); }
-    if (mod && e.key === 'Enter' && !cm.hasFocus()) { e.preventDefault(); e.shiftKey ? submit() : runQuery(); }
+    if (mod && e.key === 'Enter' && !cm.hasFocus()) { e.preventDefault(); e.shiftKey || T.engine === 'quiz' ? submit() : runCode(); }
     if (e.altKey && (e.key === 'l' || e.key === 'L')) { e.preventDefault(); $('#drawer').classList.contains('open') ? closeDrawer() : openDrawer(); }
     if (e.altKey && e.key === 'ArrowRight') { e.preventDefault(); step(1); }
     if (e.altKey && e.key === 'ArrowLeft') { e.preventDefault(); step(-1); }
+    if (T.engine === 'quiz' && !typing && !mod && !e.altKey && /^[1-8]$/.test(e.key)) {
+      const order = quizOrder(current); const di = Number(e.key) - 1;
+      if (di < order.length) toggleOption(order[di]);
+    }
+    if (T.engine === 'quiz' && !typing && e.key === 'Enter' && !mod) { e.preventDefault(); submit(); }
   });
   document.addEventListener('visibilitychange', () => {
-    if (!store.settings.autoPause || !current) return;
+    if (!settings.autoPause || !current) return;
     if (document.hidden) { if (timer.running) { timerStop(); timer.autoPaused = true; } }
     else if (timer.autoPaused) { timer.autoPaused = false; timerStart(); }
   });
   window.addEventListener('beforeunload', () => { if (timer.running) timerTick(); save(true); });
-  window.addEventListener('hashchange', () => { const m = location.hash.match(/^#q(\d+)$/); if (m && BY_ID.has(Number(m[1])) && Number(m[1]) !== current.id) goTo(Number(m[1])); });
+  function parseHash() {
+    const m = location.hash.match(/^#(\w+)\/(\d+)$/);
+    if (m && TRACK[m[1]]) return [m[1], Number(m[2])];
+    const legacy = location.hash.match(/^#q(\d+)$/);
+    if (legacy) return ['sql', Number(legacy[1])];
+    return null;
+  }
+  window.addEventListener('hashchange', () => {
+    const h = parseHash();
+    if (!h) return;
+    if (h[0] !== T.key) switchTrack(h[0], h[1]);
+    else if (h[1] !== current.id && T.byId.has(h[1])) goTo(h[1]);
+  });
 
   /* boot */
   applySettings();
-  renderStats();
-  const fromHash = location.hash.match(/^#q(\d+)$/);
-  goTo(fromHash && BY_ID.has(Number(fromHash[1])) ? Number(fromHash[1]) : (BY_ID.has(store.current) ? store.current : 1));
-  if (!localStorage.getItem('sqldojo.welcomed')) {
-    localStorage.setItem('sqldojo.welcomed', '1');
-    setTimeout(() => toast('Welcome! Ctrl+Enter runs, Submit grades. 🧩 Projects has 20 longer scenarios. Timer is soft — no lock-outs.', 7000), 400);
+  const h = parseHash();
+  const startTrack = h ? h[0] : (TRACK[localStorage.getItem('dojo.track')] ? localStorage.getItem('dojo.track') : 'sql');
+  switchTrack(startTrack, h ? h[1] : null);
+  if (!localStorage.getItem('dojo.welcomed.v2')) {
+    localStorage.setItem('dojo.welcomed.v2', '1');
+    setTimeout(() => toast('Welcome! Switch tracks with the tabs at the top: SQL, Python, Docker & Terraform, Service Auth & TLS, AI & Architecture.', 7000), 400);
   }
 })();

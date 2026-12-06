@@ -3,22 +3,18 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>SQL Dojo — learn SQL by doing</title>
-  <meta name="description" content="Practise SQL with 100 graded questions and 20 mini-projects, right in your browser.">
+  <title>Dev Dojo — learn by doing</title>
+  <meta name="description" content="Practise SQL, Python, Docker & Terraform, service-to-service security and AI concepts with graded exercises, right in your browser.">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🥋</text></svg>">
   <link rel="stylesheet" href="vendor/codemirror/codemirror.css">
   <link rel="stylesheet" href="vendor/codemirror/addon/show-hint.css">
   <link rel="stylesheet" href="css/app.css">
 </head>
-<body>
+<body data-engine="sql">
   <header class="topbar">
-    <button class="icon-btn" id="btnDrawer" title="Question & project list (Alt+L)">☰</button>
-    <div class="brand">SQL <span>Dojo</span></div>
-    <div class="progress-wrap" title="Solved questions and completed projects">
-      <div class="progress"><div class="progress-fill" id="progressFill"></div></div>
-      <span id="progressText">0 / 120</span>
-    </div>
-    <div class="diff-stats" id="diffStats"></div>
+    <button class="icon-btn" id="btnDrawer" title="Question list (Alt+L)">☰</button>
+    <div class="brand">Dev <span>Dojo</span></div>
+    <nav class="track-tabs" id="trackTabs" aria-label="Tracks"></nav>
     <div class="spacer"></div>
     <button class="btn ghost" id="btnProjects" title="Jump to the mini-projects">🧩 <span class="lbl">Projects</span></button>
     <button class="btn ghost" id="btnCheat">📘 <span class="lbl">Cheat sheet</span></button>
@@ -26,6 +22,15 @@
     <button class="btn danger" id="btnReset" title="Reset progress so you can try again">↺ <span class="lbl">Reset</span></button>
     <button class="icon-btn" id="btnSettings" title="Settings">⚙</button>
   </header>
+  <div class="subbar">
+    <div class="progress-wrap" title="Solved in this track">
+      <div class="progress"><div class="progress-fill" id="progressFill"></div></div>
+      <span id="progressText">0 / 0</span>
+    </div>
+    <div class="diff-stats" id="diffStats"></div>
+    <div class="spacer"></div>
+    <span class="blurb" id="trackBlurb"></span>
+  </div>
 
   <main class="split" id="split">
     <section class="pane" id="questionPane">
@@ -65,7 +70,7 @@
         </div>
         <div class="spacer"></div>
         <button class="btn ghost" id="btnResetCode" title="Reset editor to starter code">Clear editor</button>
-        <button class="btn" id="btnRun" title="Run (Ctrl/Cmd+Enter). Runs the selection if text is selected.">▶ Run</button>
+        <button class="btn" id="btnRun" title="Run (Ctrl/Cmd+Enter)">▶ Run</button>
         <button class="btn primary" id="btnSubmit" title="Submit (Ctrl/Cmd+Shift+Enter)">Submit</button>
       </div>
       <div class="editor-wrap" id="editorWrap"><textarea id="editor"></textarea></div>
@@ -81,6 +86,7 @@
         <div class="out-body" id="out-result"></div>
         <div class="out-body hidden" id="out-expected"></div>
       </div>
+      <div class="quiz-panel hidden" id="quizPanel"></div>
     </section>
   </main>
 
@@ -96,9 +102,8 @@
       <button data-mode="p">🧩 Projects</button>
     </div>
     <div class="filters">
-      <select id="fDiff"><option value="">All levels</option><option>Easy</option><option>Medium</option><option>Hard</option><option>Extreme</option><option value="Project">Mini-projects</option></select>
+      <select id="fDiff"><option value="">All levels</option></select>
       <select id="fStatus"><option value="">Any status</option><option value="solved">Solved</option><option value="attempted">In progress</option><option value="todo">Not started</option></select>
-      <select id="fSchema"><option value="">All datasets</option></select>
     </div>
     <ul class="q-list" id="qList"></ul>
   </aside>
@@ -106,7 +111,7 @@
 
   <!-- Modals -->
   <div class="modal hidden" id="modalCheat"><div class="modal-card wide">
-    <div class="modal-head"><h2>SQL cheat sheet (SQLite dialect)</h2><button class="icon-btn" data-close>✕</button></div>
+    <div class="modal-head"><h2 id="cheatTitle">Cheat sheet</h2><button class="icon-btn" data-close>✕</button></div>
     <div class="modal-body cheat" id="cheatBody"></div>
   </div></div>
 
@@ -114,18 +119,9 @@
     <div class="modal-head"><h2>↺ Reset progress</h2><button class="icon-btn" data-close>✕</button></div>
     <div class="modal-body settings">
       <label>What do you want to try again?
-        <select id="rScope">
-          <option value="current">Only the current question / project</option>
-          <option value="all">Everything (100 questions + 20 projects)</option>
-          <option value="questions">All 100 questions</option>
-          <option value="projects">All 20 mini-projects</option>
-          <option value="Easy">Easy questions only</option>
-          <option value="Medium">Medium questions only</option>
-          <option value="Hard">Hard questions only</option>
-          <option value="Extreme">Extreme questions only</option>
-        </select>
+        <select id="rScope"></select>
       </label>
-      <label><input type="checkbox" id="rCode" checked> Also clear my saved SQL (start from a blank editor)</label>
+      <label id="rCodeRow"><input type="checkbox" id="rCode" checked> Also clear my saved code (start from a blank editor)</label>
       <div class="reset-preview" id="rPreview"></div>
       <div class="row">
         <button class="btn danger" id="btnDoReset">Reset</button>
@@ -151,7 +147,7 @@
       <label>Editor font size <input type="range" id="sFont" min="12" max="20" step="1"> <span id="sFontVal"></span>px</label>
       <hr>
       <div class="row">
-        <button class="btn" id="btnExport">Export progress</button>
+        <button class="btn" id="btnExport">Export progress (all tracks)</button>
         <label class="btn">Import progress<input type="file" id="fileImport" accept="application/json" hidden></label>
       </div>
     </div>
@@ -160,7 +156,13 @@
   <div class="toast hidden" id="toast"></div>
 
   <script src="vendor/codemirror/codemirror.js"></script>
+  <script src="vendor/codemirror/addon/simple.js"></script>
   <script src="vendor/codemirror/mode/sql.js"></script>
+  <script src="vendor/codemirror/mode/python.js"></script>
+  <script src="vendor/codemirror/mode/dockerfile.js"></script>
+  <script src="vendor/codemirror/mode/yaml.js"></script>
+  <script src="vendor/codemirror/mode/shell.js"></script>
+  <script src="vendor/codemirror/mode/nginx.js"></script>
   <script src="vendor/codemirror/addon/show-hint.js"></script>
   <script src="vendor/codemirror/addon/sql-hint.js"></script>
   <script src="vendor/codemirror/addon/matchbrackets.js"></script>
@@ -168,7 +170,12 @@
   <script src="js/schemas.js"></script>
   <script src="js/questions.js"></script>
   <script src="js/projects.js"></script>
+  <script src="js/py-questions.js"></script>
+  <script src="js/py-projects.js"></script>
+  <script src="js/devops-projects.js"></script>
+  <script src="js/quizzes.js"></script>
   <script src="js/grader.js"></script>
+  <script src="js/config-checker.js"></script>
   <script src="js/cheatsheet.js"></script>
   <script src="js/app.js"></script>
 </body>

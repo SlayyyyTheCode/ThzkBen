@@ -1,14 +1,22 @@
-# SQL Dojo 🥋
+# Dev Dojo 🥋
 
-A personal SQL practice platform built for learning from zero. You get a question on one side and a SQL editor on the other. Press **Submit** and your query is graded against a reference answer.
+A personal practice platform with five tracks. Switch between them with the tabs at the top. Each track has its own progress, timers and reset.
 
-- **100 questions** in four levels: 35 Easy, 35 Medium, 20 Hard and 10 Extreme. They are LeetCode-style and use 6 realistic datasets: Company HR, Online Shop, Airline Ops, IoT Sensors, Logistics and App Analytics.
-- **20 mini-projects.** Each is a workplace scenario with 4 graded tasks and a longer timer (45–120 min at Standard pace). They run from Beginner to Expert, and some include write tasks (`UPDATE`, `DELETE`, `CREATE VIEW`, `CREATE TABLE`).
-- **Reset button.** Start over on the current question, one difficulty level, all questions, all projects, or everything.
-- **Real SQL engine in the browser.** SQLite is compiled to WebAssembly, so there is no database to install. Each run gets a fresh copy of the data, so a `DELETE` can't break anything.
-- **Soft timer per question.** It never locks you out. When time runs out it switches to overtime. You can pause it, add 5 minutes or turn it off.
-- **Learning aids:** a hint for each question, a reference solution you have to choose to reveal, an "expected output" view after a wrong answer, plain-English explanations of common errors, a schema browser with sample rows, autocomplete and a cheat sheet.
-- Progress, code and timers are saved in your browser (localStorage). You can export or import them from Settings.
+| Track | What you do | Graded by | Content |
+|---|---|---|---|
+| 🗄️ **SQL** | Write queries against realistic datasets | Real SQLite (WebAssembly) compares your result with the reference | 100 questions + 20 mini-projects |
+| 🐍 **Python** | Write functions and classes | Real CPython 3 (Pyodide, WebAssembly) runs hidden test cases | 100 questions + 20 mini-projects |
+| 🐳 **Docker & Terraform** | Write Dockerfiles, Compose files, nginx/mosquitto configs, HCL and CLI commands | Acceptance criteria, checked like a strict code review | 20 mini-projects (10 Docker, 10 Terraform) |
+| 🔐 **Service Auth & TLS** | Concept quiz: mTLS, PKI, JWT/JWKS, OAuth, SPIFFE, DPoP, zero trust | Single answer or "select all that apply", with explanations | 30 questions |
+| 🤖 **AI & Architecture** | Concept quiz: ML basics, LLMs, LangChain/LangGraph, RAG variants, inference, system design | Single answer or "select all that apply", with explanations | 45 questions |
+
+Shared features:
+- **Light pastel UI.** The question is on one side and the editor or answer options on the other (**⇄ Swap** flips them). Panes are resizable.
+- **Soft timer per item** (Relaxed, Standard, Interview or Off). It never locks you out; overtime is tracked.
+- **Hints, solutions you have to choose to reveal, and plain-English error tips.** Quiz answers unlock after 2 wrong tries.
+- **↺ Reset** the current item, one level, questions only, projects only, or a whole track.
+- **Progress** is saved in your browser. Export or import all tracks from ⚙ Settings.
+- Everything runs in the browser. Runaway SQL or Python is stopped after 8–10 seconds by killing its worker.
 
 ## Hosted version
 
@@ -113,14 +121,18 @@ Each task runs on a fresh copy of the data. In write tasks, end your submission 
 ```
 server.js                 HTTPS static server, no dependencies
 public/index.html         App shell
-public/js/questions.js    The question bank (add questions here)
-public/js/projects.js     The 20 mini-projects
+public/js/questions.js    SQL questions          public/js/projects.js         SQL mini-projects
+public/js/py-questions.js Python questions       public/js/py-projects.js      Python mini-projects
+public/js/devops-projects.js  Docker & Terraform projects (acceptance criteria as regex checks)
+public/js/quizzes.js      Security + AI quizzes
+public/js/py-worker.js    Pyodide worker         public/js/py-harness.js       Python test harness
+public/js/config-checker.js   Acceptance-criteria checker
 public/js/schemas.js      Datasets (CREATE TABLE + INSERT)
 public/js/grader.js       Compares your result with the expected result
 public/js/sql-worker.js   Runs SQL in a Web Worker and stops runaway queries after 8 s
 public/js/app.js          UI logic
-public/vendor/            sql.js (SQLite WASM) and CodeMirror 5, bundled so the app works offline
-scripts/validate.js       Runs every reference solution as a sanity check (also the Vercel build step)
+public/vendor/            sql.js (SQLite WASM), Pyodide (CPython WASM) and CodeMirror 5, bundled so the app works offline
+scripts/validate.js       Validates every track: runs all SQL and Python solutions, checks DevOps criteria and quiz structure (also the Vercel build step)
 vercel.json               Vercel static hosting config
 ```
 
