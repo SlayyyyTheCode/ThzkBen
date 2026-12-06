@@ -24,7 +24,7 @@ window.SITE = {
       id: "beyondsoft",
       company: "Beyondsoft (International)",
       short: "Beyondsoft",
-      logo: "",
+      logo: "assets/logos/beyondsoft.png",
       role: "AI Consultant / AI Solution Architect",
       period: "July 2026 – Present",
       location: "Singapore",
