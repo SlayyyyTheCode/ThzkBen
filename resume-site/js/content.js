@@ -29,10 +29,10 @@ window.SITE = {
         "and supporting business development and client engagements. Technical background includes agentic AI, LLMs, RAG, " +
         "computer vision, robotics and end-to-end AI solution delivery.",
       highlights: [
-        { label: "Highlight one", text: "Short description of the work" },
-        { label: "Highlight two", text: "Short description of the work" },
-        { label: "Highlight three", text: "Short description of the work" },
-        { label: "Highlight four", text: "Short description of the work" }
+        { label: "C-suite Advisory", text: "Guiding senior stakeholders on enterprise AI strategy" },
+        { label: "AI Opportunity Shaping", text: "Finding high-impact use cases and shaping solutions" },
+        { label: "Business Development", text: "Supporting client engagements and proposals" },
+        { label: "Agentic AI & LLMs", text: "RAG, computer vision and end-to-end delivery" }
       ],
       cover: "night", // card artwork: "night" | "statues" | "sky" or an image path
       media: [
@@ -57,10 +57,10 @@ window.SITE = {
         "authoring ISO/HIRA/technical documents and securing patents to protect IP. I also mentor junior engineers on AI, " +
         "robotics and process optimisation, strengthening team capability and knowledge transfer.",
       highlights: [
-        { label: "Highlight one", text: "Short description of the work" },
-        { label: "Highlight two", text: "Short description of the work" },
-        { label: "Highlight three", text: "Short description of the work" },
-        { label: "Highlight four", text: "Short description of the work" }
+        { label: "Digital MRO & Robotics", text: "Drilling robots, UAV cleaning and automated inspection" },
+        { label: "Predictive Maintenance", text: "~SGD 500K annual savings, up to 50% cost and time cut" },
+        { label: "Industry Partners", text: "Delivered with Airbus, Boeing and overseas partners" },
+        { label: "Patents & IP", text: "Secured patents and authored ISO/HIRA documents" }
       ],
       cover: "statues",
       media: [
