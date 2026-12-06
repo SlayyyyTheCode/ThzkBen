@@ -3,7 +3,7 @@
 Static site (HTML + CSS + vanilla JS + one hand-written WebGL shader). No build step.
 
 ## Edit content
-Everything editable lives in `js/content.js`: roles, periods, summaries, highlights, media and connect links.
+Everything editable lives in `js/content.js`: careers (roles, bullets, highlights, initiatives, media), education, skills, certifications and connect links. Logos live in `assets/logos/`.
 
 Media per company (first item = large featured slot, the rest = gallery):
 ```js

@@ -87,14 +87,14 @@
     return '<button class="company-card" data-reveal data-id="' + esc(job.id) + '" aria-label="View details for ' + esc(job.company) + '">' +
       '<div class="card-art"><i style="background-image:url(\'' + esc(coverUrl(job.cover)) + '\')"></i>' +
       '<span class="card-index">0' + (i + 1) + '</span>' +
-      '<span class="card-logo">' + (job.logo ? '<img src="' + esc(job.logo) + '" alt="">' : '<span>Logo</span>') + '</span></div>' +
+      '<span class="card-logo">' + (job.logo ? '<img src="' + esc(job.logo) + '" alt="' + esc(job.company) + ' logo">' : '<span>' + esc(job.short || job.company) + '</span>') + '</span></div>' +
       '<div class="card-body"><div><h3 class="card-name">' + esc(job.company) + '</h3>' +
-      '<p class="card-sub">' + esc(job.role) + ' · ' + esc(job.period) + '</p></div>' +
+      '<p class="card-sub">' + esc(job.role) + '</p><p class="card-period">' + esc(job.period) + '</p></div>' +
       '<span class="card-go">' + ARROW + '</span></div></button>';
   }).join("");
 
   tabbar.insertAdjacentHTML("beforeend", S.careers.map(function (job) {
-    return '<button class="tab" role="tab" data-id="' + esc(job.id) + '" aria-selected="false">' + esc(job.company) + '</button>';
+    return '<button class="tab" role="tab" data-id="' + esc(job.id) + '" aria-selected="false">' + esc(job.short || job.company) + '</button>';
   }).join(""));
 
   grid.addEventListener("click", function (e) {
@@ -121,7 +121,7 @@
     } else if (m.type === "youtube") {
       body = '<iframe src="' + esc(m.src) + '" title="' + esc(m.caption || "Video") + '" allow="accelerometer; encrypted-media; picture-in-picture" allowfullscreen loading="lazy"></iframe>';
     } else {
-      body = '<img src="' + esc(m.src) + '" alt="' + esc(m.caption || "") + '" loading="lazy">';
+      body = '<img src="' + esc(m.src) + '" alt="' + esc(m.caption || "") + '" loading="lazy"' + (m.fit === "contain" ? ' class="fit-contain"' : '') + '>';
     }
     var cap = m.caption && !ph && m.type === "image" ? '<div class="media-cap"><span>' + esc(m.caption) + '</span></div>' : "";
     var slot = '<div class="media-slot' + (ph ? " is-placeholder" : "") + '">' + body + cap + '</div>';
@@ -129,13 +129,25 @@
   }
 
   function fill(job) {
-    $("#dMeta").textContent = job.period + " · " + job.location;
+    $("#dMeta").textContent = [job.period, job.location, job.sector].filter(Boolean).join(" · ");
     $("#dRole").textContent = job.role;
     $("#dCompany").textContent = job.company;
     $("#dSummary").textContent = job.summary;
     $("#dHighlights").innerHTML = job.highlights.map(function (h, i) {
       return '<li>' + ICONS[i % ICONS.length] + '<b>' + esc(h.label) + '</b><span>' + esc(h.text) + '</span></li>';
     }).join("");
+    var more = "";
+    if (job.bullets && job.bullets.length) {
+      more += '<div class="more-block"><h4 class="more-title">What I did</h4><ul class="duty-list">' +
+        job.bullets.map(function (b) { return '<li>' + esc(b) + '</li>'; }).join("") + '</ul></div>';
+    }
+    if (job.initiative) {
+      var ini = job.initiative;
+      more += '<div class="more-block initiative"><h4 class="more-title">Initiative</h4><div class="ini-body"><h5 class="ini-name">' + esc(ini.title) + '</h5>' +
+        '<p class="ini-text">' + esc(ini.text) + '</p><ul class="ini-list">' +
+        (ini.bullets || []).map(function (b) { return '<li>' + esc(b) + '</li>'; }).join("") + '</ul></div></div>';
+    }
+    $("#detailMore").innerHTML = more;
     var media = job.media || [];
     $("#featureMedia").innerHTML = mediaSlot(media[0], true);
     $("#gallery").innerHTML = media.slice(1).map(function (m) { return mediaSlot(m, false); }).join("");
@@ -200,6 +212,21 @@
     inner.style.transform = "translate(" + x.toFixed(1) + "px," + y.toFixed(1) + "px)";
   });
   fm.addEventListener("pointerleave", function () { var inner = $(".media-inner", fm); if (inner) inner.style.transform = ""; });
+
+  /* ---------------------------------------------------------------- education & skills */
+  $("#eduList").innerHTML = (S.education || []).map(function (e) {
+    return '<article class="edu" data-reveal>' +
+      '<div class="edu-logo">' + (e.logo ? '<img src="' + esc(e.logo) + '" alt="' + esc(e.school) + ' logo" loading="lazy">' : '') + '</div>' +
+      '<div class="edu-main"><p class="edu-period">' + esc(e.period) + '</p><h3 class="edu-school">' + esc(e.school) + '</h3>' +
+      '<p class="edu-degree">' + esc(e.degree) + '</p>' +
+      '<ul class="edu-points">' + (e.points || []).map(function (x) { return '<li>' + esc(x) + '</li>'; }).join("") + '</ul></div></article>';
+  }).join("");
+  $("#skillGrid").innerHTML = (S.skills || []).map(function (g, i) {
+    return '<div class="skill-card" data-reveal><span class="skill-num">' + (i + 1 < 10 ? "0" : "") + (i + 1) + '</span>' +
+      '<h3 class="skill-group">' + esc(g.group) + '</h3><ul class="skill-tags">' +
+      g.items.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join("") + '</ul></div>';
+  }).join("");
+  $("#certList").innerHTML = (S.certifications || []).map(function (c) { return '<li>' + esc(c) + '</li>'; }).join("");
 
   /* ---------------------------------------------------------------- connect */
   var cn = S.connect || {};
