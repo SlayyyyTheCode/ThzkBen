@@ -21,7 +21,7 @@
     { key: 'security', label: 'Service Auth & TLS', icon: '🔐', engine: 'quiz', items: window.SEC_QUESTIONS, base: QUIZ_MIN, storeKey: 'dojo.security.v1',
       blurb: '30 concept questions · service-to-service authentication and transport security' },
     { key: 'ai', label: 'AI & Architecture', icon: '🤖', engine: 'quiz', items: window.AI_QUESTIONS, base: QUIZ_MIN, storeKey: 'dojo.ai.v1',
-      blurb: '45 concept questions · ML, LLMs, LangChain/LangGraph, RAG patterns, system design' },
+      blurb: '49 concept questions · ML, LLMs, LangChain/LangGraph, RAG patterns, system & cloud architecture (with diagrams)' },
   ];
   TRACKS.forEach((t) => { t.byId = new Map(t.items.map((q) => [q.id, q])); });
   const TRACK = Object.fromEntries(TRACKS.map((t) => [t.key, t]));
@@ -66,7 +66,7 @@
     const st = (store.q[id] = store.q[id] || {});
     if (st.status == null) st.status = 'todo';
     st.attempts = st.attempts || 0; st.elapsed = st.elapsed || 0; st.extra = st.extra || 0;
-    st.codes = st.codes || {}; st.done = st.done || {}; st.hints = st.hints || {}; st.sols = st.sols || {};
+    st.codes = st.codes || {}; st.done = st.done || {}; st.hints = st.hints || {}; st.sols = st.sols || {}; st.labs = st.labs || {};
     st.task = st.task || 0;
     if (st.hintShown) { st.hints[0] = true; delete st.hintShown; }
     if (st.solutionShown) { st.sols[0] = true; delete st.solutionShown; }
@@ -108,6 +108,7 @@
     }
     run(schema, queries) { return this.call({ type: 'run', schemaSql: SCHEMAS[schema].sql, queries }).then((r) => r.results); }
     describe(schema) { return this.call({ type: 'describe', schemaSql: SCHEMAS[schema].sql }, 15000).then((r) => r.tables); }
+    lab(schema, sql, reset) { return this.call({ type: 'lab', schemaSql: SCHEMAS[schema].sql, sql, reset }).then((r) => r.lab); }
   }
   const sqlRunner = new SqlRunner();
   const schemaCache = {};
@@ -142,7 +143,8 @@
       this.worker = null; this.ready = false;
       pyStatus('stopped');
     }
-    run(code, tests, unordered, limit) {
+    lab(code, snippet) { return this.run(code, null, false, null, snippet); }
+    run(code, tests, unordered, limit, lab) {
       this.ensure();
       const id = ++this.seq;
       const timeout = this.ready ? 10000 : 90000;
@@ -151,7 +153,7 @@
           ? 'Your code ran for more than 10 seconds and was stopped — probably an infinite loop. Python will restart on the next run.'
           : 'Python took too long to start. Check your connection and try again.')), timeout);
         this.pending.set(id, { resolve, reject, timer });
-        this.worker.postMessage({ id, code, tests, unordered, limit });
+        this.worker.postMessage({ id, code, tests, unordered, limit, lab: lab == null ? null : lab });
       });
     }
   }
@@ -195,6 +197,13 @@
     },
     hintOptions: { completeSingle: false, tables: {} },
   });
+  const labCm = CodeMirror($('#labEditor'), {
+    mode: 'text/x-sqlite', theme: 'pastel', lineNumbers: true, indentUnit: 2, tabSize: 4, matchBrackets: true, autoCloseBrackets: true,
+    extraKeys: { 'Ctrl-Enter': () => runLab(), 'Cmd-Enter': () => runLab(),
+      'Tab': (c) => (c.somethingSelected() ? c.indentSelection('add') : c.replaceSelection(' '.repeat(c.getOption('indentUnit')))) },
+  });
+  let loadingLab = false;
+  labCm.on('change', () => { if (current && !loadingLab && T.engine !== 'config') { qstate(current.id).labs[taskIdx(current)] = labCm.getValue(); save(); } });
   let loadingEditor = false;
   cm.on('change', () => { if (current && !loadingEditor) { storeCode(current, cm.getValue()); save(); } });
   cm.on('inputRead', (c, ch) => { if (T.engine === 'sql' && /^[a-zA-Z_.]$/.test(ch.text[0]) && !c.state.completionActive) c.showHint(); });
@@ -371,7 +380,13 @@
         <p class="muted small">Graded like a strict code review: each criterion is checked against your file (full-line comments are ignored). Nothing is executed. <b>Check</b> shows progress; <b>Submit</b> records it.</p>`;
     }
     const multi = u.answer.length > 1;
-    return `<p class="muted small">${multi ? '☑ <b>Select all that apply</b>, then Submit.' : '◉ <b>Choose one answer</b>, then Submit.'} Options are on the ${settings.swapped ? 'left' : 'right'}. Keys <kbd>1</kbd>–<kbd>${u.options.length}</kbd> toggle options.</p>`;
+    return diagramSection(q, u) + `<p class="muted small">${multi ? '☑ <b>Select all that apply</b>, then Submit.' : '◉ <b>Choose one answer</b>, then Submit.'} Options are on the ${settings.swapped ? 'left' : 'right'}. Keys <kbd>1</kbd>–<kbd>${u.options.length}</kbd> toggle options.</p>`;
+  }
+
+  function diagramSection(q, u) {
+    if (!u.diagram) return '';
+    if (u.diagram.after && !solutionUnlocked(q)) return `<div class="section-label">🗺️ Architecture</div><div class="diagram-locked">A diagram of how the components connect appears here after you answer.</div>`;
+    return `<div class="section-label">🗺️ Architecture${u.diagram.after ? ' — how it works' : ''}</div>${Diagram.render(u.diagram)}`;
   }
 
   function solutionUnlocked(q) {
@@ -401,7 +416,7 @@
       const letters = u.answer.map((a) => LETTERS[order.indexOf(a)]).sort();
       el.innerHTML = `<div class="section-label" style="margin-top:0">Answer</div>
         <div class="callout ok-callout"><b>${letters.join(', ')}</b> — ${u.answer.map((a) => esc(stripTags(u.options[a]))).join(' · ')}</div>
-        <div class="section-label">Why</div><div class="prompt">${u.explain}</div>`;
+        <div class="section-label">Why</div><div class="prompt">${u.explain}</div>${u.diagram ? '<div class="section-label">Architecture</div>' + Diagram.render(u.diagram) : ''}`;
       return;
     }
     el.innerHTML = `<div class="section-label" style="margin-top:0">Reference solution${isProj(q) ? ` — task ${idx + 1}` : ''}${u.file ? ` · ${esc(u.file)}` : ''}</div>
@@ -448,7 +463,11 @@
   }
   function showOutTab(name) {
     $$('#outTabs button').forEach((b) => b.classList.toggle('active', b.dataset.tab === name));
-    ['result', 'expected'].forEach((t) => $('#out-' + t).classList.toggle('hidden', t !== name));
+    ['result', 'expected', 'lab'].forEach((t) => $('#out-' + t).classList.toggle('hidden', t !== name));
+    $('#verdict').classList.toggle('lab-hidden', name === 'lab');
+    $('#editorPane').classList.toggle('lab-open', name === 'lab');
+    cm.refresh();
+    if (name === 'lab') { labCm.refresh(); if (T.engine === 'config') runLab(); }
   }
 
   /* ------------------------------------------------------------------ quiz panel */
@@ -572,6 +591,13 @@
     $('#cheatTitle').textContent = { sql: 'SQL cheat sheet (SQLite dialect)', python: 'Python cheat sheet', devops: 'Docker & Terraform cheat sheet', security: 'Service auth & TLS glossary', ai: 'AI, ML & architecture glossary' }[T.key];
     $('#cheatBody').innerHTML = (window.CHEATSHEETS || {})[T.key] || '';
     cm.setOption('indentUnit', T.engine === 'python' ? 4 : 2);
+    labCm.setOption('indentUnit', T.engine === 'python' ? 4 : 2);
+    $('#labTabBtn').classList.toggle('hidden', quiz);
+    $('#btnLab').classList.toggle('hidden', quiz);
+    $('#labEditor').classList.toggle('hidden', T.engine === 'config');
+    $('#btnLabReset').classList.toggle('hidden', T.engine !== 'sql');
+    $('#btnLabCopy').classList.toggle('hidden', T.engine !== 'sql');
+    $('#btnLabRun').textContent = T.engine === 'config' ? '▶ Simulate' : '▶ Run in lab';
     if (T.engine === 'python') pyRunner.ensure();
   }
   function switchTrack(key, id) {
@@ -609,6 +635,71 @@
     cm.clearHistory();
     loadingEditor = false;
     cm.setCursor(cm.lineCount(), 0);
+    loadLab();
+  }
+  function labStarter(q) {
+    const u = unit(q);
+    if (T.engine === 'sql') {
+      const t = tablesOf(q.schema);
+      return `-- 🧪 Test Lab: a live copy of the "${SCHEMAS[q.schema].title}" dataset.\n-- Try anything: SELECT, INSERT, UPDATE, DELETE, CREATE VIEW...\n-- Changes stay until you press "Reset data". Nothing here affects grading.\nSELECT * FROM ${t[0]} LIMIT 5;\n`;
+    }
+    if (T.engine === 'python') {
+      const first = pyTests(u)[0];
+      return `# 🧪 Test Lab: your code from the editor is loaded first, then this runs.\n# Try your own inputs. print() works, and the last line's value is shown.\n${first ? first[0] : ''}\n`;
+    }
+    return '';
+  }
+  function loadLab() {
+    $('#labOut').innerHTML = '';
+    $('#labInfo').textContent = '';
+    const intro = {
+      sql: `A live sandbox database with the <b>${esc(SCHEMAS[current.schema || 'company'] ? SCHEMAS[current.schema || 'company'].title : '')}</b> data. Run anything; changes persist between runs until you reset. Grading always uses fresh data.`,
+      python: 'A scratch console: your editor code is loaded, then the snippet below runs. Call your functions with your own inputs to see how they behave.',
+      config: `See what ${unit(current).lang === 'hcl' ? 'Terraform' : 'Docker'} would do with <b>${esc(unit(current).file || 'your file')}</b>: ${unit(current).lang === 'hcl' ? 'an execution plan and a dependency graph' : unit(current).lang === 'yaml' ? 'the startup sequence and a topology diagram' : unit(current).lang === 'dockerfile' ? 'the build log, the resulting image and its stages' : unit(current).lang === 'shell' ? 'what each command does and its typical output' : 'how the file is interpreted'}. Simulated — nothing is executed.`,
+    }[T.engine];
+    $('#labIntro').innerHTML = intro || '';
+    if (T.engine === 'config' || T.engine === 'quiz') return;
+    const saved = qstate(current.id).labs[taskIdx(current)];
+    loadingLab = true;
+    labCm.setOption('mode', T.engine === 'python' ? 'python' : 'text/x-sqlite');
+    labCm.setValue(saved != null ? saved : labStarter(current));
+    labCm.clearHistory();
+    loadingLab = false;
+  }
+
+  let labBusy = false;
+  async function runLab(reset) {
+    if (labBusy || !current || T.engine === 'quiz') return;
+    const q = current, u = unit(q);
+    labBusy = true; $('#btnLabRun').disabled = true;
+    const out = $('#labOut');
+    try {
+      if (T.engine === 'config') {
+        out.innerHTML = Simulators.simulate(u, cm.getValue());
+        $('#labInfo').textContent = 'simulated';
+      } else if (T.engine === 'sql') {
+        const r = await sqlRunner.lab(q.schema, reset ? '' : labCm.getValue(), !!reset);
+        if (reset) { out.innerHTML = '<div class="placeholder">Data reset to the original dataset.</div>'; $('#labInfo').textContent = 'fresh data'; return; }
+        if (!r.ok) { out.innerHTML = `<div class="error-box">${esc(r.error)}</div>${explainSqlError(r.error)}`; $('#labInfo').textContent = 'Error'; return; }
+        const objs = (r.objects || []).map(([n, t]) => `<span class="tag">${t === 'view' ? '👁 ' : ''}${esc(n)}</span>`).join(' ');
+        out.innerHTML = (r.sets.length ? r.sets.map((rs) => renderGrid(rs) + (rs.total > rs.values.length ? `<p class="muted small">Showing ${rs.values.length} of ${rs.total} rows.</p>` : '')).join('<div style="height:10px"></div>')
+          : '<div class="placeholder">Done — no result set. Add a SELECT to look at the data.</div>') +
+          `<p class="muted small">Objects in the lab database: ${objs}</p>`;
+        $('#labInfo').textContent = `${r.changes} row${r.changes === 1 ? '' : 's'} changed · ${r.ms.toFixed(1)} ms`;
+      } else {
+        out.innerHTML = `<div class="placeholder">${pyRunner.ready ? 'Running…' : '⏳ Starting Python…'}</div>`;
+        const r = await pyRunner.lab(cm.getValue(), labCm.getValue());
+        let html = '';
+        if (r.stdout) html += `<div class="section-label" style="margin-top:0">Printed output</div><pre class="stdout">${esc(r.stdout)}</pre>`;
+        if (!r.ok) html += `<div class="section-label">${r.stage === 'code' ? 'Error in your editor code' : 'Error'}</div><div class="error-box">${esc(r.error)}</div>${explainPyError(r.error)}`;
+        else if (r.value != null) html += `<div class="section-label" ${r.stdout ? '' : 'style="margin-top:0"'}>Value of the last line</div><pre class="lab-value">${esc(r.value)}</pre>`;
+        else if (!r.stdout) html += '<div class="placeholder">Ran without output. End with an expression (e.g. a function call) to see its value.</div>';
+        out.innerHTML = html;
+        $('#labInfo').textContent = r.ok ? 'ok' : 'error';
+      }
+    } catch (e) {
+      out.innerHTML = `<div class="error-box">${esc(e.message)}</div>`;
+    } finally { labBusy = false; $('#btnLabRun').disabled = false; }
   }
 
   function goTo(id) {
@@ -901,6 +992,10 @@
   $$('#trackTabs button').forEach((b) => b.onclick = () => { if (b.dataset.track !== T.key) switchTrack(b.dataset.track); });
 
   $('#btnRun').onclick = runCode;
+  $('#btnLabRun').onclick = () => runLab();
+  $('#btnLabReset').onclick = () => runLab(true);
+  $('#btnLabCopy').onclick = () => { labCm.setValue(cm.getValue()); labCm.focus(); };
+  $('#btnLab').onclick = () => { showOutTab('lab'); if (T.engine !== 'config') labCm.focus(); };
   $('#btnSubmit').onclick = submit;
   $('#btnPrev').onclick = () => step(-1);
   $('#btnNext').onclick = () => step(1);

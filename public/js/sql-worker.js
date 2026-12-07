@@ -43,10 +43,34 @@ function describe(SQL, schemaSql) {
   }
 }
 
+/* Test Lab: one persistent database per session, so INSERT/UPDATE/DELETE effects stay visible until reset. */
+let lab = null;
+function labExec(SQL, schemaSql, sql, reset) {
+  if (reset || !lab || lab.schemaSql !== schemaSql) {
+    if (lab) lab.db.close();
+    lab = { db: new SQL.Database(), schemaSql };
+    lab.db.exec(schemaSql);
+  }
+  if (!sql || !sql.trim()) return { ok: true, sets: [], changes: 0, fresh: true };
+  try {
+    const before = lab.db.exec('SELECT total_changes()')[0].values[0][0];
+    const t0 = performance.now();
+    const res = lab.db.exec(sql);
+    const ms = performance.now() - t0;
+    const after = lab.db.exec('SELECT total_changes()')[0].values[0][0];
+    const sets = res.filter((r) => r.columns.length).slice(-5).map((r) => ({ columns: r.columns, values: r.values.slice(0, 500), total: r.values.length }));
+    const tables = lab.db.exec("SELECT name, type FROM sqlite_master WHERE name NOT LIKE 'sqlite_%' ORDER BY type, name")[0];
+    return { ok: true, sets, changes: after - before, ms, objects: tables ? tables.values : [] };
+  } catch (e) {
+    return { ok: false, error: e.message };
+  }
+}
+
 self.onmessage = async (ev) => {
   const SQL = await ready;
   const { id, type, schemaSql, queries } = ev.data;
   try {
+    if (type === 'lab') { self.postMessage({ id, lab: labExec(SQL, schemaSql, ev.data.sql, ev.data.reset) }); return; }
     if (type === 'describe') self.postMessage({ id, tables: describe(SQL, schemaSql) });
     else self.postMessage({ id, results: queries.map((q) => runOne(SQL, schemaSql, q)) });
   } catch (e) {

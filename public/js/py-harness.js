@@ -72,6 +72,37 @@ def _dojo_run(user_code, tests, unordered=False, limit=10**6):
 
 def _dojo_run_json(user_code, tests, unordered=False, limit=10**6):
     return json.dumps(_dojo_run(user_code, tests, unordered, limit))
+def _dojo_lab(user_code, snippet):
+    """Test Lab: load the learner's code, run a scratch snippet, show printed output and the last expression's value."""
+    import ast
+    buf = io.StringIO()
+    old = sys.stdout, sys.stderr
+    sys.stdout = sys.stderr = buf
+    res = {'ok': True, 'error': None, 'value': None, 'stage': 'code'}
+    ns = {'__name__': '__main__', '_raises': _dojo_raises}
+    linecache.cache['<your code>'] = (len(user_code), None, user_code.splitlines(True), '<your code>')
+    linecache.cache['<test>'] = (len(snippet), None, snippet.splitlines(True), '<test>')
+    try:
+        exec(compile(user_code, '<your code>', 'exec'), ns)
+        res['stage'] = 'lab'
+        tree = ast.parse(snippet, '<test>', 'exec')
+        last = None
+        if tree.body and isinstance(tree.body[-1], ast.Expr):
+            last = ast.Expression(tree.body.pop().value)
+        exec(compile(tree, '<test>', 'exec'), ns)
+        if last is not None:
+            val = eval(compile(last, '<test>', 'eval'), ns)
+            res['value'] = repr(val)[:4000]
+    except BaseException as e:
+        res['ok'] = False
+        res['error'] = _dojo_tb(e)
+    finally:
+        sys.stdout, sys.stderr = old
+        res['stdout'] = buf.getvalue()[-20000:]
+    return res
+
+def _dojo_lab_json(user_code, snippet):
+    return json.dumps(_dojo_lab(user_code, snippet))
 `;
   if (typeof module !== 'undefined' && module.exports) module.exports = PY_HARNESS;
   else globalThis.PY_HARNESS = PY_HARNESS;

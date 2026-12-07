@@ -20,6 +20,8 @@ const { SEC_QUESTIONS, AI_QUESTIONS } = require(pub('js/quizzes.js'));
 const { compare } = require(pub('js/grader.js'));
 const { runChecks } = require(pub('js/config-checker.js'));
 const PY_HARNESS = require(pub('js/py-harness.js'));
+const Diagram = require(pub('js/diagram.js'));
+const Simulators = require(pub('js/simulators.js'));
 
 const LEVELS = ['Easy', 'Medium', 'Hard', 'Extreme'];
 const showIdx = process.argv.indexOf('--show');
@@ -92,9 +94,13 @@ function validateDevops() {
     const sol = runChecks(u.solution, u.checks).filter((r) => !r.passed);
     if (sol.length) fail(`DevOps ${u.label}: solution misses ${sol.map((r) => r.d).join('; ')}`);
     if (runChecks(u.starter, u.checks).every((r) => r.passed)) fail(`DevOps ${u.label}: starter already passes`);
+    for (const [kind, txt] of [['solution', u.solution], ['starter', u.starter]]) {
+      const html = Simulators.simulate(u, txt);
+      if (/could not understand|No simulator/.test(html)) fail(`DevOps ${u.label}: Test Lab simulator failed on ${kind}`);
+    }
   }
   const tools = DEVOPS.reduce((m, p) => ((m[p.tool] = (m[p.tool] || 0) + 1), m), {});
-  console.log(`DevOps   ${DEVOPS.length} projects (${units.length} graded tasks)`, tools);
+  console.log(`DevOps   ${DEVOPS.length} projects (${units.length} graded tasks, all simulate in the Test Lab)`, tools);
 }
 
 function validateQuiz(name, items, expected) {
@@ -104,8 +110,13 @@ function validateQuiz(name, items, expected) {
     if (!Array.isArray(q.answer) || !q.answer.length) fail(`${name} #${q.id}: needs an answer`);
     else if (q.answer.some((a) => !Number.isInteger(a) || a < 0 || a >= q.options.length) || new Set(q.answer).size !== q.answer.length) fail(`${name} #${q.id}: bad answer indexes`);
     if (!q.explain || !q.hint || !q.prompt) fail(`${name} #${q.id}: needs prompt, hint and explain`);
+    if (q.diagram) {
+      const ids = new Set(q.diagram.nodes.map((n) => n.id));
+      q.diagram.edges.forEach((e) => { if (!ids.has(e.a) || !ids.has(e.b)) fail(`${name} #${q.id}: diagram edge ${e.a}→${e.b} references a missing node`); });
+      if (!Diagram.render(q.diagram).includes('<svg')) fail(`${name} #${q.id}: diagram did not render`);
+    }
   }
-  console.log(`${name.padEnd(8)} ${items.length} questions`, counts(items));
+  console.log(`${name.padEnd(8)} ${items.length} questions (${items.filter((q) => q.diagram).length} with architecture diagrams)`, counts(items));
 }
 
 (async () => {
@@ -113,7 +124,7 @@ function validateQuiz(name, items, expected) {
   await validatePython();
   validateDevops();
   validateQuiz('Security', SEC_QUESTIONS, 30);
-  validateQuiz('AI', AI_QUESTIONS, 45);
+  validateQuiz('AI', AI_QUESTIONS, 49);
   console.log(failures ? `\n${failures} problem(s) found` : '\nAll tracks OK');
   process.exit(failures ? 1 : 0);
 })();

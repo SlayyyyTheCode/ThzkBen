@@ -11,9 +11,16 @@ const ready = (async () => {
 ready.catch((e) => self.postMessage({ type: 'fatal', error: String(e) }));
 
 self.onmessage = async (ev) => {
-  const { id, code, tests, unordered, limit } = ev.data;
+  const { id, code, tests, unordered, limit, lab } = ev.data;
   try {
     const py = await ready;
+    if (lab != null) {
+      const fn = py.globals.get('_dojo_lab_json');
+      const out = fn(code, lab);
+      fn.destroy();
+      self.postMessage({ id, result: JSON.parse(out) });
+      return;
+    }
     const fn = py.globals.get('_dojo_run_json');
     const pyTests = py.toPy(tests);
     const out = fn(code, pyTests, !!unordered, limit == null ? 1e6 : limit);

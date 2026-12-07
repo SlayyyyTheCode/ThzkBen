@@ -70,6 +70,7 @@
         </div>
         <div class="spacer"></div>
         <button class="btn ghost" id="btnResetCode" title="Reset editor to starter code">Clear editor</button>
+        <button class="btn lab" id="btnLab" title="Open the Test Lab: experiment freely and see how it works">🧪 Test Lab</button>
         <button class="btn" id="btnRun" title="Run (Ctrl/Cmd+Enter)">▶ Run</button>
         <button class="btn primary" id="btnSubmit" title="Submit (Ctrl/Cmd+Shift+Enter)">Submit</button>
       </div>
@@ -79,12 +80,24 @@
         <nav class="tabs small" id="outTabs">
           <button data-tab="result" class="active">Result</button>
           <button data-tab="expected" id="expectedTabBtn" class="hidden">Expected output</button>
+          <button data-tab="lab" id="labTabBtn">🧪 Test Lab</button>
           <span class="spacer"></span>
           <span class="out-info" id="outInfo"></span>
         </nav>
         <div class="verdict hidden" id="verdict"></div>
         <div class="out-body" id="out-result"></div>
         <div class="out-body hidden" id="out-expected"></div>
+        <div class="out-body hidden" id="out-lab">
+          <div class="lab-intro" id="labIntro"></div>
+          <div class="lab-bar">
+            <button class="btn primary sm" id="btnLabRun">▶ Run in lab</button>
+            <button class="btn sm" id="btnLabCopy" title="Copy your answer from the main editor into the lab">⤵ Load my answer</button>
+            <button class="btn sm" id="btnLabReset" title="Throw away lab changes and reload the original data">↺ Reset data</button>
+            <span class="spacer"></span><span class="out-info" id="labInfo"></span>
+          </div>
+          <div class="lab-editor" id="labEditor"></div>
+          <div id="labOut"></div>
+        </div>
       </div>
       <div class="quiz-panel hidden" id="quizPanel"></div>
     </section>
@@ -167,6 +180,10 @@
   <script src="vendor/codemirror/addon/sql-hint.js"></script>
   <script src="vendor/codemirror/addon/matchbrackets.js"></script>
   <script src="vendor/codemirror/addon/closebrackets.js"></script>
+  <script src="vendor/js-yaml/js-yaml.min.js"></script>
+  <script src="js/diagram.js"></script>
+  <script src="js/simulators.js"></script>
+  <script src="js/quiz-diagrams.js"></script>
   <script src="js/schemas.js"></script>
   <script src="js/questions.js"></script>
   <script src="js/projects.js"></script>

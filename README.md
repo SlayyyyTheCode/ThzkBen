@@ -8,7 +8,27 @@ A personal practice platform with five tracks. Switch between them with the tabs
 | 🐍 **Python** | Write functions and classes | Real CPython 3 (Pyodide, WebAssembly) runs hidden test cases | 100 questions + 20 mini-projects |
 | 🐳 **Docker & Terraform** | Write Dockerfiles, Compose files, nginx/mosquitto configs, HCL and CLI commands | Acceptance criteria, checked like a strict code review | 20 mini-projects (10 Docker, 10 Terraform) |
 | 🔐 **Service Auth & TLS** | Concept quiz: mTLS, PKI, JWT/JWKS, OAuth, SPIFFE, DPoP, zero trust | Single answer or "select all that apply", with explanations | 30 questions |
-| 🤖 **AI & Architecture** | Concept quiz: ML basics, LLMs, LangChain/LangGraph, RAG variants, inference, system design | Single answer or "select all that apply", with explanations | 45 questions |
+| 🤖 **AI & Architecture** | Concept quiz: ML basics, LLMs, LangChain/LangGraph, MCP, RAG variants, inference, system and cloud architecture | Single answer or "select all that apply", with explanations | 49 questions |
+
+### 🧪 Test Lab (every SQL, Python and Docker & Terraform item)
+
+Open it with the **🧪 Test Lab** button. Nothing you do in the lab affects grading.
+
+- **SQL:** a live sandbox copy of the dataset. INSERT, UPDATE, DELETE and CREATE VIEW all persist between runs until you press **Reset data**.
+- **Python:** a scratch console. Your editor code is loaded first, then your snippet runs. You see printed output and the value of the last line, like a REPL.
+- **Docker & Terraform:** simulators show what the real tool would do with your file, without running anything:
+  - Dockerfile: build log, the resulting image (user, ports, CMD) and a stage diagram
+  - Compose: startup order, a topology diagram (ports, volumes, networks, depends_on) and a services table
+  - Terraform: a `terraform plan` view, input variables, backend settings and a dependency graph
+  - nginx: request routing for sample URLs and a topology diagram
+  - `.dockerignore`: which files reach the build context
+  - mosquitto: simulated client connections
+  - Shell commands: what each `docker` or `terraform` command does, with typical output
+  - Each simulator also adds review notes flagging common anti-patterns.
+
+### 🗺️ Architecture diagrams
+
+32 system and cloud architecture questions have a diagram beside them showing how the components connect. Scenario diagrams appear up front. "How it works" diagrams, which would give the answer away, appear after you answer.
 
 Shared features:
 - **Light pastel UI.** The question is on one side and the editor or answer options on the other (**⇄ Swap** flips them). Panes are resizable.
@@ -127,11 +147,14 @@ public/js/devops-projects.js  Docker & Terraform projects (acceptance criteria a
 public/js/quizzes.js      Security + AI quizzes
 public/js/py-worker.js    Pyodide worker         public/js/py-harness.js       Python test harness
 public/js/config-checker.js   Acceptance-criteria checker
+public/js/simulators.js   Test-Lab simulators for Docker / Compose / Terraform / nginx / shell
+public/js/diagram.js      SVG architecture-diagram renderer
+public/js/quiz-diagrams.js    Diagrams attached to architecture questions
 public/js/schemas.js      Datasets (CREATE TABLE + INSERT)
 public/js/grader.js       Compares your result with the expected result
 public/js/sql-worker.js   Runs SQL in a Web Worker and stops runaway queries after 8 s
 public/js/app.js          UI logic
-public/vendor/            sql.js (SQLite WASM), Pyodide (CPython WASM) and CodeMirror 5, bundled so the app works offline
+public/vendor/            sql.js (SQLite WASM), Pyodide (CPython WASM), js-yaml and CodeMirror 5, bundled so the app works offline
 scripts/validate.js       Validates every track: runs all SQL and Python solutions, checks DevOps criteria and quiz structure (also the Vercel build step)
 vercel.json               Vercel static hosting config
 ```

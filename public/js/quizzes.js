@@ -399,6 +399,40 @@
     answer: [0, 1, 2], hint: 'Agents fail in the middle, not just at the end.',
     explain: 'Agents need outcome and trajectory evals, regression suites run on every prompt/model change, production tracing and business metrics. BLEU/ROUGE poorly reflect agent quality.' });
 
+
+  // ---- Cloud architecture (diagram-based). Fractional ids place them inside their difficulty band; ids are renumbered below.
+  a({ id: 29.1, title: 'Single Points of Failure', difficulty: 'Medium', tags: ['cloud architecture', 'high availability'], diagramKey: 'haWeb',
+    prompt: 'Look at the architecture diagram. Which components are <b>single points of failure</b> for the application? Select all that apply.',
+    options: ['The one EC2 web server in AZ-a', 'The Single-AZ RDS database', 'CloudFront', 'Route 53'],
+    answer: [0, 1], hint: 'Which boxes exist exactly once, in exactly one AZ, and are not managed global services?',
+    explain: 'Route 53 and CloudFront are managed, globally distributed services. The lone EC2 instance and the Single-AZ database each take the app down if that instance or AZ fails. Fix: an Auto Scaling group across both AZs behind the ALB, and RDS Multi-AZ (or Aurora with a replica in AZ-b).' });
+  a({ id: 39.1, title: 'Poison Messages in a Stream', difficulty: 'Hard', tags: ['cloud architecture', 'event-driven', 'IoT'], diagramKey: 'iotIngest',
+    prompt: 'In the pipeline shown, a few sensors sometimes send malformed JSON. When that happens the Lambda throws, retries the same batch forever, and that shard\'s data stops flowing to Timestream. What is the best fix?',
+    options: ['Increase the Lambda timeout and memory', 'Turn on bisect-batch-on-error, cap retries, and send failed records to an on-failure destination (SQS/SNS dead-letter queue); validate and skip bad records in code', 'Add more Kinesis shards', 'Switch from Kinesis to polling the sensors directly'],
+    answer: [1], hint: 'One bad record is blocking a whole ordered shard.',
+    explain: 'Kinesis keeps order per shard, so a failing batch blocks it. Bisecting isolates the poison record, a retry/age limit stops infinite retries, and an on-failure destination keeps the bad record for later inspection. Combine this with defensive parsing and idempotent writes, because retried batches reprocess good records too.' });
+  a({ id: 39.2, title: 'Hot Partition', difficulty: 'Hard', tags: ['cloud architecture', 'serverless', 'DynamoDB'], diagramKey: 'serverlessApi',
+    prompt: 'The serverless order API in the diagram throttles every afternoon with <code>ProvisionedThroughputExceededException</code>, even though table-level capacity looks fine. What is the root cause and fix?',
+    options: ['Lambda concurrency is too low — raise reserved concurrency', 'All of today\'s writes hit one partition key (order_date), creating a hot partition; use a high-cardinality key (e.g. order_id) or write-shard the date key', 'Cognito tokens expire too quickly', 'API Gateway caching is disabled'],
+    answer: [1], hint: 'Throughput is spread across partitions by the partition key.',
+    explain: 'DynamoDB distributes load by partition key. A date key sends every write on a given day to one partition, which has its own throughput limit. Choose a key with many distinct values (or add a random suffix and query with scatter-gather), and keep date queries in a GSI.' });
+  a({ id: 45.1, title: 'Pilot-Light Disaster Recovery', difficulty: 'Extreme', tags: ['cloud architecture', 'disaster recovery', 'RTO/RPO'], diagramKey: 'drPilot',
+    prompt: 'Look at the multi-region design in the diagram. Which statements are true? Select all that apply.',
+    options: ['RPO is typically seconds, because Aurora Global Database replicates asynchronously with sub-second lag', 'RTO is minutes rather than seconds, because the standby region must promote the replica and scale the app from 0 instances', 'Route 53 failover routing with health checks can move traffic to the standby region automatically', 'This design guarantees zero data loss during a regional outage'],
+    answer: [0, 1, 2], hint: 'Asynchronous replication and a cold app tier each cost something.',
+    explain: 'Pilot light keeps data replicated but compute minimal, trading RTO (promote the DB, scale out the ASG, warm caches) for cost. Asynchronous replication means a small RPO, not zero: the last moments of writes may be lost. Warm standby or active-active reduce RTO further at higher cost.' });
+
+  /* Attach architecture diagrams, then order AI questions by difficulty and renumber 1..n. */
+  const QD = (typeof module !== 'undefined' && module.exports) ? require('./quiz-diagrams.js') : root.QUIZ_DIAGRAMS || {};
+  const SEC_D = { 3: 'mtls', 11: 'clientCreds', 19: 'mesh', 21: 'spiffe', 22: 'tokenExchange', 24: 'ciOidc', 27: 'lbXfcc', 28: 'dpop', 30: 'zeroTrust' };
+  const AI_D = { 9: 'ragBasic', 20: 'langgraph', 21: 'toolCalling', 22: 'hybrid', 23: 'rerank', 27: 'mcp', 28: 'semanticCache', 29: 'queueIdem', 30: 'hyde', 31: 'multiQuery',
+    32: 'parentDoc', 33: 'graphRag', 34: 'agenticRag', 36: 'checkpoints', 40: 'vllm', 41: 'multiTenant', 42: 'agentInjection', 43: 'cap', 44: 'payments' };
+  SEC.forEach((q) => { if (SEC_D[q.id]) q.diagram = QD[SEC_D[q.id]]; });
+  AI.forEach((q) => { const key = q.diagramKey || AI_D[q.id]; if (key) q.diagram = QD[key]; delete q.diagramKey; });
+  const RANK = { Easy: 0, Medium: 1, Hard: 2, Extreme: 3 };
+  AI.sort((x, y) => RANK[x.difficulty] - RANK[y.difficulty] || x.id - y.id);
+  AI.forEach((q, i) => { q.id = i + 1; });
+
   const api = { SEC_QUESTIONS: SEC, AI_QUESTIONS: AI };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else { root.SEC_QUESTIONS = SEC; root.AI_QUESTIONS = AI; }
