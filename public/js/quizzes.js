@@ -114,7 +114,7 @@
   // ---- Hard (21-26)
   s({ id: 21, title: 'SPIFFE Identities', difficulty: 'Hard', tags: ['SPIFFE', 'workload identity'],
     prompt: 'Which statements about SPIFFE/SPIRE are correct? Select all that apply.',
-    options: ['A SPIFFE ID looks like <code>spiffe://prod.acme.com/ns/payments/sa/api</code>', 'An SVID is an X.509 certificate or JWT that carries a SPIFFE ID', 'SPIRE issues SVIDs only after attesting the workload (e.g. its Kubernetes service account or AWS instance identity)', 'SPIFFE requires a shared password for each service'],
+    options: ['A SPIFFE ID looks like <code>spiffe://prod.acme.com/ns/payments/sa/api</code>', 'An SVID is an X.509 certificate or JWT that carries a SPIFFE ID', 'SPIRE issues SVIDs only after attesting the node (e.g. an AWS instance identity document) and then the workload on it (e.g. its Kubernetes namespace and service account)', 'SPIFFE requires a shared password for each service'],
     answer: [0, 1, 2], hint: 'Workloads prove what they are, not what they know.',
     explain: 'SPIFFE standardises workload identity (trust domain + path). SPIRE attests nodes and workloads, then issues short-lived X.509 or JWT SVIDs that are rotated automatically — no shared secrets.' });
   s({ id: 22, title: 'Calling Downstream on Behalf of a User', difficulty: 'Hard', tags: ['token exchange', 'confused deputy'],
@@ -141,7 +141,7 @@
     prompt: 'What does OCSP <b>stapling</b> improve?',
     options: ['It encrypts the certificate', 'The server attaches a recent, CA-signed OCSP response to the handshake, so clients needn\'t query the CA (faster and more private)', 'It removes the need for certificate expiry', 'It pins the certificate in the client'],
     answer: [1], hint: 'Who contacts the CA — the client or the server?',
-    explain: 'Without stapling each client queries the CA (slow, leaks browsing, often soft-fails). Many internal PKIs instead use very short-lived certificates so revocation matters less.' });
+    explain: 'Without stapling each client queries the CA (slow, leaks browsing, often soft-fails). Real-world update: the public WebPKI is moving away from OCSP. Let\'s Encrypt shut down its OCSP service in August 2025 in favour of CRLs, and many internal PKIs simply use very short-lived certificates so revocation matters less.' });
 
   // ---- Extreme (27-30)
   s({ id: 27, title: 'mTLS at the Load Balancer', difficulty: 'Extreme', tags: ['mTLS', 'architecture'],
@@ -347,7 +347,7 @@
     answer: [1], hint: 'Option A is Self-RAG; C is RAPTOR; D is hybrid search.',
     explain: 'CRAG = grade retrieval, then correct it. Self-RAG = the generator itself decides and reflects via special tokens. RAPTOR builds recursive summary trees.' });
   a({ id: 36, title: 'LangGraph Checkpointers', difficulty: 'Hard', tags: ['LangGraph'],
-    prompt: 'What does compiling a LangGraph graph with a checkpointer (e.g. <code>MemorySaver</code>, Postgres saver) enable? Select all that apply.',
+    prompt: 'What does compiling a LangGraph graph with a checkpointer (e.g. <code>InMemorySaver</code> for tests, <code>PostgresSaver</code> in production) enable? Select all that apply.',
     options: ['Persisting state per <code>thread_id</code> so conversations resume', 'Interrupting before/after nodes for human approval, then continuing', 'Inspecting and replaying earlier states ("time travel")', 'Making the LLM respond faster'],
     answer: [0, 1, 2], hint: 'State is saved after each step.',
     explain: 'Checkpoints are saved at each super-step, keyed by thread. That powers memory, fault tolerance, human-in-the-loop (interrupt + resume with a Command) and debugging — not raw LLM speed.' });

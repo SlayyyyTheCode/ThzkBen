@@ -38,6 +38,10 @@ Shared features:
 - **Progress** is saved in your browser. Export or import all tracks from ⚙ Settings.
 - Everything runs in the browser. Runaway SQL or Python is stopped after 8–10 seconds by killing its worker.
 
+## Real-world verification
+
+The Docker, Compose, nginx, mosquitto and Terraform reference solutions have been run through real tools: `docker build`/`run`, `docker compose up`, live nginx and mosquitto, hadolint and Checkov. The quizzes were fact-checked against current specs. See [docs/dry-run-report.md](docs/dry-run-report.md).
+
 ## Hosted version
 
 The app is deployed on Vercel from this repository's default branch, and every push redeploys it. The Vercel build runs `node scripts/validate.js`, so a broken question fails the deploy instead of going live. Progress is stored in each browser, not on a server.
