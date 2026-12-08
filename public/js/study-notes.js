@@ -7,6 +7,76 @@
 (function (root) {
   const S = {};
 
+  /* ---------------- tiny inline-visual helpers (self-contained SVG/HTML) ---------------- */
+  let _vid = 0;
+  const vid = () => 'sv' + (++_vid);
+  const VC = { box: ['#ece8ff', '#b3a6f2'], green: ['#dcf5e7', '#7fc8a0'], blue: ['#dbeeff', '#8fbfe8'], amber: ['#fff4cf', '#e4c558'], rose: ['#ffe0e5', '#ef9fae'], grey: ['#eef1f5', '#c3ccd9'] };
+  const fig = (inner, cap) => `<figure class="viz-fig">${inner}${cap ? `<figcaption>${cap}</figcaption>` : ''}</figure>`;
+  const marker = (id) => `<defs><marker id="${id}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#a79be8"/></marker></defs>`;
+
+  // Vertical or horizontal flow of labelled boxes.  steps: [{ t, s?, c? }]
+  function svgFlow(steps, dir, cap) {
+    dir = dir || 'down'; const id = vid();
+    if (dir === 'down') {
+      const bw = 420, bh = 48, gap = 16, W = bw + 20, H = steps.length * bh + (steps.length - 1) * gap + 20;
+      let s = '';
+      steps.forEach((st, i) => {
+        const y = 10 + i * (bh + gap), c = VC[st.c || 'box'];
+        s += `<rect x="10" y="${y}" width="${bw}" height="${bh}" rx="10" fill="${c[0]}" stroke="${c[1]}"/>`;
+        s += `<text x="24" y="${y + (st.s ? 20 : 28)}" class="vf-t">${st.t}</text>`;
+        if (st.s) s += `<text x="24" y="${y + 36}" class="vf-s">${st.s}</text>`;
+        if (i < steps.length - 1) s += `<line x1="${10 + bw / 2}" y1="${y + bh}" x2="${10 + bw / 2}" y2="${y + bh + gap}" stroke="#a79be8" stroke-width="1.6" marker-end="url(#${id})"/>`;
+      });
+      return fig(`<svg class="viz" viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg">${marker(id)}${s}</svg>`, cap);
+    }
+    const bw = 132, bh = 56, gap = 34, W = steps.length * bw + (steps.length - 1) * gap + 20, H = bh + 20;
+    let s = '';
+    steps.forEach((st, i) => {
+      const x = 10 + i * (bw + gap), c = VC[st.c || 'box'];
+      s += `<rect x="${x}" y="10" width="${bw}" height="${bh}" rx="10" fill="${c[0]}" stroke="${c[1]}"/>`;
+      s += `<text x="${x + bw / 2}" y="${st.s ? 32 : 42}" class="vf-t" text-anchor="middle">${st.t}</text>`;
+      if (st.s) s += `<text x="${x + bw / 2}" y="46" class="vf-s" text-anchor="middle">${st.s}</text>`;
+      if (i < steps.length - 1) s += `<line x1="${x + bw}" y1="38" x2="${x + bw + gap}" y2="38" stroke="#a79be8" stroke-width="1.6" marker-end="url(#${id})"/>`;
+    });
+    return fig(`<svg class="viz" viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg">${marker(id)}${s}</svg>`, cap);
+  }
+
+  // Two-circle Venn.  mode: 'inner' (highlight overlap) | 'left' (highlight whole left + overlap)
+  function svgVenn(a, b, mode, cap) {
+    const id = vid(), ax = 100, bx = 170, cy = 72, r = 50;
+    let s = `<circle cx="${ax}" cy="${cy}" r="${r}" fill="#eef1f5"/><circle cx="${bx}" cy="${cy}" r="${r}" fill="#eef1f5"/>`;
+    if (mode === 'left') s += `<circle cx="${ax}" cy="${cy}" r="${r}" fill="#b9a9ff" fill-opacity="0.55"/>`;
+    s += `<clipPath id="${id}"><circle cx="${bx}" cy="${cy}" r="${r}"/></clipPath><circle cx="${ax}" cy="${cy}" r="${r}" fill="#8b7cf6" fill-opacity="0.75" clip-path="url(#${id})"/>`;
+    s += `<circle cx="${ax}" cy="${cy}" r="${r}" fill="none" stroke="#8a84a0" stroke-width="1.4"/><circle cx="${bx}" cy="${cy}" r="${r}" fill="none" stroke="#8a84a0" stroke-width="1.4"/>`;
+    s += `<text x="${ax - 20}" y="${cy + r + 20}" class="vf-s" text-anchor="middle">${a}</text><text x="${bx + 20}" y="${cy + r + 20}" class="vf-s" text-anchor="middle">${b}</text>`;
+    return fig(`<svg class="viz small" viewBox="0 0 270 160" xmlns="http://www.w3.org/2000/svg">${s}</svg>`, cap);
+  }
+
+  // Positioned node graph.  nodes: [{ id, c, r, t, s?, k? }]  edges: [{ a, b, l?, dash? }]
+  function svgNodes(nodes, edges, cap) {
+    const id = vid(), cw = 190, ch = 92, bw = 136, bh = 50;
+    const maxC = Math.max(...nodes.map((n) => n.c)), maxR = Math.max(...nodes.map((n) => n.r));
+    const by = {}; nodes.forEach((n) => { by[n.id] = n; });
+    const cx = (n) => n.c * cw + cw / 2, cy = (n) => n.r * ch + ch / 2;
+    const clip = (fx, fy, tx, ty) => { const dx = tx - fx, dy = ty - fy; if (!dx && !dy) return [fx, fy]; const s = Math.min(dx ? (bw / 2 + 3) / Math.abs(dx) : 1e9, dy ? (bh / 2 + 3) / Math.abs(dy) : 1e9); return [fx + dx * s, fy + dy * s]; };
+    let s = '';
+    (edges || []).forEach((e) => {
+      const A = by[e.a], B = by[e.b]; if (!A || !B) return;
+      const p = clip(cx(A), cy(A), cx(B), cy(B)), q = clip(cx(B), cy(B), cx(A), cy(A));
+      s += `<line x1="${p[0].toFixed(1)}" y1="${p[1].toFixed(1)}" x2="${q[0].toFixed(1)}" y2="${q[1].toFixed(1)}" stroke="#a79be8" stroke-width="1.6"${e.dash ? ' stroke-dasharray="5 4"' : ''} marker-end="url(#${id})"${e.both ? ` marker-start="url(#${id})"` : ''}/>`;
+      if (e.l) { const mx = (p[0] + q[0]) / 2, my = (p[1] + q[1]) / 2; s += `<rect x="${mx - e.l.length * 3.1 - 4}" y="${my - 9}" width="${e.l.length * 6.2 + 8}" height="16" rx="5" fill="#fff" opacity="0.92"/><text x="${mx}" y="${my + 3}" class="vf-m" text-anchor="middle">${e.l}</text>`; }
+    });
+    nodes.forEach((n) => {
+      const x = cx(n) - bw / 2, y = cy(n) - bh / 2, c = VC[n.k || 'box'];
+      s += `<rect x="${x}" y="${y}" width="${bw}" height="${bh}" rx="11" fill="${c[0]}" stroke="${c[1]}"/>`;
+      s += `<text x="${cx(n)}" y="${cy(n) + (n.s ? -2 : 4)}" class="vf-t" text-anchor="middle">${n.t}</text>`;
+      if (n.s) s += `<text x="${cx(n)}" y="${cy(n) + 13}" class="vf-s" text-anchor="middle">${n.s}</text>`;
+    });
+    return fig(`<svg class="viz" viewBox="0 0 ${(maxC + 1) * cw} ${(maxR + 1) * ch}" xmlns="http://www.w3.org/2000/svg">${marker(id)}${s}</svg>`, cap);
+  }
+
+  if (typeof module !== 'undefined' && module.exports) { /* keep helpers usable in Node require */ }
+
   /* ============================ SERVICE AUTH & TLS ============================ */
   S.security = {
     intro: 'This track is about two simple questions: <b>"How do two computer programs know they\'re really talking to each other?"</b> and <b>"How do we stop anyone else from reading or changing what they say?"</b> No background needed — each idea is explained with an everyday example first. Read the topics in order; the ⚠️ boxes are the exact mistakes the quiz tries to catch you with.',
@@ -55,6 +125,12 @@
 <p>TLS can authenticate the server. But <i>how</i> does your program know a server is genuine and not an impostor? Through a <b>certificate</b>.</p>
 <div class="plain"><b>Think of a passport.</b> A certificate is like a passport for a website or service. It says "this public key belongs to <code>bank.com</code>", and it's <b>stamped (signed) by a trusted authority</b> — just like a passport is issued by a government, not printed at home.</div>
 <p>That trusted authority is called a <b>Certificate Authority (CA)</b>. Your computer and browser come with a built-in list of CAs they trust. If a certificate is signed by one of those CAs, it's accepted. Important: the CA only <i>signs</i> your certificate — it never sees your secret private key.</p>
+${svgFlow([
+  { t: 'Root CA', s: 'trusted, in your device', c: 'rose' },
+  { t: 'Intermediate', s: 'signed by the root', c: 'amber' },
+  { t: 'Your cert', s: 'the "leaf"', c: 'box' },
+  { t: 'Server', s: 'presents the chain', c: 'green' },
+], 'right', 'The chain of trust. The server must send its leaf PLUS the intermediate, or strict clients fail.')}
 <p class="big-term">Three real-world gotchas the quiz loves</p>
 <ul>
 <li><b>Certificates expire.</b> Every certificate has an end date. After it, programs reject it and your service goes down. The fix: <b>automate renewal</b> well before expiry (tools like cert-manager or ACME do this). An expired certificate is a very common, very avoidable outage.</li>
@@ -75,6 +151,12 @@
 <p>Normal HTTPS checks only <b>the server's</b> identity. The server never checks <i>who the client is</i>. For service-to-service traffic, we often want <b>both</b> sides to prove who they are.</p>
 <div class="plain"><b>Mutual TLS (mTLS)</b> = both sides show a badge. In a secure office, you show your ID badge to enter a room, <i>and</i> the person inside shows theirs to you. Each one verifies the other.</div>
 <p>So the one-line definition to memorise: <b>mTLS is TLS where the client also presents a certificate, and each side verifies the other.</b> This is the foundation of "the payments service only accepts calls from the checkout service, and nothing else".</p>
+${svgNodes(
+  [{ id: 'ca', c: 1, r: 0, t: 'Certificate Authority', s: 'issues both certs', k: 'rose' },
+   { id: 'a', c: 0, r: 1, t: 'Checkout', s: 'cert: checkout', k: 'box' },
+   { id: 'b', c: 2, r: 1, t: 'Payments', s: 'cert: payments', k: 'green' }],
+  [{ a: 'ca', b: 'a', l: 'issues', dash: true }, { a: 'ca', b: 'b', l: 'issues', dash: true }, { a: 'a', b: 'b', l: 'both verify', both: true }],
+  'Normal TLS: only the server shows a cert. mTLS: both do, and each checks the other.')}
 <p class="big-term">How teams do this without rewriting every app: a "service mesh"</p>
 <p>Adding certificate code to every service is painful. A <b>service mesh</b> (names: Istio, Linkerd) does it <i>for</i> you. It puts a small helper program (a "sidecar proxy", like Envoy) next to each service. Your app just talks plain HTTP to its local helper; the helpers handle the mTLS between each other, and automatically get and refresh short-lived certificates.</p>
 <div class="eg"><b>📝 Example.</b> "App A" sends a normal HTTP request to its sidecar. The two sidecars do mTLS over the network. "App B's" sidecar hands the request to App B. Neither app wrote a line of TLS code.</div>
@@ -133,6 +215,9 @@
 <p>A <b>JWT</b> (say "jot", short for JSON Web Token) is the most common kind of token. It's a little digital ID card a service hands out after you log in, and that you then show to other services.</p>
 <div class="plain"><b>Think of a tamper-proof ID card.</b> Anyone can <i>read</i> what's printed on it (your name, when it expires). But only the issuer can <i>make a real one</i>, because of a special stamp (a cryptographic signature) that's impossible to fake.</div>
 <p>A JWT has three parts separated by dots: <code>header.payload.signature</code>. The key fact: the <b>payload is only encoded, not encrypted</b> — <i>anyone holding the token can read what's inside</i>. The signature doesn't hide the contents; it only proves the token is genuine and unchanged. <b>So never put secrets inside a JWT.</b></p>
+<div class="viz-fig"><div class="jwt-bar"><div class="jwt-h">HEADER</div><div class="jwt-p">PAYLOAD</div><div class="jwt-s">SIGNATURE</div></div>
+<div class="jwt-legend"><span>which algorithm</span><span>the claims (who, exp, aud) — readable by anyone</span><span>the tamper-proof stamp</span></div>
+<figcaption>A JWT is three dot-separated parts. Anyone can read the first two; only the issuer can make a valid signature.</figcaption></div>
 <p class="big-term">How a service should check a JWT it receives</p>
 <p>When service B receives a JWT, it must verify ALL of these, or it's not safe:</p>
 <ul>
@@ -298,6 +383,12 @@
 <p class="big-term">Why "accuracy" can lie</p>
 <p><b>Accuracy</b> = "what fraction did it get right?". Sounds great — but it's misleading when one outcome is rare.</p>
 <div class="eg"><b>📝 The fraud example.</b> If 99% of transactions are legit, a lazy model that <i>always</i> says "not fraud" is 99% accurate — and catches <b>zero</b> fraud. Accuracy hides that it's useless.</div>
+<div class="viz-fig"><table class="viz-cm">
+<tr><th></th><th>Model says FRAUD</th><th>Model says OK</th></tr>
+<tr><th>Actually FRAUD</th><td class="cm-tp">TP ✓ caught</td><td class="cm-fn">FN ✗ missed</td></tr>
+<tr><th>Actually OK</th><td class="cm-fp">FP ✗ false alarm</td><td class="cm-tn">TN ✓</td></tr>
+</table>
+<div class="cm-legend"><b>Precision</b> = TP ÷ (TP + FP) — "when I shout fraud, am I right?" (the left column).<br/><b>Recall</b> = TP ÷ (TP + FN) — "of all real fraud, how much did I catch?" (the top row).</div></div>
 <p>So for rare/imbalanced problems we use better measures:</p>
 <ul>
 <li><b>Precision</b> = of the things I flagged, how many were actually right? (Formula: TP / (TP + FP).)</li>
@@ -343,6 +434,15 @@
       { id: 'embeddings', title: '6 · Turning meaning into numbers (embeddings)', body: `
 <p>An <b>embedding</b> is a list of numbers (a "vector") that represents the <i>meaning</i> of a piece of text. Texts with similar meanings get similar numbers.</p>
 <div class="plain"><b>Like GPS coordinates for meaning.</b> Just as nearby places have nearby coordinates, sentences about the same topic land close together in "meaning space". "How do I reset my password?" and "I forgot my login" end up near each other, even though they share no words.</div>
+<figure class="viz-fig"><svg class="viz" viewBox="0 0 380 180" xmlns="http://www.w3.org/2000/svg">
+<ellipse cx="95" cy="70" rx="80" ry="52" fill="#ece8ff" stroke="#b3a6f2" stroke-dasharray="4 4"/>
+<ellipse cx="290" cy="120" rx="72" ry="42" fill="#dbeeff" stroke="#8fbfe8" stroke-dasharray="4 4"/>
+<circle cx="70" cy="50" r="4" fill="#8b7cf6"/><text x="80" y="54" class="vf-s">"reset my password"</text>
+<circle cx="60" cy="85" r="4" fill="#8b7cf6"/><text x="70" y="89" class="vf-s">"I forgot my login"</text>
+<circle cx="95" cy="105" r="4" fill="#8b7cf6"/><text x="105" y="109" class="vf-s">"can't sign in"</text>
+<circle cx="265" cy="110" r="4" fill="#2d6fae"/><text x="210" y="100" class="vf-s">"will it rain today?"</text>
+<circle cx="305" cy="135" r="4" fill="#2d6fae"/><text x="250" y="152" class="vf-s">"weather forecast"</text>
+</svg><figcaption>Sentences about the same thing cluster together; unrelated ones sit far apart — even with no shared words.</figcaption></figure>
 <p>This is incredibly useful: it powers <b>semantic search</b> (search by meaning, not exact words), recommendations, and the "retrieval" step in RAG.</p>
 <p class="big-term">Finding similar things: the vector database</p>
 <p>A <b>vector database</b> (names: pgvector, Pinecone, Qdrant, FAISS) stores lots of these number-lists and quickly finds the ones <b>closest</b> to a given one.</p>
@@ -397,6 +497,12 @@
 <li><b>Offline (prep):</b> break your documents into <b>chunks</b>, turn each chunk into an embedding, and store them in a vector database.</li>
 <li><b>At question time:</b> embed the user's question, find the closest chunks, and give those chunks + the question to the LLM.</li>
 </ul>
+${svgFlow([
+  { t: 'Question', s: 'from the user', c: 'rose' },
+  { t: 'Vector DB', s: 'find nearest chunks', c: 'green' },
+  { t: 'LLM', s: 'question + chunks', c: 'box' },
+  { t: 'Answer', s: 'grounded + citable', c: 'blue' },
+], 'right', 'RAG at query time. (Offline, you first chunk your documents, embed them, and store them in the vector DB.)')}
 <p class="big-term">Chunking: the Goldilocks problem</p>
 <div class="plain"><b>Chunks too small</b> = each piece loses its surrounding context (like reading one sentence out of a paragraph). <b>Chunks too big</b> = you waste the context window and dilute what's relevant. You tune the size (often a few hundred tokens, with a little overlap) and <i>measure</i> which works best — don't just guess.</div>
 <div class="kp"><b>✅ Remember</b><ul>
@@ -578,6 +684,11 @@
 <pre>SELECT name, salary FROM employees;   -- these two columns, all rows
 SELECT * FROM employees;              -- * means "every column"</pre>
 <div class="plain"><b>Think of a spreadsheet.</b> A <b>table</b> is a sheet, a <b>row</b> is one record (one employee), a <b>column</b> is one field (their salary). SELECT picks which columns and rows you see.</div>
+<div class="viz-fig"><table class="viz-table"><caption>employees &nbsp;—&nbsp; SELECT name, salary picks the shaded columns</caption>
+<tr><th>id</th><th class="hl">name</th><th>dept</th><th class="hl">salary</th><th>email</th></tr>
+<tr><td class="dim">1</td><td class="hl">Alice</td><td class="dim">1</td><td class="hl">120</td><td class="dim">a@co</td></tr>
+<tr><td class="dim">2</td><td class="hl">Bob</td><td class="dim">1</td><td class="hl">100</td><td class="dim">b@co</td></tr>
+</table><figcaption>Columns = fields, rows = records. SELECT chooses columns; WHERE chooses rows.</figcaption></div>
 <p>Add <b>WHERE</b> to filter rows, <b>ORDER BY</b> to sort, and <b>LIMIT</b> to keep only the first few:</p>
 <pre>SELECT name, salary FROM employees
 WHERE salary > 100000          -- only these rows
@@ -595,6 +706,15 @@ LIMIT 5;                       -- top 5 only</pre>
 5. SELECT        -- pick columns (nicknames/aliases created here)
 6. ORDER BY      -- sort
 7. LIMIT         -- slice</pre>
+${svgFlow([
+  { t: 'FROM / JOIN', s: 'gather and combine the rows', c: 'blue' },
+  { t: 'WHERE', s: 'keep only rows that pass the filter', c: 'blue' },
+  { t: 'GROUP BY', s: 'bundle rows into groups', c: 'amber' },
+  { t: 'HAVING', s: 'keep only groups that pass', c: 'amber' },
+  { t: 'SELECT', s: 'pick columns (nicknames made here)', c: 'box' },
+  { t: 'ORDER BY', s: 'sort the result', c: 'green' },
+  { t: 'LIMIT', s: 'keep the first few', c: 'green' },
+], 'down', 'The real order the database runs your query — top to bottom.')}
 <p>That's why you <b>can't</b> use a column nickname (alias) from SELECT inside WHERE — WHERE runs first, before the nickname exists. And why totals like <code>SUM()</code> can't go in WHERE: use <b>HAVING</b> to filter groups instead.</p>
 <div class="kp"><b>✅ Remember</b><ul>
 <li>WHERE filters rows <i>before</i> grouping; HAVING filters groups <i>after</i>.</li>
@@ -610,6 +730,20 @@ LIMIT 5;                       -- top 5 only</pre>
 <pre>SELECT department_id, COUNT(*) AS headcount, AVG(salary) AS avg_pay
 FROM employees
 GROUP BY department_id;</pre>
+<div class="viz-fig"><div class="viz-step">
+<table class="viz-table"><caption>Before — one row per employee</caption>
+<tr><th>name</th><th>dept</th><th>salary</th></tr>
+<tr><td>Alice</td><td class="hl">1</td><td>120</td></tr>
+<tr><td>Bob</td><td class="hl">1</td><td>100</td></tr>
+<tr><td>Cara</td><td class="hl">2</td><td>90</td></tr>
+</table>
+<span class="viz-arrow">→</span>
+<table class="viz-table"><caption>After GROUP BY dept — one row per group</caption>
+<tr><th>dept</th><th>headcount</th><th>avg_pay</th></tr>
+<tr><td class="hl">1</td><td>2</td><td>110</td></tr>
+<tr><td class="hl">2</td><td>1</td><td>90</td></tr>
+</table>
+</div><figcaption>GROUP BY folds many rows into one row per group; COUNT/AVG summarise each group.</figcaption></div>
 <div class="plain"><b>Like a pivot table.</b> GROUP BY says "make one row per department", and COUNT/AVG fill in the summary for each. To keep only some groups (e.g. big departments), add <b>HAVING</b>: <code>HAVING COUNT(*) > 10</code>.</div>
 <div class="kp"><b>✅ Remember</b><ul><li>GROUP BY makes one row per group; COUNT/SUM/AVG summarise each.</li><li>Filter groups with HAVING, not WHERE.</li></ul></div>` },
       { id: 'joins', title: '5 · Combining tables (JOIN)', body: `
@@ -621,6 +755,10 @@ JOIN departments d ON e.department_id = d.id;</pre>
 <li><b>INNER JOIN</b> (just "JOIN") — keeps only rows that match on both sides.</li>
 <li><b>LEFT JOIN</b> — keeps <i>every</i> left-side row; where there's no match, the right-side columns are NULL. Use it for "list all departments, even empty ones".</li>
 </ul>
+<div class="viz-row">
+${svgVenn('employees', 'departments', 'inner', 'INNER JOIN — only rows that match on both sides')}
+${svgVenn('employees', 'departments', 'left', 'LEFT JOIN — all of the left table, matched or not')}
+</div>
 <div class="plain"><b>Two common bugs:</b> (1) a one-to-many join <i>duplicates</i> rows, so COUNT/SUM can double-count — use <code>COUNT(DISTINCT ...)</code>. (2) putting a condition on a LEFT-joined table in WHERE secretly turns it back into an inner join — put it in the <code>ON</code> instead.</div>
 <div class="kp"><b>✅ Remember</b><ul><li>INNER = matches only; LEFT = keep all of the left, NULLs where no match.</li><li>"Rows with no match" = LEFT JOIN + <code>IS NULL</code>.</li></ul></div>` },
       { id: 'advanced', title: '6 · Subqueries, CTEs & window functions', body: `
@@ -637,6 +775,20 @@ SELECT * FROM dept_avg WHERE avg_pay > 100000;</pre>
   RANK() OVER (ORDER BY salary DESC) AS rank,       -- 1,2,2,4 (gaps)
   SUM(salary) OVER (ORDER BY hire_date) AS running  -- running total
 FROM employees;</pre>
+<div class="viz-fig"><div class="viz-step">
+<table class="viz-table"><caption>GROUP BY — collapses rows</caption>
+<tr><th>dept</th><th>avg_pay</th></tr>
+<tr><td>1</td><td>110</td></tr>
+<tr><td>2</td><td>90</td></tr>
+</table>
+<span class="viz-arrow">vs</span>
+<table class="viz-table"><caption>Window — keeps every row, adds a column</caption>
+<tr><th>name</th><th>salary</th><th class="hl">rank</th></tr>
+<tr><td>Alice</td><td>120</td><td class="hl">1</td></tr>
+<tr><td>Bob</td><td>100</td><td class="hl">2</td></tr>
+<tr><td>Cara</td><td>90</td><td class="hl">3</td></tr>
+</table>
+</div><figcaption>GROUP BY gives one row per group; a window function keeps all rows and just adds the calculation.</figcaption></div>
 <p>To find "top 3 per group", compute the rank in a CTE first, then filter it in the outer query (you can't filter a window result directly in WHERE).</p>
 <div class="kp"><b>✅ Remember</b><ul><li>CTE (<code>WITH</code>) names a step; window functions rank/total while keeping all rows.</li><li>RANK leaves gaps after ties, DENSE_RANK doesn't.</li></ul></div>` },
     ],
@@ -738,11 +890,22 @@ COPY requirements.txt .      # just the dependency list first
 RUN pip install -r requirements.txt   # cached unless deps change
 COPY . .                     # your code (changes often) last
 CMD ["python", "app.py"]     # exec form (JSON array)</pre>
+<div class="viz-fig"><div class="viz-layers">
+<div class="vl vl-code">COPY . . &nbsp; → your code (changes often)</div>
+<div class="vl vl-cache">RUN pip install … &nbsp; → dependencies</div>
+<div class="vl vl-cache">COPY requirements.txt .</div>
+<div class="vl vl-base">FROM python:3.12-slim &nbsp; → base image (bottom = foundation)</div>
+</div><div class="vl-note">Edit your code and only the top pink layer rebuilds; everything below is reused from cache. That's why dependencies go lower down.</div></div>
 <p>Two habits: <b>pin the version</b> (<code>python:3.12-slim</code>, not <code>latest</code>, so builds are repeatable), and add a <b>.dockerignore</b> to keep junk and secrets (<code>.git</code>, <code>.env</code>) out of the image.</p>
 <div class="kp"><b>✅ Remember</b><ul><li>Install dependencies before copying code (better caching).</li><li>Pin base image versions; use .dockerignore; use exec-form CMD <code>["python", "app.py"]</code>.</li></ul></div>` },
       { id: 'smallsecure', title: '3 · Small and secure images', body: `
 <p class="big-term">Multi-stage builds (making images tiny)</p>
 <div class="plain"><b>Cook in a big kitchen, serve on a small plate.</b> Use a large "builder" stage with all the compilers, then copy only the finished program into a tiny final image. The heavy tools never ship. A Go app can drop from ~1 GB to under 10 MB this way.</div>
+${svgFlow([
+  { t: 'Builder stage', s: '~1 GB: compilers, tools', c: 'amber' },
+  { t: 'Copy artifact', s: 'just the built program', c: 'box' },
+  { t: 'Final image', s: '&lt;10 MB: runs it', c: 'green' },
+], 'right', 'Build in a big stage, ship a tiny one. The heavy tools never leave the builder.')}
 <p class="big-term">Security checklist (what the projects grade)</p>
 <ul>
 <li><b>Don't run as root.</b> Create a user and switch to it. For Kubernetes, use a <b>number</b> (e.g. <code>USER 10001</code>).</li>
@@ -765,6 +928,13 @@ CMD ["python", "app.py"]     # exec form (JSON array)</pre>
       POSTGRES_PASSWORD: \${POSTGRES_PASSWORD}   # from a variable, not hard-coded
     volumes: [db-data:/var/lib/postgresql/data]  # keep data across restarts
 volumes: { db-data: {} }</pre>
+${svgNodes(
+  [{ id: 'host', c: 0, r: 0, t: 'Your machine', s: 'localhost:8000', k: 'rose' },
+   { id: 'web', c: 1, r: 0, t: 'web', s: 'the app', k: 'box' },
+   { id: 'db', c: 2, r: 0, t: 'db', s: 'postgres', k: 'green' },
+   { id: 'vol', c: 3, r: 0, t: 'db-data', s: 'volume', k: 'grey' }],
+  [{ a: 'host', b: 'web', l: 'published port' }, { a: 'web', b: 'db', l: 'by name db:5432' }, { a: 'db', b: 'vol', l: 'saves data' }],
+  'Only "web" is published to your machine; "db" is reachable only inside, and its data lives in a volume that survives restarts.')}
 <p>Key ideas: services reach each other <b>by name</b> (<code>db:5432</code>); only <b>publish</b> ports you need from outside (don't expose the database to your laptop); use <b>named volumes</b> so data survives restarts; and wait for a dependency to be <b>healthy</b>, not just started.</p>
 <div class="kp"><b>✅ Remember</b><ul><li>Services talk by name; publish only needed ports; persist with volumes; wait on healthy.</li><li>Never hard-code passwords — use <code>\${VARIABLES}</code> or secrets.</li></ul></div>` },
       { id: 'terraform', title: '5 · Terraform basics', body: `

@@ -115,8 +115,9 @@ function validateNotes() {
       topics++;
       if (!t.id || !t.title || !t.body) { fail(`Study notes ${k}: topic missing id/title/body`); continue; }
       if (ids.has(t.id)) fail(`Study notes ${k}: duplicate topic id ${t.id}`); ids.add(t.id);
-      const opens = (t.body.match(/<([a-z0-9]+)(?:\s[^>]*)?>/gi) || []).length;
-      const closes = (t.body.match(/<\/[a-z0-9]+>/gi) || []).length;
+      const noSelf = t.body.replace(/<[a-z0-9]+(?:\s[^>]*)?\/>/gi, ''); // self-closing (SVG) tags are balanced
+      const opens = (noSelf.match(/<([a-z0-9]+)(?:\s[^>]*)?>/gi) || []).length;
+      const closes = (noSelf.match(/<\/[a-z0-9]+>/gi) || []).length;
       if (opens !== closes) fail(`Study notes ${k}/${t.id}: unbalanced HTML tags (${opens} open, ${closes} close)`);
       words += t.body.replace(/<[^>]+>/g, ' ').split(/\s+/).filter(Boolean).length;
     }
