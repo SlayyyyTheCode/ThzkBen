@@ -796,79 +796,156 @@ FROM employees;</pre>
 
   /* ============================ PYTHON ============================ */
   S.python = {
-    intro: 'The Python you need for the exercises, in plain terms with runnable snippets. The grader checks what your function <b>returns</b>, so always <code>return</code> (don\'t just <code>print</code>). Try your functions with your own inputs in the 🧪 Test Lab.',
+    intro: 'New to coding? Start here. Python is just a way of giving a computer instructions, one line at a time — and it reads almost like English. Every idea below comes with a real-life example first. One golden rule for the exercises: make your function <b>give back</b> its answer with <code>return</code> (not <code>print</code>) — the checker can only see what you hand back. Try everything in the 🧪 Test Lab.',
     topics: [
-      { id: 'basics', title: '1 · The building blocks', body: `
-<p>Python stores data in a few container types. These cover almost everything:</p>
+      { id: 'start', title: '1 · Your very first steps', body: `
+<div class="plain"><b>Think of Python as a very literal robot.</b> You give it one instruction per line, from top to bottom, and it does <i>exactly</i> what you say — nothing more, nothing less.</div>
+<p>The first instruction everyone learns is <code>print</code> — it means "say this out loud":</p>
+<pre>print("Hello!")     # the robot says: Hello!</pre>
+<p class="big-term">Boxes with labels (variables)</p>
+<div class="plain"><b>A variable is a labelled box.</b> You put something in the box and write a name on it, so you can use it later. <code>age = 10</code> means "put the number 10 in a box labelled <code>age</code>".</div>
+<pre>name = "Sam"        # a box called name, holding the word Sam
+age = 10            # a box called age, holding the number 10
+print(name)         # says: Sam</pre>
+<p class="big-term">Three everyday kinds of things</p>
 <ul>
-<li><b>list</b> — an ordered, changeable sequence: <code>[3, 1, 2]</code>.</li>
-<li><b>tuple</b> — like a list but fixed/unchangeable: <code>(x, y)</code>.</li>
-<li><b>dict</b> — key→value pairs (a labelled lookup): <code>{"tea": 3}</code>.</li>
-<li><b>set</b> — a bag of unique items: <code>{1, 2, 3}</code>.</li>
+<li><b>Numbers</b> — like <code>10</code> or <code>3.5</code>. You can do maths with them.</li>
+<li><b>Text</b> (called a "string") — always wrapped in quotes: <code>"hello"</code>. The quotes are how the robot knows it's words, not a command.</li>
+<li><b>Yes / No</b> (called a "boolean") — only two values: <code>True</code> or <code>False</code>.</li>
 </ul>
-<pre>prices = {"tea": 3, "cake": 5}
-prices["cake"]            # 5
-prices.get("juice", 0)    # 0  (safe: default if missing)</pre>
-<div class="plain"><b>Slicing</b> grabs part of a sequence: <code>xs[1:3]</code> (items 1–2), <code>xs[::-1]</code> (reversed). <b>f-strings</b> build text: <code>f"Hi {name}, you have {n} messages"</code>.</div>
-<div class="kp"><b>✅ Remember</b><ul><li>list = ordered/changeable, tuple = fixed, dict = key→value, set = unique items.</li><li><code>dict.get(key, default)</code> avoids crashes on missing keys.</li></ul></div>` },
-      { id: 'loops', title: '2 · Doing things repeatedly (loops & comprehensions)', body: `
-<pre>for i, item in enumerate(items):   # index + value together
-    print(i, item)
-for a, b in zip(list1, list2):     # pair two lists
-    ...</pre>
-<p>The Pythonic way to transform or filter a list is a <b>comprehension</b> — a loop written in one line:</p>
-<pre>doubles = [x * 2 for x in xs]              # transform
-evens   = [x for x in xs if x % 2 == 0]   # filter</pre>
-<div class="plain"><b>Read it left to right:</b> "[do-this for each x in xs if condition]". It's shorter and clearer than building a list with a loop and <code>.append()</code>.</div>
-<div class="kp"><b>✅ Remember</b><ul><li><code>enumerate</code> for index+value, <code>zip</code> to pair lists.</li><li>Comprehensions transform/filter in one line.</li></ul></div>` },
-      { id: 'funcs', title: '3 · Functions, classes & errors', body: `
-<pre>def area(width, height=1):   # height defaults to 1
-    return width * height    # RETURN the answer (don't print it)</pre>
-<p><b>Classes</b> bundle data and behaviour. <code>__init__</code> sets up a new object; <code>self</code> refers to that object:</p>
-<pre>class BankAccount:
-    def __init__(self, balance=0):
-        self.balance = balance
-    def deposit(self, amount):
-        self.balance += amount
-        return self.balance</pre>
-<p>Handle errors with <b>try/except</b>, and raise your own with <b>raise</b>:</p>
+<p class="big-term">Fill-in-the-blanks sentences (f-strings)</p>
+<div class="plain"><b>Like a Mad Libs sentence.</b> Put an <code>f</code> before the quotes and drop a box's name in <code>{curly braces}</code>, and Python fills in the blank.</div>
+<pre>name = "Sam"
+print(f"Hi {name}, you are {age} years old")   # Hi Sam, you are 10 years old</pre>
+<div class="kp"><b>✅ Remember</b><ul>
+<li><code>print(...)</code> = say something out loud.</li>
+<li>A variable is a labelled box: <code>name = "Sam"</code>.</li>
+<li>Numbers do maths; text goes in quotes; True/False are yes/no.</li>
+<li>f-strings fill in blanks: <code>f"Hi {name}"</code>.</li></ul></div>` },
+
+      { id: 'choices', title: '2 · Making choices (if / else)', body: `
+<p>Programs need to make decisions. That's what <code>if</code> does.</p>
+<div class="plain"><b>Like deciding whether to take an umbrella.</b> "<i>If</i> it's raining, take an umbrella. <i>Otherwise</i>, leave it at home." Python writes that almost word-for-word.</div>
+<pre>if raining:
+    print("take an umbrella")
+else:
+    print("leave it at home")</pre>
+<p>The spaces at the start of the lines (the "indent") matter — they show which lines belong <i>inside</i> the "if". Think of it like a bullet-point list: indented lines are the sub-points.</p>
+<p>Need more than two choices? Add <code>elif</code> ("else, if...") in the middle:</p>
+<pre>if score >= 90:
+    grade = "A"
+elif score >= 80:     # checked only if the first was False
+    grade = "B"
+else:
+    grade = "C"</pre>
+<p>To compare things you use: <code>==</code> (is it equal?), <code>></code> (bigger), <code>&lt;</code> (smaller). Join conditions with <code>and</code> / <code>or</code>, just like English: <code>if age > 12 and age &lt; 20:</code>.</p>
+<div class="eg"><b>📝 Watch out:</b> one equals sign <code>=</code> means "put into the box"; <b>two</b> equals signs <code>==</code> means "are these the same?". Mixing them up is the most common beginner slip.</div>
+<div class="kp"><b>✅ Remember</b><ul>
+<li><code>if</code> / <code>elif</code> / <code>else</code> choose what to do.</li>
+<li>Indented lines belong inside the choice.</li>
+<li><code>=</code> stores a value; <code>==</code> compares two values.</li></ul></div>` },
+
+      { id: 'collections', title: '3 · Holding lots of things', body: `
+<p>Often you need to keep many things together. Python has a few containers — here they are as everyday objects.</p>
+<p class="big-term">A list — like a shopping list</p>
+<div class="plain"><b>A list is an ordered row of things you can change.</b> Add to it, cross things off, count them.</div>
+<pre>fruits = ["apple", "banana", "cherry"]
+fruits.append("mango")   # add one to the end
+len(fruits)              # how many? -> 4
+fruits[0]                # the FIRST item -> "apple"</pre>
+<div class="eg"><b>📝 Counting starts at 0!</b> This surprises everyone. The first item is number <code>0</code>, the second is <code>1</code>, and so on. So <code>fruits[0]</code> is "apple". The last one can also be reached with <code>fruits[-1]</code>.</div>
+<p class="big-term">A dictionary — like a contacts book</p>
+<div class="plain"><b>You look something up to get something else.</b> In your phone, you look up a <i>name</i> to get a <i>phone number</i>. In Python, the name is the "key" and the number is the "value".</div>
+<pre>prices = {"tea": 3, "cake": 5}   # key -> value
+prices["cake"]                   # look up "cake" -> 5
+prices.get("juice", 0)           # "juice" isn't there -> use 0 instead</pre>
+<p class="big-term">Two more, quickly</p>
+<ul>
+<li><b>Set</b> — a bag where duplicates vanish. Put in "red, red, blue" and you get just "red, blue". Great for "unique things only".</li>
+<li><b>Tuple</b> — like a list, but sealed shut so it can't change. Good for things that belong together and shouldn't move, like a pair of map coordinates <code>(3, 7)</code>.</li>
+</ul>
+<div class="kp"><b>✅ Remember</b><ul>
+<li>list = ordered, changeable (a shopping list); counting starts at <b>0</b>.</li>
+<li>dict = look up a <b>key</b> to get a <b>value</b> (a contacts book); <code>.get(key, default)</code> is safe.</li>
+<li>set = unique things only; tuple = a sealed, unchangeable list.</li></ul></div>` },
+
+      { id: 'loops', title: '4 · Doing the same thing to each item', body: `
+<p>When you want to repeat an action for every item, you use a <b>loop</b>.</p>
+<div class="plain"><b>Like handing a sticker to each child in a line.</b> You don't write a separate instruction for every child — you say "<i>for each</i> child, give one sticker". That's a <code>for</code> loop.</div>
+<pre>for fruit in fruits:        # for EACH fruit in the list...
+    print(fruit)            # ...say its name</pre>
+<p>Two handy helpers:</p>
+<ul>
+<li><code>enumerate</code> — when you also want the position number: <code>for i, fruit in enumerate(fruits):</code> gives you <code>0, "apple"</code> then <code>1, "banana"</code>...</li>
+<li><code>zip</code> — to walk two lists side by side: <code>for name, price in zip(names, prices):</code>.</li>
+</ul>
+<p>There's also <code>while</code>, which means "keep going <i>as long as</i> something is true" (like "keep stirring while it's lumpy").</p>
+<p class="big-term">A neat shortcut (list comprehension)</p>
+<div class="plain"><b>"Make a new list by doing something to each item."</b> It's one line that reads left-to-right like a sentence.</div>
+<pre>numbers = [1, 2, 3, 4]
+doubled = [n * 2 for n in numbers]        # -> [2, 4, 6, 8]
+evens   = [n for n in numbers if n % 2 == 0]   # keep only even ones -> [2, 4]</pre>
+<p>Read that as: "<i>double n, for each n in numbers</i>" and "<i>keep n, for each n in numbers, if n is even</i>". It does the same job as a <code>for</code> loop, just shorter.</p>
+<div class="kp"><b>✅ Remember</b><ul>
+<li><code>for item in things:</code> repeats an action for every item.</li>
+<li><code>enumerate</code> adds the position; <code>zip</code> pairs two lists.</li>
+<li>A comprehension builds a new list in one line: <code>[do(x) for x in things if keep(x)]</code>.</li></ul></div>` },
+
+      { id: 'functions', title: '5 · Making your own helper (functions)', body: `
+<p>A <b>function</b> is a named helper you can use again and again.</p>
+<div class="plain"><b>Like a vending machine.</b> You put something in (the "inputs"), it does its job, and it hands something back out (the "result"). Once it's built, you just press the button whenever you need it.</div>
+<pre>def add(a, b):          # define a helper called "add" that takes two inputs
+    return a + b        # hand back their sum
+
+add(2, 3)               # press the button -> 5</pre>
+<p class="big-term">The most important rule: return, don't just print</p>
+<div class="plain"><b>"Hand it to me" vs "shout it across the room".</b> <code>return</code> <i>hands the answer back</i> so the rest of the program (and the checker) can use it. <code>print</code> just <i>says it out loud</i> and then it's gone. The exercise checker can only see what you <code>return</code>.</div>
+<div class="eg"><b>📝 If every test shows <code>None</code></b>, it almost always means you <code>print</code>ed the answer instead of <code>return</code>ing it. Swap <code>print(...)</code> for <code>return ...</code>.</div>
+<p>Inputs can have a default, used when you don't supply one:</p>
+<pre>def greet(name, greeting="Hi"):   # greeting defaults to "Hi"
+    return f"{greeting}, {name}!"
+greet("Sam")                      # -> "Hi, Sam!"</pre>
+<p class="big-term">Classes — a cookie cutter for making objects</p>
+<div class="plain"><b>A class is a cookie cutter; each object is a cookie.</b> The cutter describes the shape and what the cookies can do; you can stamp out as many cookies as you like. <code>self</code> just means "this particular cookie".</div>
+<pre>class Dog:
+    def __init__(self, name):   # runs when you make a new Dog
+        self.name = name        # remember this dog's name
+    def bark(self):
+        return f"{self.name} says woof!"
+
+rex = Dog("Rex")                # make a Dog
+rex.bark()                      # -> "Rex says woof!"</pre>
+<div class="kp"><b>✅ Remember</b><ul>
+<li>A function is a reusable helper: <code>def name(inputs): return result</code>.</li>
+<li><b>Always <code>return</code> the answer</b> — <code>print</code> doesn't count. All <code>None</code>? You forgot to return.</li>
+<li>A class is a blueprint; objects are made from it; <code>self</code> = this one object.</li></ul></div>` },
+
+      { id: 'oops', title: '6 · When things go wrong, and handy tricks', body: `
+<p class="big-term">A safety net (try / except)</p>
+<div class="plain"><b>Like a tightrope net.</b> Some actions can fail — for example, turning the text <code>"hello"</code> into a number is impossible. <code>try</code> attempts it; if it falls over, <code>except</code> catches it so your whole program doesn't crash.</div>
 <pre>try:
-    n = int(text)
+    n = int(text)      # try to turn the text into a number
 except ValueError:
-    n = 0
-raise ValueError("amount must be positive")</pre>
-<div class="plain"><b>Most common beginner bug:</b> every test shows <code>None</code>? You probably <code>print</code>ed instead of <code>return</code>ing. The grader can only see what you return.</div>
-<div class="kp"><b>✅ Remember</b><ul><li>Always <code>return</code> the result; <code>None</code> everywhere = you forgot to return.</li><li>Classes use <code>__init__</code> and <code>self</code>; errors use try/except and raise.</li></ul></div>` },
-      { id: 'stdlib', title: '4 · Batteries included (standard library)', body: `
-<p>Python ships with tools that turn hard problems into a few lines. Learn these names:</p>
-<pre>from collections import Counter, defaultdict, deque
-Counter(words).most_common(3)   # 3 most frequent words
-defaultdict(list)               # dict that auto-creates empty lists
-deque(maxlen=3)                 # fast queue, great for sliding windows
-import heapq                    # a "min-heap": always pop the smallest
-import re                       # text patterns: re.findall(r"\\d+", s)
-import functools
-@functools.lru_cache(maxsize=None)   # remember results (memoise)</pre>
-<div class="eg"><b>📝 Example.</b> Counting word frequencies by hand takes a loop and a dict. <code>Counter(text.split())</code> does it in one line.</div>
-<div class="kp"><b>✅ Remember</b><ul><li>Counter (frequencies), defaultdict (auto values), deque (fast ends), heapq (smallest-first), re (text patterns), lru_cache (remember results).</li></ul></div>` },
-      { id: 'patterns', title: '5 · Common problem-solving patterns', body: `
-<p>Most coding puzzles match one of a few shapes. Spotting the shape is half the solution:</p>
+    n = 0              # if it wasn't a number, just use 0</pre>
+<p>And <code>raise</code> is you putting your hand up to say "this input is wrong, stop": <code>raise ValueError("amount must be positive")</code>.</p>
+<p class="big-term">Number mix-ups the exercises test</p>
 <ul>
-<li><b>Hash map in one pass</b> — "two numbers that add to a target", finding duplicates, grouping.</li>
-<li><b>Two pointers</b> — a sorted list, one index from each end moving inward.</li>
-<li><b>Sliding window</b> — longest/shortest run that meets a condition.</li>
-<li><b>BFS</b> (with a <code>deque</code>) — shortest path on a grid/maze; <b>DFS</b> — exploring/flood-fill.</li>
-<li><b>Recursion</b> — a function that calls itself on a smaller piece (always have a stopping "base case").</li>
+<li><code>/</code> gives a decimal: <code>5 / 2</code> is <code>2.5</code>.</li>
+<li><code>//</code> gives a whole number (throws away the bit after the dot): <code>5 // 2</code> is <code>2</code>.</li>
+<li><code>%</code> gives the remainder (what's left over): <code>5 % 2</code> is <code>1</code>. Handy for "is it even?" — a number is even if <code>n % 2 == 0</code>.</li>
 </ul>
-<div class="kp"><b>✅ Remember</b><ul><li>Match the puzzle to a pattern first; each has a short, reusable shape.</li><li>Recursion needs a base case, or it never stops.</li></ul></div>` },
-      { id: 'gotchas', title: '6 · Handy idioms & gotchas', body: `
-<ul>
-<li><code>/</code> is decimal division (<code>5/2 = 2.5</code>); <code>//</code> is whole-number (<code>5//2 = 2</code>); <code>%</code> is remainder; <code>2 ** 10</code> is "to the power of".</li>
-<li>Sorting: <code>sorted(xs, reverse=True)</code>; sort by a rule with <code>key=</code>, e.g. <code>sorted(words, key=len)</code> (by length).</li>
-<li>Build text efficiently: collect pieces in a list, then <code>"".join(pieces)</code> — faster than <code>+=</code> in a big loop.</li>
-<li>Gotcha: a changeable default argument (<code>def f(x=[])</code>) is shared across calls — use <code>None</code> and create a fresh one inside.</li>
-</ul>
-<div class="kp"><b>✅ Remember</b><ul><li><code>/</code> vs <code>//</code>; <code>sorted(..., key=...)</code>; <code>"".join(...)</code> for text.</li></ul></div>` },
+<p class="big-term">Sorting, your way</p>
+<pre>sorted([3, 1, 2])                 # -> [1, 2, 3]
+sorted(words, key=len)            # sort by length (shortest first)
+sorted(nums, reverse=True)        # biggest first</pre>
+<p class="big-term">Python's built-in toolbox</p>
+<div class="plain"><b>Python comes with ready-made helpers so you don't reinvent the wheel.</b> For example, <code>Counter</code> counts how often each thing appears, in one line — handy for "which word shows up most?". You'll meet a few of these (<code>Counter</code>, <code>defaultdict</code>, <code>deque</code>) in the harder exercises; look them up when a question calls for one.</div>
+<pre>from collections import Counter
+Counter("banana")       # counts letters -> b:1, a:3, n:2</pre>
+<div class="kp"><b>✅ Remember</b><ul>
+<li><code>try</code>/<code>except</code> catches errors so the program doesn't crash; <code>raise</code> reports a bad input.</li>
+<li><code>/</code> = decimal, <code>//</code> = whole number, <code>%</code> = remainder (even if <code>n % 2 == 0</code>).</li>
+<li><code>sorted(..., key=..., reverse=...)</code> sorts your way; Python's toolbox (like <code>Counter</code>) saves work.</li></ul></div>` },
     ],
   };
 
