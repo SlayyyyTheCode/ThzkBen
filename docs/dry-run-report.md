@@ -45,7 +45,11 @@ Remaining hadolint notes are deliberate: DL3008 (pin apt package versions) is wi
 
 ## 2. Terraform
 
-All 29 `.tf` and `.tfvars` files parse as valid HCL2.
+All 29 `.tf` and `.tfvars` files parse as valid HCL2. Going further, every configuration was run through **real `terraform validate` against the live AWS provider v6.75.0 schema** and **`terraform fmt -check`** (Terraform 1.10.5). The AWS and `archive` provider plugins were downloaded from `releases.hashicorp.com` into a local filesystem mirror, so `terraform init` ran offline without the provider registry or AWS credentials.
+
+- **`terraform validate`: 10 / 10 configs valid.** This checks every argument name, type and nested block against the real v6 provider schema — the thing HCL parsing and Checkov do not catch. It confirms no v5→v6 arguments were removed or renamed (e.g. `aws_eip.domain`, the split S3 bucket sub-resources, the `aws_s3_bucket_lifecycle_configuration` blocks and the `aws_apigatewayv2_*` resources all validate). Each project was validated as a unit; assumed inputs (e.g. `var.vpc_id`) and resources from other lessons (e.g. `aws_iam_instance_profile.web`) were declared as minimal stubs so validation focused on the learner's code. Project 17's local module interface validated on its own; its root wiring calls a registry module (`terraform-aws-modules/vpc/aws`) that needs the registry and so was not validated offline.
+- **`terraform fmt -check`: all 28 HCL files canonically formatted** after one fix — project 16's `backend.tf` `=` alignment drifted when `dynamodb_table` became `use_lockfile`; realigned.
+- **Not run:** `terraform plan`. It requires AWS credentials and network access to AWS (for data-source reads such as `data.aws_ami`), neither of which exists here, so it was correctly out of scope.
 
 ### Fixed (Checkov finding or currency issue)
 
@@ -62,7 +66,7 @@ All 29 `.tf` and `.tfvars` files parse as valid HCL2.
 
 These are organisation-specific hardening choices, not correctness issues. Examples: cross-region replication and event notifications on every bucket, KMS customer-managed keys everywhere, Lambda inside a VPC with a DLQ and code signing, RDS Performance Insights and enhanced monitoring, and VPC flow logs. Several also fail only because each task is scanned on its own (for example, project 11's beginner bucket has no public-access block, which is the subject of project 13).
 
-Not verified: `terraform validate` / `plan` against real AWS. The Terraform binary download was declined in this environment, and planning would need AWS credentials.
+`terraform validate` was later run on all 10 configs against the real AWS provider v6.75.0 (see above). `terraform plan` was not run: it needs AWS credentials and network access to AWS for data-source reads, which this environment does not have.
 
 ## 3. Service Auth & TLS quiz (30)
 

@@ -494,7 +494,7 @@
         [c('backend "s3"', /terraform\s*\{[\s\S]*backend\s+"s3"\s*\{/m), c('bucket', /bucket\s*=\s*"ben-terraform-state"/m), c('key path', /key\s*=\s*"fleet\/prod\/terraform\.tfstate"/m), c('region', /region\s*=\s*"[a-z]{2}-[a-z]+-\d"/m),
          c('encrypt = true', /encrypt\s*=\s*true/m), c('locking configured', /(dynamodb_table\s*=\s*"[\w-]+"|use_lockfile\s*=\s*true)/m), nc('No variables in backend', /backend\s+"s3"\s*\{[^}]*var\./m)],
         'Prefer <code>use_lockfile = true</code> (native S3 locking, Terraform 1.10+). DynamoDB locking (<code>dynamodb_table</code>) has been deprecated since Terraform 1.11; during a migration you can set both.',
-        'terraform {\n  backend "s3" {\n    bucket         = "ben-terraform-state"\n    key            = "fleet/prod/terraform.tfstate"\n    region         = "ap-southeast-1"\n    encrypt        = true\n    use_lockfile   = true\n  }\n}\n'),
+        'terraform {\n  backend "s3" {\n    bucket       = "ben-terraform-state"\n    key          = "fleet/prod/terraform.tfstate"\n    region       = "ap-southeast-1"\n    encrypt      = true\n    use_lockfile = true\n  }\n}\n'),
       tk('Migrate and refactor', 'commands.sh', 'shell',
         'Commands to: migrate existing local state into the new backend; list resources in state; rename <code>aws_instance.web</code> to <code>aws_instance.app</code> in state without recreating it; and release a stuck lock with ID <code>1f2e3d</code>.',
         '',
