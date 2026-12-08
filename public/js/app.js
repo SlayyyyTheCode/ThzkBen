@@ -380,7 +380,8 @@
         <p class="muted small">Graded like a strict code review: each criterion is checked against your file (full-line comments are ignored). Nothing is executed. <b>Check</b> shows progress; <b>Submit</b> records it.</p>`;
     }
     const multi = u.answer.length > 1;
-    return diagramSection(q, u) + `<p class="muted small">${multi ? '☑ <b>Select all that apply</b>, then Submit.' : '◉ <b>Choose one answer</b>, then Submit.'} Options are on the ${settings.swapped ? 'left' : 'right'}. Keys <kbd>1</kbd>–<kbd>${u.options.length}</kbd> toggle options.</p>`;
+    const notesHint = (window.STUDY_NOTES || {})[T.key] ? ` · <a href="#" class="js-open-notes">📖 study notes</a>` : '';
+    return diagramSection(q, u) + `<p class="muted small">${multi ? '☑ <b>Select all that apply</b>, then Submit.' : '◉ <b>Choose one answer</b>, then Submit.'} Options are on the ${settings.swapped ? 'left' : 'right'}. Keys <kbd>1</kbd>–<kbd>${u.options.length}</kbd> toggle options.${notesHint}</p>`;
   }
 
   function diagramSection(q, u) {
@@ -610,6 +611,17 @@
     applyTrackUI();
     renderStats();
     goTo(id != null && T.byId.has(id) ? id : (T.byId.has(store.current) ? store.current : T.items[0].id));
+    maybeNudgeNotes();
+  }
+  function maybeNudgeNotes() {
+    if (T.engine !== 'quiz' || !(window.STUDY_NOTES || {})[T.key]) return;
+    const nk = 'dojo.notes.nudged.' + T.key;
+    try {
+      if (localStorage.getItem(nk) || localStorage.getItem('dojo.notes.read.' + T.key)) return;
+      if (T.items.some((q) => qstate(q.id).status === 'solved')) return;
+      localStorage.setItem(nk, '1');
+      setTimeout(() => toast(`📖 New to ${T.label}? The Study Notes button (top) covers the background first — it usually lifts your score.`, 6000), 500);
+    } catch (_) { /* ignore */ }
   }
 
   /* ------------------------------------------------------------------ navigation */
@@ -1021,6 +1033,35 @@
   $('#scrim').onclick = closeDrawer;
   ['#qSearch', '#fDiff', '#fStatus'].forEach((s) => $(s).addEventListener('input', renderList));
   $('#btnCheat').onclick = () => openModal('#modalCheat');
+
+  /* ---- Study Notes ---- */
+  let notesTrack = null;
+  function openNotes(key) { notesTrack = key || T.key; renderNotes(); openModal('#modalNotes'); try { localStorage.setItem('dojo.notes.read.' + notesTrack, '1'); } catch (_) { /* ignore */ } }
+  function renderNotes() {
+    const NOTES = window.STUDY_NOTES || {};
+    const data = NOTES[notesTrack];
+    $('#notesTracks').innerHTML = TRACKS.filter((t) => NOTES[t.key]).map((t) =>
+      `<button class="ntrack ${t.key === notesTrack ? 'active' : ''}" data-nt="${t.key}">${t.icon} ${esc(t.label)}${t.engine === 'quiz' ? ' <span class="q-flag">quiz</span>' : ''}</button>`).join('');
+    $$('#notesTracks .ntrack').forEach((b) => b.onclick = () => { notesTrack = b.dataset.nt; renderNotes(); $('#notesContent').scrollTop = 0; try { localStorage.setItem('dojo.notes.read.' + notesTrack, '1'); } catch (_) { /* ignore */ } });
+    if (!data) { $('#notesContent').innerHTML = '<div class="placeholder">No notes for this track yet.</div>'; $('#notesToc').innerHTML = ''; $('#notesReadTime').textContent = ''; return; }
+    const words = data.topics.reduce((a, t) => a + t.body.replace(/<[^>]+>/g, ' ').split(/\s+/).filter(Boolean).length, 0);
+    $('#notesReadTime').textContent = `· ${TRACK[notesTrack].label} · ~${Math.max(1, Math.round(words / 200))} min read`;
+    $('#notesToc').innerHTML = `<div class="toc-label">On this page</div>` + data.topics.map((t) => `<a href="#" data-goto="note-${t.id}">${esc(t.title)}</a>`).join('');
+    $('#notesContent').innerHTML = `<div class="notes-intro">${data.intro}</div>` +
+      data.topics.map((t) => `<section class="note-topic" id="note-${t.id}"><h3>${esc(t.title)}</h3>${t.body}</section>`).join('');
+    $$('#notesToc a').forEach((a) => a.onclick = (e) => {
+      e.preventDefault();
+      const el = document.getElementById(a.dataset.goto);
+      if (el) $('#notesContent').scrollTo({ top: el.offsetTop - 8, behavior: 'smooth' });
+      $$('#notesToc a').forEach((x) => x.classList.remove('active')); a.classList.add('active');
+    });
+    const isQuiz = TRACK[notesTrack].engine === 'quiz';
+    $('#notesFootHint').innerHTML = isQuiz ? '💡 Reading these first typically improves your quiz score — but you can jump straight in.' : '💡 Use the 🧪 Test Lab to experiment freely while you work.';
+    $('#btnNotesStart').textContent = notesTrack === T.key ? 'Start the questions →' : `Go to ${TRACK[notesTrack].label} →`;
+  }
+  $('#btnNotes').onclick = () => openNotes();
+  $('#btnNotesStart').onclick = () => { $('#modalNotes').classList.add('hidden'); if (notesTrack && notesTrack !== T.key) switchTrack(notesTrack); };
+  document.addEventListener('click', (e) => { const n = e.target.closest('.js-open-notes'); if (n) { e.preventDefault(); openNotes(); } });
   $('#btnReset').onclick = () => {
     $('#rScope').innerHTML = resetScopes().map(([v, l]) => `<option value="${v}">${esc(l)}</option>`).join('');
     $('#rCodeRow').classList.toggle('hidden', T.engine === 'quiz');

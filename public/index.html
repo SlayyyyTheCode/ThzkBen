@@ -17,7 +17,8 @@
     <nav class="track-tabs" id="trackTabs" aria-label="Tracks"></nav>
     <div class="spacer"></div>
     <button class="btn ghost" id="btnProjects" title="Jump to the mini-projects">🧩 <span class="lbl">Projects</span></button>
-    <button class="btn ghost" id="btnCheat">📘 <span class="lbl">Cheat sheet</span></button>
+    <button class="btn ghost study" id="btnNotes" title="Study notes — read before the questions">📖 <span class="lbl">Study Notes</span></button>
+    <button class="btn ghost" id="btnCheat" title="Quick reference">📘 <span class="lbl">Cheat sheet</span></button>
     <button class="btn ghost" id="btnSwap" title="Swap question / editor sides">⇄ <span class="lbl">Swap</span></button>
     <button class="btn danger" id="btnReset" title="Reset progress so you can try again">↺ <span class="lbl">Reset</span></button>
     <button class="icon-btn" id="btnSettings" title="Settings">⚙</button>
@@ -123,6 +124,23 @@
   <div class="scrim hidden" id="scrim"></div>
 
   <!-- Modals -->
+  <div class="modal hidden" id="modalNotes"><div class="modal-card notes">
+    <div class="modal-head">
+      <h2>📖 Study Notes <span class="notes-sub" id="notesReadTime"></span></h2>
+      <button class="icon-btn" data-close>✕</button>
+    </div>
+    <div class="notes-tracks" id="notesTracks"></div>
+    <div class="notes-body">
+      <nav class="notes-toc" id="notesToc"></nav>
+      <div class="notes-content" id="notesContent"></div>
+    </div>
+    <div class="notes-foot">
+      <span class="muted" id="notesFootHint"></span>
+      <span class="spacer"></span>
+      <button class="btn primary" id="btnNotesStart">Start the questions →</button>
+    </div>
+  </div></div>
+
   <div class="modal hidden" id="modalCheat"><div class="modal-card wide">
     <div class="modal-head"><h2 id="cheatTitle">Cheat sheet</h2><button class="icon-btn" data-close>✕</button></div>
     <div class="modal-body cheat" id="cheatBody"></div>
@@ -180,6 +198,7 @@
   <script src="vendor/codemirror/addon/sql-hint.js"></script>
   <script src="vendor/codemirror/addon/matchbrackets.js"></script>
   <script src="vendor/codemirror/addon/closebrackets.js"></script>
+  <script src="js/study-notes.js"></script>
   <script src="vendor/js-yaml/js-yaml.min.js"></script>
   <script src="js/diagram.js"></script>
   <script src="js/simulators.js"></script>

@@ -103,6 +103,27 @@ function validateDevops() {
   console.log(`DevOps   ${DEVOPS.length} projects (${units.length} graded tasks, all simulate in the Test Lab)`, tools);
 }
 
+function validateNotes() {
+  const NOTES = require(pub('js/study-notes.js'));
+  const tracks = ['sql', 'python', 'devops', 'security', 'ai'];
+  let topics = 0, words = 0;
+  for (const k of tracks) {
+    const d = NOTES[k];
+    if (!d || !d.intro || !Array.isArray(d.topics) || d.topics.length < 4) { fail(`Study notes: ${k} missing intro or >= 4 topics`); continue; }
+    const ids = new Set();
+    for (const t of d.topics) {
+      topics++;
+      if (!t.id || !t.title || !t.body) { fail(`Study notes ${k}: topic missing id/title/body`); continue; }
+      if (ids.has(t.id)) fail(`Study notes ${k}: duplicate topic id ${t.id}`); ids.add(t.id);
+      const opens = (t.body.match(/<([a-z0-9]+)(?:\s[^>]*)?>/gi) || []).length;
+      const closes = (t.body.match(/<\/[a-z0-9]+>/gi) || []).length;
+      if (opens !== closes) fail(`Study notes ${k}/${t.id}: unbalanced HTML tags (${opens} open, ${closes} close)`);
+      words += t.body.replace(/<[^>]+>/g, ' ').split(/\s+/).filter(Boolean).length;
+    }
+  }
+  console.log(`Notes    ${topics} study-note topics across ${tracks.length} tracks (~${Math.round(words / 200)} min total read)`);
+}
+
 function validateQuiz(name, items, expected) {
   checkIds(name, items, expected);
   for (const q of items) {
@@ -125,6 +146,7 @@ function validateQuiz(name, items, expected) {
   validateDevops();
   validateQuiz('Security', SEC_QUESTIONS, 30);
   validateQuiz('AI', AI_QUESTIONS, 49);
+  validateNotes();
   console.log(failures ? `\n${failures} problem(s) found` : '\nAll tracks OK');
   process.exit(failures ? 1 : 0);
 })();

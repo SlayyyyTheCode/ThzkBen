@@ -10,6 +10,10 @@ A personal practice platform with five tracks. Switch between them with the tabs
 | 🔐 **Service Auth & TLS** | Concept quiz: mTLS, PKI, JWT/JWKS, OAuth, SPIFFE, DPoP, zero trust | Single answer or "select all that apply", with explanations | 30 questions |
 | 🤖 **AI & Architecture** | Concept quiz: ML basics, LLMs, LangChain/LangGraph, MCP, RAG variants, inference, system and cloud architecture | Single answer or "select all that apply", with explanations | 49 questions |
 
+### 📖 Study Notes
+
+Read-before-you-practise material, reachable from the **📖 Study Notes** button. A table-of-contents reader with teaching notes per track (33 topics, ~28 min total): concepts, worked examples, **Key points** and **Common traps** boxes that map to the actual quiz distractors. Switch tracks inside the reader, then hit **Start the questions →**. The two quiz tracks (Service Auth & TLS, AI & Architecture) are the richest, since reading there most directly lifts your score. You can still jump straight into any track.
+
 ### 🧪 Test Lab (every SQL, Python and Docker & Terraform item)
 
 Open it with the **🧪 Test Lab** button. Nothing you do in the lab affects grading.
@@ -150,6 +154,7 @@ public/js/py-questions.js Python questions       public/js/py-projects.js      P
 public/js/devops-projects.js  Docker & Terraform projects (acceptance criteria as regex checks)
 public/js/quizzes.js      Security + AI quizzes
 public/js/py-worker.js    Pyodide worker         public/js/py-harness.js       Python test harness
+public/js/study-notes.js  Study Notes content (pre-reading per track)
 public/js/config-checker.js   Acceptance-criteria checker
 public/js/simulators.js   Test-Lab simulators for Docker / Compose / Terraform / nginx / shell
 public/js/diagram.js      SVG architecture-diagram renderer
