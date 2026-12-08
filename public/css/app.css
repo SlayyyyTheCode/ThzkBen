@@ -385,3 +385,12 @@ svg.arch .node rect { stroke-width: 1.4; }
 .notes-foot { display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-top: 1px solid var(--border); }
 .notes-foot .muted { font-size: 13px; }
 @media (max-width: 760px) { .notes-toc { display: none; } .modal-card.notes { height: 92vh; } }
+
+/* ---------- Study Notes: teaching boxes ---------- */
+.note-topic .plain { background: var(--accent-soft); border: 1px solid #ddd5fb; border-left: 4px solid var(--accent); border-radius: 10px; padding: 10px 14px; margin: 10px 0; font-size: 13.5px; color: #4b4466; }
+.note-topic .plain b { color: var(--accent-2); }
+.note-topic .eg { background: #fffaf0; border: 1px solid #f0e3c4; border-left: 4px solid #e9b949; border-radius: 10px; padding: 10px 14px; margin: 10px 0; font-size: 13.5px; color: #5c5330; }
+.note-topic .eg b { color: #a97e12; }
+.note-topic .covers { font-size: 12px; color: var(--muted); margin-top: 14px; padding-top: 8px; border-top: 1px dashed var(--border-2); }
+.note-topic .covers b { color: var(--soft); }
+.note-topic .big-term { font-size: 15px; font-weight: 700; color: var(--text); margin: 16px 0 4px; }

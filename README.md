@@ -12,7 +12,7 @@ A personal practice platform with five tracks. Switch between them with the tabs
 
 ### 📖 Study Notes
 
-Read-before-you-practise material, reachable from the **📖 Study Notes** button. A table-of-contents reader with teaching notes per track (33 topics, ~28 min total): concepts, worked examples, **Key points** and **Common traps** boxes that map to the actual quiz distractors. Switch tracks inside the reader, then hit **Start the questions →**. The two quiz tracks (Service Auth & TLS, AI & Architecture) are the richest, since reading there most directly lifts your score. You can still jump straight into any track.
+Read-before-you-practise material, reachable from the **📖 Study Notes** button. A table-of-contents reader with teaching notes per track (47 topics, ~53 min total): concepts, worked examples, **Key points** and **Common traps** boxes that map to the actual quiz distractors. Switch tracks inside the reader, then hit **Start the questions →**. The two quiz tracks (Service Auth & TLS, AI & Architecture) are the richest, since reading there most directly lifts your score. You can still jump straight into any track.
 
 ### 🧪 Test Lab (every SQL, Python and Docker & Terraform item)
 
