@@ -1,173 +1,267 @@
-<!DOCTYPE html>
-<html lang="en">
+<!doctype html>
+<html lang="en" data-type="service" data-radius="soft" data-buttons="tonal" data-motion>
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Ben Tan — AI Engineer & Scientist</title>
-  <meta name="description" content="Ben — AI Engineer and Scientist in Robotics, IoT, Aircraft and Logistics.">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="preconnect" href="https://images.higgs.ai" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600&family=Newsreader:opsz,wght@6..72,300..500&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ben Tan: applied AI engineering for robotics, aircraft and logistics</title>
+<meta name="description" content="Ben Tan is an AI engineer and solution architect in Singapore. Six years turning applied machine learning into production systems across aerospace, manufacturing and government.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Ben Tan: applied AI engineering for robotics, aircraft and logistics">
+<meta property="og:description" content="AI engineer and solution architect. Applied machine learning in production, from the factory floor to MRO hangars to government platforms.">
+<meta property="og:image" content="share.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#f7f9fa">
+<meta name="site-kind" content="other">
+<meta name="page-type" content="service">
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,400..700&family=Hanken+Grotesk:wght@400..600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/system.css">
+<link rel="stylesheet" href="assets/ui/cards.css">
+<link rel="stylesheet" href="assets/motion/motion.css">
+<link rel="stylesheet" href="assets/backgrounds/backgrounds.css">
+<link rel="stylesheet" href="assets/layout/layout.css">
+<link rel="stylesheet" href="assets/icons/icon.css">
+<style>
+:root {
+  --p-bg: #f7f9fa; --p-surface: #ecf0f2; --p-ink: #1f3038; --p-muted: #5d6b72;
+  --p-accent: #0d7480; --p-accent-ink: #ffffff; --p-action: #0d7480; --p-action-ink: #ffffff;
+  --p-inv-bg: #1f3038; --p-inv-surface: #2c3c44; --p-inv-ink: #f7f9fa; --p-inv-muted: #9ea7ab;
+  --p-inv-accent: #f7f9fa; --p-inv-accent-ink: #1f3038; --p-inv-action: #f7f9fa; --p-inv-action-ink: #1f3038;
+  --font-display: "Newsreader", Georgia, serif;
+  --font-text: "Hanken Grotesk", system-ui, sans-serif;
+  --display-weight: 400;
+  --display-tracking: -0.018em;
+  --display-tracking-xl: -0.025em;
+  --ly-scale: 1.06;
+}
+</style>
+<script>document.documentElement.classList.add('m-enter');setTimeout(()=>document.documentElement.classList.add('m-enter-done'),700)</script>
+<script src="assets/backgrounds/backgrounds.js"></script>
+<script>document.documentElement.classList.add('mo-js');setTimeout(()=>document.documentElement.classList.add('mo-safe'),2500)</script>
+<link rel="modulepreload" href="assets/moments/moments.js">
+<link rel="modulepreload" href="assets/moments/lib.js">
+<link rel="modulepreload" href="assets/moments/pinned-chapters/moment.js">
+
+<style>
+  /* skills: the stack listed at the left, the tool marks at the right (one visual) */
+  .skill-group { display: grid; gap: 4px; align-content: start; margin-bottom: var(--s-5); }
+  .tool-line { color: var(--ink); max-width: 44ch; }
+  .skills-frame, .edu-frame { aspect-ratio: 4 / 3; }
+  /* education: distinctions listed at the left, the institution marks at the right (one visual) */
+  .edu-notes { margin-top: var(--s-5); }
+  .certs { margin-top: var(--s-6); }
+  .footer .socials a { display: inline-grid; place-items: center; width: 40px; height: 40px;
+    border: 1px solid rgba(255,255,255,.2); border-radius: var(--r-sm); color: inherit; }
+  .footer .socials .ic { width: 20px; height: 20px; }
+  @media (max-width: 1023px) {
+    .skills-frame, .edu-frame { margin-top: var(--s-6); }
+  }
+  @media (max-width: 639px) {
+    /* show the hero facts on the phone so the statement hero fills its screen (no dead foot) */
+    .hero--statement .hero__facts { display: grid; margin-top: var(--s-5); row-gap: var(--s-4); }
+  }
+</style>
 </head>
 <body>
-<div class="page">
 
-  <!-- ============================== HERO ============================== -->
-  <header class="hero" id="top">
-    <canvas class="tear-canvas" id="heroCanvas" aria-hidden="true"></canvas>
-
-    <nav class="nav" aria-label="Main">
-      <div class="brand-box">
-        <a class="brand" href="#top" aria-label="Home">
-          <svg class="brand-glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21V12a9 9 0 0 1 9-9h9v6h-9a3 3 0 0 0-3 3v9z"/></svg>
-          <span class="brand-name">Ben</span>
-        </a>
-        <button class="menu-btn" id="menuBtn" aria-label="Open menu" aria-expanded="false" aria-controls="menuPanel">
-          <span></span><span></span>
-        </button>
-        <div class="menu-panel" id="menuPanel" hidden>
-          <a href="#careers">Careers</a>
-          <a href="#education">Education</a>
-          <a href="#skills">Skills &amp; Tools</a>
-          <a href="#connect">Connect with me</a>
+<header class="nav nav--split">
+  <div class="wrap nav__bar">
+    <a class="skip-link" href="#top">Skip to content</a>
+    <a class="nav__logo" href="#top">Ben&nbsp;Tan</a>
+    <nav class="nav__links" aria-label="Main">
+      <div class="nav__item">
+        <a class="nav__link" href="#experience">Experience <svg class="chev" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+        <div class="nav__menu">
+          <div class="wrap grid">
+            <div class="menu-col span-3">
+              <p class="t-label">Where I've worked</p>
+              <a href="#experience">Beyondsoft<span>AI consultant &amp; solution architect</span></a>
+              <a href="#experience">GovTech Singapore<span>Enterprise AI programmes</span></a>
+              <a href="#experience">ST Engineering<span>Applied AI for aerospace</span></a>
+            </div>
+            <div class="menu-col span-3">
+              <p class="t-label">More</p>
+              <a href="#skills">Skills &amp; tools<span>The stack I build with</span></a>
+              <a href="#education">Education<span>SUTD, Glasgow, NYP</span></a>
+            </div>
+          </div>
         </div>
       </div>
-      <div class="nav-right">
-        <a class="nav-link" href="#careers">Careers</a>
-        <a class="btn btn-blue" href="#connect">Connect</a>
-      </div>
+      <div class="nav__item"><a class="nav__link" href="#skills">Skills</a></div>
+      <div class="nav__item"><a class="nav__link" href="#education">Education</a></div>
     </nav>
-
-    <p class="hint" id="heroHint">Move to tear the sky</p>
-  </header>
-
-  <!-- ============================== INTRO ============================= -->
-  <section class="intro">
-    <div class="proof">
-      <div class="chips" aria-hidden="true">
-        <span class="chip" title="Robotics"><svg viewBox="0 0 24 24"><rect x="5" y="8" width="14" height="11" rx="2"/><path d="M12 8V4M9 13h.01M15 13h.01M3 13v3M21 13v3"/></svg></span>
-        <span class="chip" title="IoT"><svg viewBox="0 0 24 24"><rect x="7" y="7" width="10" height="10" rx="1"/><path d="M10 3v4M14 3v4M10 17v4M14 17v4M3 10h4M3 14h4M17 10h4M17 14h4"/></svg></span>
-        <span class="chip" title="Aircraft"><svg viewBox="0 0 24 24"><path d="M21 15v-2l-8-5V4a1 1 0 0 0-2 0v4l-8 5v2l8-2.5V18l-2 1.5V21l3-1 3 1v-1.5L13 18v-5.5z"/></svg></span>
-        <span class="chip" title="Logistics"><svg viewBox="0 0 24 24"><path d="M3 7l9-4 9 4v10l-9 4-9-4z"/><path d="M3 7l9 4 9-4M12 11v10"/></svg></span>
-      </div>
-      <span class="proof-divider"></span>
-      <span class="proof-text">Robotics · IoT · Aircraft · Logistics</span>
+    <div class="nav__actions">
+      <a class="btn btn--primary" href="#contact">Get in touch</a>
     </div>
+    <button class="nav__toggle" type="button" aria-expanded="false" aria-label="Menu">
+      <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M2 5h14M2 13h14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+    </button>
+  </div>
+</header>
 
-    <h1 class="display reveal-lines">
-      <span class="line"><span>Hi, I'm Ben.</span></span>
-      <span class="line"><span>AI Engineer &amp; Scientist</span></span>
-    </h1>
+<main id="top">
+  <section class="hero hero--statement" data-enter aria-labelledby="hero-h">
+    <div class="wrap"><div class="hero-text hero__in">
+      <div>
+        <a class="pill" href="#contact"><span>Open to work</span><span class="muted">AI engineering &amp; solution architecture</span></a>
+        <h1 id="hero-h">Applied AI that ships &mdash; for robotics, aircraft and logistics.</h1>
+        <p class="hero__lead">I'm Ben Tan, an AI engineer and solution architect in Singapore. Six years turning machine learning into systems that run in production: on the factory floor, in aircraft MRO hangars, and across government platforms.</p>
+        <div class="btn-row">
+          <a class="btn btn--primary" href="#experience">See the work<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a>
+          <a class="btn btn--secondary" href="#contact">Get in touch</a>
+        </div>
+      </div>
+      <dl class="hero__facts">
+        <div><dt>Experience</dt><dd>6+ years applied AI</dd></div>
+        <div><dt>Domains</dt><dd>Aerospace, manufacturing, government</dd></div>
+        <div><dt>Based</dt><dd>Singapore</dd></div>
+        <div><dt>Now</dt><dd>Beyondsoft</dd></div>
+      </dl>
+    </div></div>
   </section>
 
-  <div class="marquee" aria-label="Fields I work in">
-    <div class="marquee-track" id="marqueeTrack">
-      <div class="marquee-set">
-        <div class="mark mark-1"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2" class="fill"/></svg>Robotics</div>
-        <div class="mark mark-2"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" class="fill"/><path d="M12 5l2.5 7L12 19l-2.5-7z" class="cut"/></svg>Edge AI</div>
-        <div class="mark mark-3"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M6 16L18 8"/></svg>Aircraft</div>
-        <div class="mark mark-4">logistics</div>
-        <div class="mark mark-5">IOT SYSTEMS</div>
-        <div class="mark mark-6"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18"/><path d="M7 7v10M10 7v10M12 7v10M15 7v10M17 7v10"/></svg>COMPUTER VISION</div>
-        <div class="mark mark-7"><svg viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 1 0-5.6l2-2a4 4 0 0 1 5.6 5.6l-1 1M14 10a4 4 0 0 1 0 5.6l-2 2a4 4 0 0 1-5.6-5.6l1-1"/></svg>machine learning</div>
+  <section class="section" data-moment="pinned-chapters" id="experience" aria-labelledby="exp-h">
+    <div class="wrap mo-pc__grid">
+      <div class="mo-pc__text">
+        <div class="section-head">
+          <h2 id="exp-h">Where I've worked. <span class="muted">Three places, one thread: applied AI that ships.</span></h2>
+        </div>
+        <ol class="mo-pc__steps">
+          <li class="mo-pc__step">
+            <h3>Beyondsoft &mdash; AI Consultant &amp; Solution Architect &middot; 2026&ndash;now</h3>
+            <p>Designing enterprise AI solutions and the architecture behind them for clients across the region. Translating business problems into production machine-learning systems.</p>
+            <figure class="mo-pc__visual"><img src="assets/media/tile-beyondsoft.png" alt="Beyondsoft"></figure>
+          </li>
+          <li class="mo-pc__step">
+            <h3>GovTech Singapore &mdash; Programme Manager, Enterprise AI &middot; 2025&ndash;2026</h3>
+            <p>Ran enterprise AI programmes across government &mdash; from responsible-AI guardrails and human-in-the-loop oversight to monitoring and production deployment.</p>
+            <figure class="mo-pc__visual"><img src="assets/media/tile-govtech.png" alt="GovTech Singapore"></figure>
+          </li>
+          <li class="mo-pc__step">
+            <h3>ST Engineering &mdash; Senior R&amp;D Engineer, Applied AI &middot; 2020&ndash;2025</h3>
+            <p>Five years of applied AI for aerospace and manufacturing. UAV-based aircraft cleaning cut cleaning time by half; automated defect detection reached around 80% accuracy; smart sorting and predictive maintenance lifted throughput across Airbus and Boeing MRO lines.</p>
+            <figure class="mo-pc__visual"><img src="assets/media/tile-st-engineering.png" alt="ST Engineering"></figure>
+          </li>
+        </ol>
+      </div>
+      <div class="mo-pc__visuals frame"></div>
+    </div>
+  </section>
+
+  <section class="section" id="skills" aria-labelledby="skills-h">
+    <div class="wrap">
+      <div class="section-head">
+        <h2 id="skills-h">The applied AI stack.</h2>
+      </div>
+      <div class="grid grid--middle">
+        <div class="span-6">
+          <div class="skill-group">
+            <p class="t-label">Machine learning &amp; AI</p>
+            <p class="tool-line">TensorFlow &middot; PyTorch &middot; LangChain &middot; RAG pipelines &middot; Vertex AI &middot; Ollama</p>
+          </div>
+          <div class="skill-group">
+            <p class="t-label">Languages</p>
+            <p class="tool-line">Python &middot; SQL &middot; R</p>
+          </div>
+          <div class="skill-group">
+            <p class="t-label">Data &amp; analytics</p>
+            <p class="tool-line">Power BI &middot; Tableau &middot; pandas &middot; NumPy</p>
+          </div>
+          <div class="skill-group">
+            <p class="t-label">Cloud &amp; MLOps</p>
+            <p class="tool-line">Google Cloud &middot; Docker &middot; Kubernetes</p>
+          </div>
+          <div class="skill-group">
+            <p class="t-label">Engineering &amp; simulation</p>
+            <p class="tool-line">MATLAB &middot; ANSYS</p>
+          </div>
+          <div class="skill-group">
+            <p class="t-label">Deployment</p>
+            <p class="tool-line">Low-code / no-code &middot; Containerised &middot; Serverless / event-driven &middot; On-premises</p>
+          </div>
+        </div>
+        <div class="span-6 start-7">
+          <div class="frame frame--photo skills-frame"><img class="frame__img" src="assets/media/skills-wall.png" alt="Tool marks: TensorFlow, PyTorch, LangChain, Python, Google Cloud, Docker, Kubernetes, Tableau, Power BI, Figma, Claude, Ollama" loading="lazy"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="education" aria-labelledby="edu-h">
+    <div class="wrap">
+      <div class="section-head">
+        <h2 id="edu-h">From aeronautics to AI.</h2>
+      </div>
+      <div class="grid grid--middle">
+        <div class="span-6">
+          <p class="t-lead">I started in aeronautical engineering and moved into computer science and applied AI. An EDB-IPP scholarship carried me from Glasgow to a research master's at SUTD.</p>
+          <ul class="rows edu-notes">
+            <li><span class="rows__name">EDB-IPP Scholar</span><span class="rows__value">2023&ndash;2025</span></li>
+            <li><span class="rows__name">GPA 4.5 / 5.0, master's at SUTD</span></li>
+            <li><span class="rows__name">2:1 Honours, BEng at Glasgow</span></li>
+            <li><span class="rows__name">Director's List, diploma at NYP</span></li>
+          </ul>
+          <p class="t-label certs">Certifications</p>
+          <p class="tool-line">AI Singapore, AI Apprenticeship &middot; IBM Machine Learning &middot; Google Data Analytics &middot; Lean Six Sigma Green Belt</p>
+        </div>
+        <div class="span-6 start-7">
+          <div class="frame frame--photo edu-frame"><img class="frame__img" src="assets/media/edu-marks.png" alt="SUTD, MEng Computer Science; University of Glasgow, BEng Aeronautical Engineering; Nanyang Polytechnic, Diploma" loading="lazy"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="footer closing footer--dark ground-inverse" id="contact" aria-labelledby="close-h">
+  <div class="wrap">
+    <div class="closing__cta close--type">
+      <div class="section-head">
+        <h2 id="close-h">Let's build something.</h2>
+        <p>Open to AI engineering and solution-architecture work. I usually reply within a day.</p>
+      </div>
+      <a class="btn btn--primary btn--xl btn--wide" href="mailto:Jiash3n@hotmail.com">Email me<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a>
+    </div>
+    <div class="closing__links">
+      <div class="grid">
+        <div class="span-4 stack-4">
+          <a class="nav__logo" href="#top">Ben&nbsp;Tan</a>
+          <p class="footer__lede">AI engineer and solution architect. Applied machine learning, in production.</p>
+        </div>
+        <div class="span-4 start-5 footer__col">
+          <h3>Explore</h3>
+          <ul>
+            <li><a href="#experience">Experience</a></li>
+            <li><a href="#skills">Skills &amp; tools</a></li>
+            <li><a href="#education">Education</a></li>
+          </ul>
+        </div>
+        <div class="span-4 start-9 footer__col">
+          <h3>Connect</h3>
+          <ul>
+            <li><a href="mailto:Jiash3n@hotmail.com">Jiash3n@hotmail.com</a></li>
+            <li><a href="https://www.linkedin.com/in/bentanjiashen">LinkedIn</a></li>
+            <li><a href="https://github.com/SlayyyyTheCode">GitHub</a></li>
+            <li><a href="https://slayyyythecode.github.io/Portfolio-/">Portfolio</a></li>
+          </ul>
+        </div>
+      </div>
+      <div class="footer__legal">
+        <span>&copy; 2026 Ben Tan</span>
+        <div class="socials">
+          <a href="https://www.linkedin.com/in/bentanjiashen" aria-label="LinkedIn"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2a2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6M2 9h4v12H2z"/><circle cx="4" cy="4" r="2"/></svg></a>
+          <a href="https://github.com/SlayyyyTheCode" aria-label="GitHub"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5c.08-1.25-.27-2.48-1-3.5c.28-1.15.28-2.35 0-3.5c0 0-1 0-3 1.5c-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.4 5.4 0 0 0 4 9c0 3.5 3 5.5 6 5.5c-.39.49-.68 1.05-.85 1.65S8.93 17.38 9 18v4"/><path d="M9 18c-4.51 2-5-2-7-2"/></svg></a>
+        </div>
+        <span class="t-small muted">Company and institution names and logos are trademarks of their respective owners.</span>
       </div>
     </div>
   </div>
+</footer>
 
-  <!-- ============================== CAREERS =========================== -->
-  <section class="section careers" id="careers">
-    <div class="sec-head" data-reveal>
-      <p class="eyebrow">01 — Careers</p>
-      <h2 class="h2 reveal-lines">
-        <span class="line"><span>Where I've</span></span>
-        <span class="line"><span>built things</span></span>
-      </h2>
-      <p class="sec-lede">Six years across aerospace, government and enterprise AI. Pick a company to see the role, the work and the pictures behind it.</p>
-    </div>
-
-    <!-- level 1: company list -->
-    <div class="company-grid" id="companyGrid"></div>
-
-    <!-- level 2: company detail -->
-    <div class="company-detail" id="companyDetail" hidden>
-      <div class="detail-top">
-        <button class="back-btn" id="backBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>All companies</button>
-        <div class="tabbar" id="tabbar" role="tablist">
-          <span class="tab-slab" id="tabSlab"></span>
-        </div>
-      </div>
-
-      <div class="detail-body">
-        <div class="detail-text swap" id="detailText">
-          <p class="detail-meta" id="dMeta"></p>
-          <h3 class="h3" id="dRole"></h3>
-          <p class="detail-company" id="dCompany"></p>
-          <p class="detail-summary" id="dSummary"></p>
-          <ul class="highlights" id="dHighlights"></ul>
-        </div>
-        <div class="feature-media swap" id="featureMedia"></div>
-      </div>
-
-      <div class="detail-more swap" id="detailMore"></div>
-
-      <div class="gallery swap" id="gallery"></div>
-    </div>
-  </section>
-
-  <!-- ============================== EDUCATION ========================= -->
-  <section class="section" id="education">
-    <div class="sec-head" data-reveal>
-      <p class="eyebrow">02 — Education</p>
-      <h2 class="h2 reveal-lines"><span class="line"><span>Education</span></span></h2>
-    </div>
-    <div class="edu-list" id="eduList"></div>
-  </section>
-
-  <!-- ============================== SKILLS ============================ -->
-  <section class="section" id="skills">
-    <div class="sec-head" data-reveal>
-      <p class="eyebrow">03 — Skills &amp; Tools</p>
-      <h2 class="h2 reveal-lines"><span class="line"><span>Skills &amp; Tools</span></span></h2>
-    </div>
-    <div class="skill-grid" id="skillGrid"></div>
-    <div class="deploy" id="deploy">
-      <div class="deploy-head" data-reveal>
-        <h3 class="deploy-title">Deployment &amp; production</h3>
-        <p class="deploy-lede">Four ways I take AI from prototype to production, chosen by speed, scale, cost and data sensitivity.</p>
-      </div>
-      <div class="deploy-grid" id="deployGrid"></div>
-    </div>
-    <div class="certs" data-reveal>
-      <h3 class="certs-title">Certifications</h3>
-      <ul class="cert-list" id="certList"></ul>
-    </div>
-  </section>
-
-  <!-- ============================== CONNECT (night band) ============== -->
-  <section class="night" id="connect">
-    <canvas class="tear-canvas" id="nightCanvas" aria-hidden="true"></canvas>
-    <p class="eyebrow eyebrow-light">04 — Connect with me</p>
-    <h2 class="night-title reveal-lines">
-      <span class="line"><span>Let's Build</span></span>
-      <span class="line"><span>Something Together</span></span>
-    </h2>
-    <p class="night-copy">Robotics, IoT, aircraft or logistics — if it moves, senses or ships, I'd like to hear about it.</p>
-    <div class="night-actions">
-      <span class="social" id="socialLinks"></span>
-      <a class="btn btn-white" id="connectBtn" href="#connect">Connect with me</a>
-    </div>
-  </section>
-
-  <footer class="footer">
-    <span>© 2026 Ben Tan Jia Shen</span>
-    <span><a href="#careers">Careers</a> · <a href="#education">Education</a> · <a href="#skills">Skills</a> · <a href="#connect">Connect</a></span>
-  </footer>
-</div>
-
-<script src="js/content.js"></script>
-<script src="js/tear.js"></script>
-<script src="js/main.js"></script>
+<script type="module" src="assets/system.js"></script>
+<script type="module" src="assets/motion/motion.js"></script>
+<script type="module" src="assets/layout/layout.js"></script>
 </body>
 </html>

@@ -1,22 +1,27 @@
-# Ben — personal resume site
+# Ben Tan — personal resume site
 
-Static site (HTML + CSS + vanilla JS + one hand-written WebGL shader). No build step.
+Static, editorial one-page site. No build step. Built on the taste-skill kit
+(system CSS/JS, layout, motion and the `pinned-chapters` scroll moment) with a
+quiet teal palette and Newsreader/Hanken Grotesk type.
 
-## Edit content
-Everything editable lives in `js/content.js`: careers (roles, bullets, highlights, initiatives, media), education, skills, certifications and connect links. Logos live in `assets/logos/`.
+## Structure
+- `index.html` — the whole page (nav, hero, experience, skills, education, footer).
+- `assets/` — the kit (`system.*`, `ui/`, `motion/`, `backgrounds/`, `layout/`,
+  `icons/icon.css`, `moments/`) plus `media/` (the rendered logo tiles, the tool
+  wall and the education marks).
 
-Media per company (first item = large featured slot, the rest = gallery):
-```js
-{ type: "image",   src: "assets/careers/st-engineering/photo1.jpg", caption: "..." }
-{ type: "video",   src: "assets/careers/st-engineering/demo.mp4",  caption: "..." }
-{ type: "youtube", src: "https://www.youtube.com/embed/VIDEO_ID",  caption: "..." }
-```
-Empty `src` shows a placeholder box. Optional `logo: "assets/careers/<folder>/logo.png"` per company.
+## Sections
+- **Experience** — a scroll-pinned, three-chapter moment (Beyondsoft, GovTech,
+  ST Engineering). Falls back to a static stack under reduced motion or narrow screens.
+- **Skills & tools** — grouped stack list beside a tool-mark wall.
+- **Education** — distinctions and certifications beside an institution-marks strip.
 
 ## Run locally
 ```bash
-npx serve .
+npx serve resume-site
 ```
+The ES modules need to be served over HTTP (not opened as `file://`).
 
 ## Deploy to Vercel
-Import the repo in Vercel, set **Root Directory** to `resume-site`, framework preset **Other**. No build command.
+Import the repo, set **Root Directory** to `resume-site`, framework preset
+**Other**, no build command.
