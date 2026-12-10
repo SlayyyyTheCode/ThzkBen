@@ -146,3 +146,118 @@ body.game-open { overflow: hidden; }
 .btn.game { background: linear-gradient(135deg, #f0a7cf, #b79bff); border: none; color: #2a1a40; font-weight: 700; }
 .btn.game:hover { filter: brightness(1.05); }
 @media (max-width: 560px) { .g-stats { grid-template-columns: repeat(2, 1fr); } .g-finalscore { font-size: 42px; } }
+
+/* ================================================================
+   Quest World — adventure mode
+   ================================================================ */
+.g-back { position: fixed; top: 14px; left: 16px; background: rgba(255,255,255,.08); color: #ece9f6; border: 1px solid rgba(255,255,255,.18); padding: 7px 13px; border-radius: 10px; cursor: pointer; font: inherit; font-size: 13px; z-index: 5; }
+.g-back:hover { background: rgba(255,255,255,.16); }
+
+/* ---- landing (mode picker) ---- */
+.g-modes { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin: 26px 0 18px; }
+.g-mode { display: flex; flex-direction: column; align-items: flex-start; gap: 7px; text-align: left; padding: 22px 20px; border-radius: 18px; cursor: pointer; color: #ece9f6; min-height: 186px;
+  border: 1px solid rgba(255,255,255,.14); transition: transform .12s, box-shadow .2s, border-color .15s; }
+.g-mode.adventure { background: linear-gradient(160deg, rgba(122,208,240,.18), rgba(139,124,246,.14)); }
+.g-mode.arcade { background: linear-gradient(160deg, rgba(240,167,207,.16), rgba(255,180,84,.12)); }
+.g-mode:hover { transform: translateY(-4px); border-color: #b79bff; box-shadow: 0 14px 40px rgba(0,0,0,.35); }
+.gm-ic { font-size: 40px; }
+.gm-t { font-size: 21px; font-weight: 900; }
+.gm-d { font-size: 13px; color: #cfc9e6; line-height: 1.55; flex: 1; }
+.gm-badge { font-size: 12px; font-weight: 700; color: #ffd98a; background: rgba(0,0,0,.25); padding: 4px 10px; border-radius: 99px; }
+
+/* ---- world map (stage trail) ---- */
+.w-top { display: flex; align-items: center; justify-content: space-between; margin: 10px 0 16px; gap: 10px; flex-wrap: wrap; }
+.w-title { font-size: 26px; font-weight: 900; background: linear-gradient(90deg,#7ad0f0,#b79bff); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.w-stats { font-size: 13px; color: #ffd98a; }
+.w-trail { display: flex; flex-direction: column; gap: 0; }
+.z-card { position: relative; display: flex; gap: 16px; align-items: center; text-align: left; padding: 16px 18px; border-radius: 16px; cursor: pointer; color: #f3f1fb;
+  border: 1px solid rgba(255,255,255,.14); transition: transform .12s, border-color .15s; overflow: hidden; }
+.z-card:hover:not(:disabled) { transform: translateX(4px); border-color: #b79bff; }
+.z-card.locked { opacity: .55; cursor: not-allowed; filter: grayscale(.5); }
+.z-card.done { border-color: rgba(122,224,160,.5); }
+.z-card.sky-valley { background: linear-gradient(120deg,#2a3d2f,#24402f 60%,#1f3a44); }
+.z-card.sky-forest { background: linear-gradient(120deg,#213a2c,#1c3326 60%,#28402a); }
+.z-card.sky-harbor { background: linear-gradient(120deg,#1f3348,#223a52 60%,#1b2c40); }
+.z-card.sky-keep { background: linear-gradient(120deg,#3a2436,#2e1f3a 60%,#241a30); }
+.z-card.sky-space { background: linear-gradient(120deg,#231f46,#2c2458 60%,#1b1838); }
+.z-emoji { font-size: 40px; flex: 0 0 auto; filter: drop-shadow(0 2px 6px rgba(0,0,0,.4)); }
+.z-body { flex: 1; min-width: 0; }
+.z-name { font-size: 16px; font-weight: 800; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.z-line { font-size: 12.5px; color: #cfc9e6; margin: 3px 0 7px; }
+.z-prog { height: 7px; background: rgba(0,0,0,.3); border-radius: 99px; overflow: hidden; }
+.z-prog-bar { height: 100%; background: linear-gradient(90deg,#6ad59b,#9be0b8); transition: width .3s; }
+.z-sub { font-size: 11.5px; color: #a7cfe0; margin-top: 5px; }
+.z-st { font-size: 11px; font-weight: 800; padding: 2px 9px; border-radius: 99px; }
+.z-st.done { background: #1f6b45; color: #b6f0cf; } .z-st.cur { background: #7a5a16; color: #ffe0a3; } .z-st.lock { background: #333; color: #bbb; }
+.z-gate { position: absolute; right: 14px; bottom: 10px; font-size: 11px; color: #ffc0cc; }
+.z-road { height: 26px; margin: 2px 0 2px 36px; border-left: 3px dashed rgba(255,255,255,.2); display: flex; align-items: center; padding-left: 10px; font-size: 13px; color: #a39cc4; }
+.z-road.open { border-color: rgba(122,224,160,.6); }
+.w-foot { margin-top: 18px; text-align: center; }
+.ghost-x { opacity: .7; }
+
+/* ---- zone map (explore) ---- */
+.z-head { display: flex; align-items: center; gap: 12px; margin: 8px 0 12px; }
+.z-h-emoji { font-size: 34px; }
+.z-h-name { font-size: 18px; font-weight: 800; }
+.z-h-line { font-size: 12.5px; color: #cfc9e6; }
+.map-board { position: relative; width: 100%; aspect-ratio: 16 / 9; border-radius: 18px; border: 1px solid rgba(255,255,255,.12); overflow: hidden; box-shadow: inset 0 0 70px rgba(0,0,0,.4); }
+.map-board.sky-valley { background: radial-gradient(120% 90% at 30% 10%, #3a5a40, #223b2b 70%, #16281c); }
+.map-board.sky-forest { background: radial-gradient(120% 90% at 70% 10%, #2a4a34, #1d3627 70%, #122018); }
+.map-board.sky-harbor { background: radial-gradient(120% 90% at 50% 0%, #2a496a, #1c3148 70%, #10202f); }
+.map-board.sky-keep { background: radial-gradient(120% 90% at 40% 10%, #4a3050, #2e1f3a 70%, #1c1327); }
+.map-board.sky-space { background: radial-gradient(120% 90% at 60% 5%, #322a66, #211c44 70%, #120f28); }
+.map-path { position: absolute; inset: 0; width: 100%; height: 100%; }
+.map-path polyline { fill: none; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.map-path .mp-base { stroke: rgba(255,255,255,.14); stroke-width: 5; stroke-dasharray: 1 6; }
+.map-path .mp-lit { stroke: #ffd98a; stroke-width: 4; filter: drop-shadow(0 0 4px rgba(255,217,138,.7)); }
+.map-node { position: absolute; transform: translate(-50%,-50%); display: flex; flex-direction: column; align-items: center; gap: 3px; background: none; border: none; cursor: pointer; }
+.map-node .mn-face { width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; font-size: 22px; border: 2px solid rgba(255,255,255,.3); background: rgba(20,16,32,.7); transition: transform .12s, box-shadow .2s; }
+.map-node .mn-label { font-size: 11px; font-weight: 700; color: #f3f1fb; background: rgba(0,0,0,.45); padding: 1px 7px; border-radius: 99px; white-space: nowrap; }
+.map-node.open .mn-face { border-color: #ffd98a; box-shadow: 0 0 0 4px rgba(255,217,138,.18), 0 0 16px rgba(255,217,138,.5); animation: mnpulse 1.6s ease-in-out infinite; }
+.map-node.open:hover .mn-face { transform: scale(1.12); }
+.map-node.done .mn-face { border-color: #6ad59b; color: #b6f0cf; background: rgba(31,107,69,.7); }
+.map-node.boss.open .mn-face { border-color: #ff8aa0; box-shadow: 0 0 0 4px rgba(255,138,160,.2), 0 0 18px rgba(255,90,122,.6); }
+.map-node.locked { cursor: not-allowed; } .map-node.locked .mn-face { opacity: .5; }
+@keyframes mnpulse { 0%,100% { box-shadow: 0 0 0 4px rgba(255,217,138,.14), 0 0 10px rgba(255,217,138,.35); } 50% { box-shadow: 0 0 0 6px rgba(255,217,138,.22), 0 0 20px rgba(255,217,138,.7); } }
+.map-hero { position: absolute; transform: translate(-50%,-115%); font-size: 30px; transition: left .6s cubic-bezier(.5,0,.2,1), top .6s cubic-bezier(.5,0,.2,1); filter: drop-shadow(0 3px 4px rgba(0,0,0,.5)); pointer-events: none; z-index: 3; animation: herobob 1.4s ease-in-out infinite; }
+@keyframes herobob { 0%,100% { transform: translate(-50%,-115%); } 50% { transform: translate(-50%,-128%); } }
+.z-legend { margin-top: 12px; font-size: 12px; color: #a39cc4; text-align: center; line-height: 1.6; }
+
+/* ---- quest HUD bits ---- */
+.q-ptitle { font-size: 15px; font-weight: 800; }
+.q-pips { margin-left: 6px; letter-spacing: 1px; }
+.q-pips .pip { color: rgba(255,255,255,.3); font-weight: 400; }
+.q-pips .pip.ok { color: #6ad59b; } .q-pips .pip.no { color: #ff8aa0; } .q-pips .pip.now { color: #ffd98a; } .q-pips .pip.skip { color: #9fe0ff; }
+.q-coins { font-size: 14px; font-weight: 800; color: #ffd98a; }
+
+/* ---- merchant / shop ---- */
+.g-shop { max-width: 720px; }
+.shop-head { display: flex; align-items: center; gap: 14px; margin: 18px 0 18px; }
+.shop-emoji { font-size: 42px; }
+.shop-title { font-size: 22px; font-weight: 900; }
+.shop-sub { font-size: 13px; color: #cfc9e6; }
+.shop-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.shop-item { background: rgba(255,255,255,.055); border: 1px solid rgba(255,255,255,.12); border-radius: 14px; padding: 16px; display: flex; flex-direction: column; gap: 6px; }
+.si-ic { font-size: 30px; }
+.si-name { font-size: 15px; font-weight: 800; }
+.si-have { font-size: 12px; color: #a7cfe0; font-weight: 600; }
+.si-desc { font-size: 12.5px; color: #cfc9e6; flex: 1; line-height: 1.5; }
+.shop-item .buy { align-self: flex-start; }
+.shop-item .buy:disabled { opacity: .45; cursor: not-allowed; }
+.shop-foot { margin-top: 20px; text-align: center; }
+.g-toast { position: fixed; left: 50%; bottom: 28px; transform: translateX(-50%) translateY(20px); background: #2a2350; border: 1px solid #8b7cf6; color: #fff; padding: 9px 18px; border-radius: 99px; font-size: 13px; font-weight: 700; opacity: 0; transition: opacity .2s, transform .2s; z-index: 10; }
+.g-toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+/* ---- quest result ---- */
+.g-qresult .qr-emoji { font-size: 48px; }
+.g-qresult.win .g-over-title { color: #9be0b8; }
+.g-qresult.lose .g-over-title { color: #ff9db0; }
+.qr-gate { text-align: center; font-size: 15px; color: #ffd98a; margin: 4px 0 16px; padding: 10px; background: rgba(255,217,138,.1); border: 1px solid rgba(255,217,138,.3); border-radius: 12px; }
+
+@media (max-width: 560px) {
+  .g-modes { grid-template-columns: 1fr; }
+  .shop-grid { grid-template-columns: 1fr; }
+  .map-node .mn-face { width: 38px; height: 38px; font-size: 18px; }
+  .map-node .mn-label { font-size: 10px; }
+  .map-hero { font-size: 24px; }
+}
