@@ -19,7 +19,7 @@
     (window.DEVOPS_PROJECTS || []).forEach((p) => p.tasks.forEach((t, i) => out.push({
       id: p.id * 100 + i, projectId: p.id, title: `${p.title} — ${t.title}`, prompt: t.prompt,
       difficulty: map[p.level] || 'Medium', tags: p.tags || [], file: t.file, lang: t.lang,
-      checks: t.checks, solution: t.solution, starter: t.starter, tool: p.tool,
+      checks: t.checks, solution: t.solution, starter: t.starter, tool: p.tool, hint: t.hint,
     })));
     return out;
   }
@@ -84,8 +84,9 @@
 
   /* ------------------------------------------------ scoring / difficulty / events */
   const BASE_PTS = { Easy: 100, Medium: 180, Hard: 300, Extreme: 450 };
-  const QUIZ_TIME = { Easy: 25, Medium: 30, Hard: 40, Extreme: 55 };
-  const CODE_TIME = { Easy: 100, Medium: 160, Hard: 240, Extreme: 300 };
+  // Learner-friendly base seconds (generous; a global pace multiplier scales these — see gpace()).
+  const QUIZ_TIME = { Easy: 45, Medium: 60, Hard: 85, Extreme: 110 };
+  const CODE_TIME = { Easy: 210, Medium: 330, Hard: 450, Extreme: 600 };
   function rampDiff(round) {
     if (round <= 3) return 'Easy';
     if (round <= 6) return rnd(['Easy', 'Medium', 'Medium']);
@@ -122,6 +123,10 @@
   function setHs(track, v) { try { localStorage.setItem('dojo.game.high.' + track, String(v)); } catch (_) { /* ignore */ } }
   function addXp(n) { try { const x = Number(localStorage.getItem('dojo.game.xp') || 0) + n; localStorage.setItem('dojo.game.xp', String(x)); return x; } catch (_) { return n; } }
   function getXp() { try { return Number(localStorage.getItem('dojo.game.xp') || 0); } catch (_) { return 0; } }
+  function gget(k, d) { try { const v = localStorage.getItem('dojo.game.' + k); return v === null ? d : JSON.parse(v); } catch (_) { return d; } }
+  function gput(k, v) { try { localStorage.setItem('dojo.game.' + k, JSON.stringify(v)); } catch (_) { /* ignore */ } }
+  const hintsOn = () => gget('hints', true) !== false;        // hints shown by default
+  const gpace = () => { const p = Number(gget('pace', 1.5)); return [0.7, 1, 1.5].includes(p) ? p : 1.5; }; // Relaxed by default
 
   function renderHome() {
     stopTimer();
@@ -145,6 +150,7 @@
           <b>How to play.</b> ❤️ 3 lives · correct answers build a <b>combo ×</b> multiplier · faster = more points ·
           questions get harder as you go. Between rounds a random <b>event card</b> flips — some help, some bite.
           Spend power-ups (🔎 50/50, 🧊 Freeze, ⏭️ Skip) wisely. Run ends at 0 lives.
+          💡 A <b>hint</b> shows on every question by default (tap it to hide), and the <b>timer is relaxed</b> for learning — change both under <b>Learner settings</b> on the mode screen.
         </div>
       </div>`;
     $('#gClose').onclick = closeGame;
@@ -257,12 +263,30 @@
   }
   const comboMult = () => Math.min(1 + 0.15 * st.combo, 3) * (st.mod ? st.mod.mult : 1) * (st.sudden ? st.suddenMult : 1);
 
+  /* ------------------------------------------------ hints (shown by default, user can hide) */
+  function hintBlock(item) {
+    if (!item || !item.hint) return '';
+    const on = hintsOn();
+    return `<div class="g-hint ${on ? '' : 'off'}" id="gHint">
+      <button class="g-hint-toggle" id="gHintToggle" type="button">${on ? '💡 Hint — tap to hide' : '💡 Show hint'}</button>
+      <div class="g-hint-body">${item.hint}</div>
+    </div>`;
+  }
+  function bindHint() {
+    const t = $('#gHintToggle'); if (!t) return;
+    t.onclick = () => {
+      const on = !hintsOn(); gput('hints', on);
+      const box = $('#gHint'); if (box) box.classList.toggle('off', !on);
+      t.textContent = on ? '💡 Hint — tap to hide' : '💡 Show hint';
+    };
+  }
+
   /* ------------------------------------------------ question rendering */
   function renderQuestion(item) {
     busy = false; selected = new Set(); removed = new Set();
     const isQuiz = st.engine === 'quiz';
     const base = isQuiz ? QUIZ_TIME[item.difficulty] : CODE_TIME[item.difficulty];
-    st.limit = Math.max(6, Math.round(base * st.mod.timeScale));
+    st.limit = Math.max(10, Math.round(base * st.mod.timeScale * gpace()));
     st.left = st.limit; st.frozen = false;
     const diagram = (window.Diagram && item.diagram && !item.diagram.after) ? window.Diagram.render(item.diagram) : '';
     $('#gameRoot').innerHTML = `
@@ -273,12 +297,14 @@
         <div class="g-qbody">
           <div class="g-prompt">${item.prompt}</div>
           ${diagram}
+          ${hintBlock(item)}
           ${isQuiz ? quizArea(item) : codeArea(item)}
         </div>
         <div class="g-powbar" id="gPow"></div>
         <div class="g-feedback" id="gFb"></div>
       </div>`;
     bindQuit();
+    bindHint();
     if (isQuiz) bindQuiz(item); else bindCode(item);
     renderPow();
     startTimer();
@@ -477,6 +503,13 @@
           <div class="g-tag">Two ways to level up. Explore a world, or chase a high score.</div>
           <div class="g-xp">⭐ Level ${lvl} · ${getXp().toLocaleString()} XP · 🪙 ${w.coins.toLocaleString()} coins</div>
         </div>
+        <div class="g-settings">
+          <span class="gs-lab">Learner settings</span>
+          <button class="gs-btn ${hintsOn() ? 'on' : ''}" id="setHints">💡 Hints: <b>${hintsOn() ? 'On' : 'Off'}</b></button>
+          <span class="gs-pace">⏱ Timer:
+            ${[[1.5, 'Relaxed'], [1, 'Standard'], [0.7, 'Brisk']].map(([p, l]) => `<button class="gs-p ${gpace() === p ? 'on' : ''}" data-p="${p}">${l}</button>`).join('')}
+          </span>
+        </div>
         <div class="g-modes">
           <button class="g-mode adventure" id="mAdv">
             <span class="gm-ic">🗺️</span>
@@ -499,6 +532,8 @@
     $('#gClose').onclick = closeGame;
     $('#mAdv').onclick = renderWorld;
     $('#mArc').onclick = renderHome;
+    $('#setHints').onclick = () => { gput('hints', !hintsOn()); renderLanding(); };
+    $$('#gameRoot .gs-p').forEach((b) => b.onclick = () => { gput('pace', Number(b.dataset.p)); renderLanding(); });
   }
 
   /* ================================================================
