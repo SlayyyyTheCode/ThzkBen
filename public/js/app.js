@@ -1060,6 +1060,9 @@
     $('#btnNotesStart').textContent = notesTrack === T.key ? 'Start the questions →' : `Go to ${TRACK[notesTrack].label} →`;
   }
   $('#btnNotes').onclick = () => openNotes();
+  // Hooks for Game Mode's end-of-run review (jump into Practice / Study Notes)
+  window.DojoOpenNotes = (key) => { if (key && TRACK[key] && key !== T.key) switchTrack(key); openNotes(key && TRACK[key] ? key : T.key); };
+  window.DojoPractice = (key, id) => { if (TRACK[key]) { location.hash = `#${key}/${id}`; if (key === T.key && Number(id) !== (current && current.id)) goTo(Number(id)); } };
   $('#btnNotesStart').onclick = () => { $('#modalNotes').classList.add('hidden'); if (notesTrack && notesTrack !== T.key) switchTrack(notesTrack); };
   document.addEventListener('click', (e) => { const n = e.target.closest('.js-open-notes'); if (n) { e.preventDefault(); openNotes(); } });
   $('#btnReset').onclick = () => {
