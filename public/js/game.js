@@ -115,7 +115,7 @@
     renderLanding();
   }
   function closeGame() {
-    stopTimer(); $('#gameRoot').classList.add('hidden'); document.body.classList.remove('game-open'); st = null;
+    stopTimer(); stopOverworld(); $('#gameRoot').classList.add('hidden'); document.body.classList.remove('game-open'); st = null;
   }
 
   /* ------------------------------------------------ screens */
@@ -242,7 +242,7 @@
   /* ------------------------------------------------ HUD */
   function hearts() { return '❤️'.repeat(Math.max(0, st.lives)) + (st.shield ? ` <span class="g-shield">🛡️×${st.shield}</span>` : ''); }
   function hud() {
-    if (st.mode === 'quest') return questHud();
+    if (st.mode === 'battle') return battleHud();
     const mult = comboMult().toFixed(2).replace(/\.00$/, '');
     return `<div class="g-hud" id="gHud">
       <button class="g-x" id="gQuit" title="Quit run">✕</button>
@@ -255,9 +255,9 @@
   function bindQuit() {
     const q = $('#gQuit'); if (!q) return;
     q.onclick = () => {
-      const quest = st && st.mode === 'quest';
-      if (confirm(quest ? 'Leave this quest? You can retry it later — progress on it is not saved.' : 'Quit this run? Your run score won\'t be saved.')) {
-        if (quest && st.onQuit) st.onQuit(); else renderHome();
+      const inBattle = st && st.mode === 'battle';
+      if (confirm(inBattle ? 'Run away from this battle?' : 'Quit this run? Your run score won\'t be saved.')) {
+        if (inBattle && st.onQuit) st.onQuit(); else renderHome();
       }
     };
   }
@@ -370,7 +370,7 @@
       st.pow.fifty--; const item = st.item; const wrong = st.order.filter((oi) => !item.answer.includes(oi) && !removed.has(oi));
       wrong.sort(() => Math.random() - 0.5).slice(0, 2).forEach((oi) => { removed.add(oi); const b = $(`#gameRoot .g-opt[data-oi="${oi}"]`); if (b) { b.classList.add('removed'); b.disabled = true; } });
     } else if (id === 'freeze') { st.pow.freeze--; st.frozen = true; }
-    else if (id === 'skip') { st.pow.skip--; busy = true; stopTimer(); flash('skip'); setTimeout(st.mode === 'quest' ? questSkip : nextRound, 650); return; }
+    else if (id === 'skip') { st.pow.skip--; busy = true; stopTimer(); flash('skip'); setTimeout(st.mode === 'battle' ? battleSkip : nextRound, 650); return; }
     renderPow();
   }
 
@@ -397,7 +397,7 @@
     if (isQuiz) {
       $$('#gameRoot .g-opt').forEach((b) => { const oi = Number(b.dataset.oi); if (item.answer.includes(oi)) b.classList.add('correct'); else if (selected.has(oi)) b.classList.add('wrong'); b.disabled = true; });
     }
-    if (st.mode === 'quest') return questResolve(res, timedOut);
+    if (st.mode === 'battle') return battleResolve(res, timedOut);
     if (res.pass) {
       st.combo++; st.maxCombo = Math.max(st.maxCombo, st.combo); st.correct++;
       const timeFactor = 1 + (st.left / st.limit) * (st.mod.speed || 1);
@@ -490,18 +490,18 @@
    *  MODE LANDING
    * ================================================================ */
   function renderLanding() {
-    stopTimer(); st = null;
-    const lvl = 1 + Math.floor(getXp() / 1000);
+    stopTimer(); st = null; stopOverworld();
+    const lvl = levelFromXp();
     const w = world();
-    const zonesDone = Object.values(w.zoneDone).filter(Boolean).length;
+    const badges = Object.values(w.badges).filter(Boolean).length;
     const anyArcade = TRACK_KEYS.some((k) => hs(k) > 0);
     $('#gameRoot').innerHTML = `
       <div class="g-wrap g-landing">
         <button class="g-x" id="gClose" title="Exit (Esc)">✕</button>
         <div class="g-hero">
           <div class="g-logo">🎮 Game Mode</div>
-          <div class="g-tag">Two ways to level up. Explore a world, or chase a high score.</div>
-          <div class="g-xp">⭐ Level ${lvl} · ${getXp().toLocaleString()} XP · 🪙 ${w.coins.toLocaleString()} coins</div>
+          <div class="g-tag">Two ways to level up. Roam an open world, or chase a high score.</div>
+          <div class="g-xp">⭐ Trainer Lv ${lvl} · ${getXp().toLocaleString()} XP · 🪙 ${w.coins.toLocaleString()} coins · 🏅 ${badges}/5 badges</div>
         </div>
         <div class="g-settings">
           <span class="gs-lab">Learner settings</span>
@@ -513,9 +513,9 @@
         <div class="g-modes">
           <button class="g-mode adventure" id="mAdv">
             <span class="gm-ic">🗺️</span>
-            <span class="gm-t">Quest World</span>
-            <span class="gm-d">Travel across 5 lands. Clear the quests on each map, beat the guardian, and open the gate to the next stage.</span>
-            <span class="gm-badge">${zonesDone ? `🏅 ${zonesDone}/5 stages cleared` : '✨ New adventure'}</span>
+            <span class="gm-t">Dojo Region</span>
+            <span class="gm-d">Walk an open world of towns and routes. Wild encounters and gym leaders challenge you with real practice questions — win to earn XP, items and gym badges that open the next town.</span>
+            <span class="gm-badge">${badges ? `🏅 ${badges}/5 gym badges` : '✨ Begin your journey'}</span>
           </button>
           <button class="g-mode arcade" id="mArc">
             <span class="gm-ic">🏃</span>
@@ -525,351 +525,489 @@
           </button>
         </div>
         <div class="g-how">
-          <b>Tip.</b> Quest World is the journey — bite-sized quests, a character that travels the map, treasure and
-          surprises along the way, graded on the very same questions as Practice. Arcade Run is the time-trial.
+          <b>Tip.</b> The Dojo Region is a top-down adventure: step into tall grass for a wild challenge, or walk into a
+          gym to battle its leader. Every battle is graded on the <b>same practice questions</b> (same datasets, IDE and hints),
+          on your chosen relaxed timer. Beat a gym to earn its badge and unlock the road onward.
         </div>
       </div>`;
     $('#gClose').onclick = closeGame;
-    $('#mAdv').onclick = renderWorld;
+    $('#mAdv').onclick = () => openOverworld();
     $('#mArc').onclick = renderHome;
     $('#setHints').onclick = () => { gput('hints', !hintsOn()); renderLanding(); };
     $$('#gameRoot .gs-p').forEach((b) => b.onclick = () => { gput('pace', Number(b.dataset.p)); renderLanding(); });
   }
 
   /* ================================================================
-   *  QUEST WORLD  — exploratory adventure over the same question banks
+   *  DOJO REGION  — a HeartGold-style overworld over the practice banks.
+   *  Original tiles + creatures (no third-party assets). Each encounter
+   *  launches a real practice question; winning grants XP, items, badges.
    * ================================================================ */
-  const WKEY = 'dojo.quest.v1';
+  const AKEY = 'dojo.adv.v1';
   let W = null;
-  function wfresh() { return { coins: 40, inv: { fifty: 1, freeze: 1, skip: 0, shield: 0 }, cleared: {}, zoneDone: {}, hero: { zi: 0, ni: 0 } }; }
+  function afresh() { return { pos: null, badges: {}, inv: { fifty: 1, freeze: 1, skip: 0 }, coins: 40, caught: 0, wins: 0, dex: {}, npcBeat: {} }; }
   function world() {
     if (W) return W;
-    try { W = JSON.parse(localStorage.getItem(WKEY)); } catch (_) { W = null; }
-    if (!W || typeof W !== 'object') W = wfresh();
-    W.inv = Object.assign({ fifty: 0, freeze: 0, skip: 0, shield: 0 }, W.inv || {});
-    W.cleared = W.cleared || {}; W.zoneDone = W.zoneDone || {}; W.hero = W.hero || { zi: 0, ni: 0 };
+    try { W = JSON.parse(localStorage.getItem(AKEY)); } catch (_) { W = null; }
+    if (!W || typeof W !== 'object') W = afresh();
+    W.inv = Object.assign({ fifty: 0, freeze: 0, skip: 0 }, W.inv || {});
+    W.badges = W.badges || {}; W.dex = W.dex || {}; W.npcBeat = W.npcBeat || {};
     if (typeof W.coins !== 'number') W.coins = 40;
     return W;
   }
-  function wsave() { try { localStorage.setItem(WKEY, JSON.stringify(world())); } catch (_) { /* ignore */ } }
+  function wsave() { try { localStorage.setItem(AKEY, JSON.stringify(world())); } catch (_) { /* ignore */ } }
+  const levelFromXp = () => 1 + Math.floor(getXp() / 300);
 
-  const ZONES = [
-    { track: 'sql', name: 'Query Valley', emoji: '🗄️', sky: 'valley', line: 'Rolling meadows where the data flows in neat little rivers.' },
-    { track: 'python', name: 'Serpent Forest', emoji: '🐍', sky: 'forest', line: 'A tangled wood that rewards clean, readable paths.' },
-    { track: 'devops', name: 'Container Harbor', emoji: '🐳', sky: 'harbor', line: 'Docks of stacked crates, cranes, and infrastructure as far as the eye can see.' },
-    { track: 'security', name: 'Cipher Keep', emoji: '🔐', sky: 'keep', line: 'A fortress of locked gates — prove you can be trusted to pass.' },
-    { track: 'ai', name: 'Neural Observatory', emoji: '🤖', sky: 'space', line: 'A tower among the stars where models reason about the world.' },
-  ];
-  const NODE_TMPL = [
-    { t: 'train', icon: '🏕️', name: 'Training Camp', diffs: ['Easy', 'Easy', 'Easy'], need: 2 },
-    { t: 'duel', icon: '⚔️', name: 'Crossroads Duel', diffs: ['Easy', 'Medium', 'Medium'], need: 2 },
-    { t: 'shop', icon: '🏪', name: 'Traveling Merchant' },
-    { t: 'puzzle', icon: '🧩', name: 'Riddle Gate', diffs: ['Medium', 'Medium', 'Hard', 'Hard'], need: 3 },
-    { t: 'boss', icon: '👹', name: 'Zone Guardian', diffs: ['Hard', 'Hard', 'Extreme', 'Extreme', 'Extreme'], need: 3 },
-  ];
-  const POS = [{ x: 13, y: 76 }, { x: 33, y: 44 }, { x: 51, y: 68 }, { x: 70, y: 36 }, { x: 88, y: 60 }];
-  const zoneUnlocked = (zi) => zi === 0 || !!world().zoneDone[zi - 1];
-  const isCleared = (zi, ni) => !!world().cleared[zi + ':' + ni];
-  const nodeUnlocked = (zi, ni) => zoneUnlocked(zi) && (ni === 0 || isCleared(zi, ni - 1));
-  function firstOpen(zi) { for (let ni = 0; ni < NODE_TMPL.length; ni++) if (!isCleared(zi, ni)) return ni; return NODE_TMPL.length - 1; }
+  const ZTRACK = ['sql', 'python', 'devops', 'security', 'ai'];
+  const ZMETA = {
+    sql: { name: 'Query Town', leader: 'Warden Codd', foes: ['Datawisp', 'Selectra', 'Joinix'], emoji: '📊', color: '#5aa9e6' },
+    python: { name: 'Serpent Village', leader: 'Elder Guido', foes: ['Serpy', 'Indento', 'Listara'], emoji: '🐍', color: '#6ad59b' },
+    devops: { name: 'Harbor City', leader: 'Captain Moby', foes: ['Whalegg', 'Cratesaur', 'Terrabyte'], emoji: '🐳', color: '#4dc3d6' },
+    security: { name: 'Cipher Keep', leader: 'Keeper Cross', foes: ['Lockite', 'Tunnelon', 'Certiphar'], emoji: '🔐', color: '#c77dff' },
+    ai: { name: 'Observatory Peak', leader: 'Sage Turing', foes: ['Neuronox', 'Ragolem', 'Promptyr'], emoji: '🤖', color: '#ff9f68' },
+  };
 
-  /* ---- world map (the 5 stages) ---- */
-  function renderWorld() {
-    stopTimer(); st = null;
-    const w = world();
-    const lvl = 1 + Math.floor(getXp() / 1000);
-    const cards = ZONES.map((z, zi) => {
-      const unlocked = zoneUnlocked(zi), done = !!w.zoneDone[zi];
-      const total = NODE_TMPL.length;
-      const cleared = NODE_TMPL.reduce((n, _, ni) => n + (isCleared(zi, ni) ? 1 : 0), 0);
-      const pct = Math.round((cleared / total) * 100);
-      const status = done ? '<span class="z-st done">✓ Cleared</span>' : unlocked ? '<span class="z-st cur">▶ Open</span>' : '<span class="z-st lock">🔒 Locked</span>';
-      return `
-        <button class="z-card sky-${z.sky} ${unlocked ? '' : 'locked'} ${done ? 'done' : ''}" data-zi="${zi}" ${unlocked ? '' : 'disabled'}>
-          <div class="z-emoji">${z.emoji}</div>
-          <div class="z-body">
-            <div class="z-name">Stage ${zi + 1} · ${esc(z.name)} ${status}</div>
-            <div class="z-line">${esc(z.line)}</div>
-            <div class="z-prog"><div class="z-prog-bar" style="width:${pct}%"></div></div>
-            <div class="z-sub">${esc(TRACKS[z.track].label)} · ${cleared}/${total} stops</div>
-          </div>
-          ${unlocked ? '' : '<div class="z-gate">🚪 Beat the previous guardian to open</div>'}
-        </button>
-        ${zi < ZONES.length - 1 ? `<div class="z-road ${w.zoneDone[zi] ? 'open' : ''}"><span>${w.zoneDone[zi] ? '🟢' : '🔒'}</span></div>` : ''}`;
-    }).join('');
+  /* ---- tiles ---- */
+  const T_GRASS = 0, T_TALL = 1, T_PATH = 2, T_WATER = 3, T_TREE = 4, T_WALL = 5, T_ROOF = 6, T_GYM = 7, T_GATE = 8, T_FLOOR = 9, T_SIGN = 10, T_FLOWER = 11, T_SAND = 12, T_SHOP = 13;
+  const WALKABLE = new Set([T_GRASS, T_TALL, T_PATH, T_FLOOR, T_FLOWER, T_SAND]);
+  const TILE = 34;
+
+  /* ---- map build (deterministic) ---- */
+  function buildMap() {
+    const w = 40, h = 26;
+    const M = Array.from({ length: h }, () => new Array(w).fill(T_GRASS));
+    const R = Array.from({ length: h }, () => new Array(w).fill(-1));
+    const inb = (x, y) => x >= 0 && x < w && y >= 0 && y < h;
+    const set = (x, y, t) => { if (inb(x, y)) M[y][x] = t; };
+    const rectF = (x, y, ww, hh, t) => { for (let j = 0; j < hh; j++) for (let i = 0; i < ww; i++) set(x + i, y + j, t); };
+    let seed = 20261211; const rand = () => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x7fffffff; };
+    // tree border
+    for (let x = 0; x < w; x++) { set(x, 0, T_TREE); set(x, h - 1, T_TREE); }
+    for (let y = 0; y < h; y++) { set(0, y, T_TREE); set(w - 1, y, T_TREE); }
+    // scattered trees for texture
+    for (let k = 0; k < 85; k++) { const x = 2 + Math.floor(rand() * (w - 4)), y = 2 + Math.floor(rand() * (h - 4)); if (M[y][x] === T_GRASS) set(x, y, T_TREE); }
+    // water bay (bottom-left) with a diagonal shore
+    for (let y = h - 6; y < h - 1; y++) { const edge = 14 - (y - (h - 6)) * 2; for (let x = 1; x < edge; x++) set(x, y, T_WATER); }
+    // towns  (x,y = plaza centre)
+    const towns = [
+      { x: 6, y: 13, track: 'sql' }, { x: 14, y: 6, track: 'python' }, { x: 21, y: 16, track: 'devops' },
+      { x: 29, y: 7, track: 'security' }, { x: 36, y: 16, track: 'ai' },
+    ];
+    towns.forEach((tn, ti) => {
+      rectF(tn.x - 3, tn.y - 2, 7, 6, T_FLOOR);
+      for (let j = -2; j < 4; j++) for (let i = -3; i < 4; i++) if (inb(tn.x + i, tn.y + j)) R[tn.y + j][tn.x + i] = ti;
+      // gym building at top of plaza; door's south tile stays FLOOR
+      set(tn.x - 1, tn.y - 2, T_ROOF); set(tn.x, tn.y - 2, T_ROOF); set(tn.x + 1, tn.y - 2, T_ROOF);
+      set(tn.x - 1, tn.y - 1, T_WALL); set(tn.x + 1, tn.y - 1, T_WALL); set(tn.x, tn.y - 1, T_GYM);
+      set(tn.x + 2, tn.y + 1, T_SIGN);
+      tn.gym = { x: tn.x, y: tn.y - 1 };
+    });
+    // a shop in the starting town (door on the left edge of the plaza)
+    set(towns[0].x - 3, towns[0].y, T_SHOP);
+    // routes
+    const gates = [];
+    const carve = (a, b, ti) => {
+      const pts = [];
+      const put = (x, y) => { if (!inb(x, y)) return; const t = M[y][x]; if ([T_FLOOR, T_GYM, T_WALL, T_ROOF, T_SHOP, T_WATER, T_SIGN].includes(t)) return; if (t !== T_PATH) set(x, y, T_PATH); if (R[y][x] === -1) R[y][x] = ti; pts.push([x, y]); };
+      let x = a.x, y = a.y; const sx = Math.sign(b.x - x); while (x !== b.x) { put(x, y); x += sx; }
+      const sy = Math.sign(b.y - y); while (y !== b.y) { put(x, y); y += sy; } put(x, y);
+      return pts;
+    };
+    for (let i = 0; i < towns.length - 1; i++) {
+      const pts = carve(towns[i], towns[i + 1], i);
+      if (pts.length > 4) { const g = pts[Math.floor(pts.length * 0.62)]; set(g[0], g[1], T_GATE); gates.push({ x: g[0], y: g[1], need: i }); }
+    }
+    // tall grass + flowers along routes
+    for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) {
+      if (M[y][x] !== T_GRASS) continue;
+      const near = [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => M[y + dy][x + dx] === T_PATH);
+      if (near && R[y][x] !== -1) { const r = rand(); if (r < 0.45) { set(x, y, T_TALL); } else if (r < 0.52) set(x, y, T_FLOWER); }
+    }
+    // guarantee some tall grass per region (near each route midpoint)
+    for (let i = 0; i < towns.length - 1; i++) {
+      const mx = Math.round((towns[i].x + towns[i + 1].x) / 2), my = Math.round((towns[i].y + towns[i + 1].y) / 2);
+      [[0, 0], [1, 0], [0, 1], [-1, 0], [1, 1]].forEach(([dx, dy]) => { const x = mx + dx, y = my + dy; if (inb(x, y) && M[y][x] === T_GRASS) { set(x, y, T_TALL); if (R[y][x] === -1) R[y][x] = i; } });
+    }
+    // NPC trainers on a couple of routes
+    const npcs = [];
+    const placeNpc = (ti, name, color) => {
+      const b = towns[ti + 1] || towns[ti]; // search a path tile between
+      for (let r = 2; r < 8; r++) { const x = towns[ti].x + Math.sign(b.x - towns[ti].x) * r, y = towns[ti].y; if (inb(x, y) && M[y][x] === T_PATH && !npcs.some((n) => n.x === x && n.y === y)) { npcs.push({ x, y, track: towns[ti].track, name, color, id: 'n' + ti, dir: 'down' }); return; } }
+    };
+    placeNpc(0, 'Rookie Ace', '#e07a5f');
+    placeNpc(2, 'Hiker Bolt', '#8d6a9f');
+    const start = { x: towns[0].x, y: towns[0].y + 1 };
+    return { w, h, M, R, towns, gates, npcs, start };
+  }
+
+  /* ---- overworld state + lifecycle ---- */
+  const OW = { active: false, inBattle: false, map: null, player: null, cam: { x: 0, y: 0 }, raf: 0, keys: {}, encCool: 0, canvas: null, ctx: null, css: { w: 0, h: 0 }, t0: 0, dlg: false };
+  function mkPlayer(tx, ty) { return { tx, ty, px: tx * TILE, py: ty * TILE, dir: 'down', moving: false, from: null, to: null, mvT: 0, frame: 0 }; }
+  function gateOpen(x, y) { const g = OW.map.gates.find((g) => g.x === x && g.y === y); return g ? !!world().badges[g.need] : true; }
+  function isWalkable(x, y) { const M = OW.map.M; if (y < 0 || y >= OW.map.h || x < 0 || x >= OW.map.w) return false; const t = M[y][x]; if (t === T_GATE) return gateOpen(x, y); if (OW.map.npcs.some((n) => n.x === x && n.y === y)) return false; return WALKABLE.has(t); }
+
+  function openOverworld(resume) {
+    world();
+    if (!OW.map) { OW.map = buildMap(); if (!W.pos) { W.pos = { x: OW.map.start.x, y: OW.map.start.y }; wsave(); } }
+    if (!OW.player || !resume) OW.player = mkPlayer((W.pos && W.pos.x) || OW.map.start.x, (W.pos && W.pos.y) || OW.map.start.y);
+    OW.active = true; OW.inBattle = false; OW.dlg = false; OW.keys = {};
+    renderOverworldShell();
+    startLoop();
+  }
+  function stopOverworld() { OW.active = false; OW.inBattle = false; if (OW.raf) cancelAnimationFrame(OW.raf); OW.raf = 0; }
+
+  function renderOverworldShell() {
+    const cssW = Math.min(760, (window.innerWidth || 800) - 40), cssH = Math.min(480, Math.round(cssW * 0.62));
+    OW.css = { w: cssW, h: cssH };
+    const w = world(), lvl = levelFromXp();
+    const badges = ZTRACK.map((k, i) => world().badges[i] ? ZMETA[k].emoji : '·').join(' ');
     $('#gameRoot').innerHTML = `
-      <div class="g-wrap g-world">
+      <div class="g-wrap g-ow">
         <button class="g-x" id="gClose" title="Exit (Esc)">✕</button>
         <button class="g-back" id="gBack">← Modes</button>
-        <div class="w-top">
-          <div class="w-title">🗺️ Quest World</div>
-          <div class="w-stats">⭐ Lv ${lvl} · 🪙 ${w.coins.toLocaleString()} · 🎒 ${w.inv.fifty}×🔎 ${w.inv.freeze}×🧊 ${w.inv.skip}×⏭️ ${w.inv.shield}×🛡️</div>
+        <div class="ow-top">
+          <span class="owt-lv">⭐ Lv ${lvl}</span>
+          <span class="owt-badges" title="Gym badges">🏅 ${badges}</span>
+          <span class="owt-coin">🪙 ${w.coins.toLocaleString()}</span>
+          <span class="owt-bag" title="Items">🎒 ${w.inv.fifty}×🔎 ${w.inv.freeze}×🧊 ${w.inv.skip}×⏭️</span>
         </div>
-        <div class="w-trail">${cards}</div>
-        <div class="w-foot"><button class="btn sm ghost-x" id="wReset">↺ Restart adventure</button></div>
+        <div class="ow-stage" style="width:${cssW}px;height:${cssH}px">
+          <canvas id="owCanvas" style="width:${cssW}px;height:${cssH}px"></canvas>
+          <div class="ow-dialog hidden" id="owDlg"></div>
+        </div>
+        <div class="ow-ctrl">
+          <div class="dpad">
+            <button class="dp up" data-d="up">▲</button>
+            <div class="dp-mid"><button class="dp left" data-d="left">◀</button><button class="dp down" data-d="down">▼</button><button class="dp right" data-d="right">▶</button></div>
+          </div>
+          <button class="ow-a" id="owA">A</button>
+        </div>
+        <div class="ow-hint">Arrows / WASD to walk · <b>Space</b> or <b>A</b> to talk &amp; enter · Esc to leave · step into 🌿 tall grass for wild challenges</div>
       </div>`;
     $('#gClose').onclick = closeGame;
-    $('#gBack').onclick = renderLanding;
-    $('#wReset').onclick = () => { if (confirm('Restart the whole adventure? Your map progress, coins and items reset. (Arcade high scores and XP are kept.)')) { W = wfresh(); wsave(); renderWorld(); } };
-    $$('#gameRoot .z-card').forEach((b) => b.onclick = () => enterZone(Number(b.dataset.zi)));
+    $('#gBack').onclick = () => { stopOverworld(); renderLanding(); };
+    const cv = $('#owCanvas'); OW.canvas = cv; const dpr = Math.min(2, window.devicePixelRatio || 1);
+    cv.width = cssW * dpr; cv.height = cssH * dpr; OW.ctx = cv.getContext('2d'); OW.ctx.setTransform(dpr, 0, 0, dpr, 0, 0); OW.ctx.imageSmoothingEnabled = false;
+    $$('#gameRoot .dp').forEach((b) => b.onclick = () => { if (OW.dlg) return hideDlg(); owStep(b.dataset.d); });
+    $('#owA').onclick = () => { if (OW.dlg) return hideDlg(); owInteract(); };
   }
 
-  /* ---- zone map (explore + pick a quest) ---- */
-  function enterZone(zi) {
-    stopTimer(); st = null;
-    if (!zoneUnlocked(zi)) return renderWorld();
-    const w = world(); const z = ZONES[zi];
-    const here = firstOpen(zi);
-    w.hero.zi = zi; w.hero.ni = here; wsave();
-    const nodesHtml = NODE_TMPL.map((n, ni) => {
-      const p = POS[ni], unlocked = nodeUnlocked(zi, ni), cleared = isCleared(zi, ni);
-      const cls = cleared ? 'done' : unlocked ? 'open' : 'locked';
-      const face = cleared ? '✓' : unlocked ? n.icon : '🔒';
-      return `<button class="map-node ${cls} ${n.t}" data-ni="${ni}" ${unlocked ? '' : 'disabled'} style="left:${p.x}%;top:${p.y}%">
-          <span class="mn-face">${face}</span><span class="mn-label">${esc(n.name)}</span></button>`;
-    }).join('');
-    const hp = POS[here];
-    const pts = POS.map((p) => `${p.x},${p.y}`).join(' ');
-    const litCount = NODE_TMPL.reduce((n, _, ni) => n + (isCleared(zi, ni) ? 1 : 0), 0);
-    const litPts = POS.slice(0, Math.min(POS.length, litCount + 1)).map((p) => `${p.x},${p.y}`).join(' ');
-    $('#gameRoot').innerHTML = `
-      <div class="g-wrap g-zone">
-        <button class="g-x" id="gClose" title="Exit (Esc)">✕</button>
-        <button class="g-back" id="gBack">← World map</button>
-        <div class="z-head"><span class="z-h-emoji">${z.emoji}</span>
-          <div><div class="z-h-name">Stage ${zi + 1} · ${esc(z.name)}</div>
-          <div class="z-h-line">${esc(z.line)} · 🪙 ${w.coins.toLocaleString()}</div></div></div>
-        <div class="map-board sky-${z.sky}">
-          <svg class="map-path" viewBox="0 0 100 100" preserveAspectRatio="none">
-            <polyline points="${pts}" class="mp-base"/>
-            <polyline points="${litPts}" class="mp-lit"/>
-          </svg>
-          ${nodesHtml}
-          <div class="map-hero" style="left:${hp.x}%;top:${hp.y}%">🥷</div>
-        </div>
-        <div class="z-legend">🏕️ Training · ⚔️ Duel · 🏪 Merchant · 🧩 Riddle Gate · 👹 Guardian — clear a stop to light the path to the next.</div>
-      </div>`;
-    $('#gClose').onclick = closeGame;
-    $('#gBack').onclick = renderWorld;
-    $$('#gameRoot .map-node').forEach((b) => b.onclick = () => {
-      const ni = Number(b.dataset.ni);
-      if (!nodeUnlocked(zi, ni)) return;
-      if (NODE_TMPL[ni].t === 'shop') return openShop(zi, ni);
-      beginQuest(zi, ni);
-    });
+  function startLoop() { if (OW.raf) cancelAnimationFrame(OW.raf); OW.t0 = performance.now(); OW.raf = requestAnimationFrame(owLoop); }
+  function owLoop(ts) {
+    if (!OW.active || OW.inBattle) return;
+    const dt = Math.min(50, ts - OW.t0); OW.t0 = ts;
+    const p = OW.player;
+    if (p.moving) {
+      p.mvT += dt / 150;
+      if (p.mvT >= 1) { p.mvT = 1; p.px = p.to.x * TILE; p.py = p.to.y * TILE; p.tx = p.to.x; p.ty = p.to.y; p.moving = false; onArrive(); }
+      else { p.px = (p.from.x + (p.to.x - p.from.x) * p.mvT) * TILE; p.py = (p.from.y + (p.to.y - p.from.y) * p.mvT) * TILE; p.frame = (Math.floor(ts / 120) % 2); }
+    } else p.frame = 0;
+    drawWorld();
+    OW.raf = requestAnimationFrame(owLoop);
   }
 
-  /* ---- merchant ---- */
+  const DVEC = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
+  function owStep(dir) {
+    const p = OW.player; if (!p || p.moving || OW.inBattle || OW.dlg) return;
+    p.dir = dir; const [dx, dy] = DVEC[dir]; const nx = p.tx + dx, ny = p.ty + dy;
+    if (!isWalkable(nx, ny)) { // bumped something interactive? face it; locked gate hint
+      const t = OW.map.M[ny] && OW.map.M[ny][nx];
+      if (t === T_GATE && !gateOpen(nx, ny)) { const g = OW.map.gates.find((g) => g.x === nx && g.y === ny); showDlg(`🚪 The road is blocked. Earn the <b>${esc(ZMETA[ZTRACK[g.need]].leader)}</b> badge in ${esc(ZMETA[ZTRACK[g.need]].name)} to pass.`); }
+      return;
+    }
+    p.from = { x: p.tx, y: p.ty }; p.to = { x: nx, y: ny }; p.mvT = 0; p.moving = true;
+  }
+  function onArrive() {
+    const p = OW.player; W.pos = { x: p.tx, y: p.ty }; wsave();
+    if (OW.encCool > 0) OW.encCool--;
+    const t = OW.map.M[p.ty][p.tx];
+    if (t === T_TALL && OW.encCool <= 0 && Math.random() < 0.17) { OW.encCool = 2; return startWild(OW.map.R[p.ty][p.tx]); }
+    // auto-continue if key still held
+    if (OW.keys[p.dir]) owStep(p.dir);
+  }
+  function owInteract() {
+    const p = OW.player; if (!p || p.moving || OW.inBattle) return;
+    const [dx, dy] = DVEC[p.dir]; const fx = p.tx + dx, fy = p.ty + dy; if (fy < 0 || fy >= OW.map.h || fx < 0 || fx >= OW.map.w) return;
+    const npc = OW.map.npcs.find((n) => n.x === fx && n.y === fy);
+    if (npc) { if (world().npcBeat[npc.id]) return showDlg(`🧑 ${esc(npc.name)}: "Great battling earlier! The ${esc(ZMETA[npc.track].name)} road is yours."`); return startNpc(npc); }
+    const t = OW.map.M[fy][fx];
+    if (t === T_GYM) { const tn = OW.map.towns.find((tt) => tt.gym.x === fx && tt.gym.y === fy); return startGym(tn); }
+    if (t === T_SHOP) return openShop();
+    if (t === T_SIGN) { const ti = OW.map.R[fy][fx]; const k = ti >= 0 ? ZTRACK[ti] : 'sql'; const m = ZMETA[k]; return showDlg(`🪧 <b>${esc(m.name)}</b> — home of ${esc(m.leader)}'s ${esc(TRACKS[k].label)} gym. ${world().badges[ti] ? '✅ Badge earned.' : 'Tip: battle wild creatures in the grass to level up first.'}`); }
+    if (t === T_GATE && !gateOpen(fx, fy)) { const g = OW.map.gates.find((g) => g.x === fx && g.y === fy); showDlg(`🚪 Locked. Earn the <b>${esc(ZMETA[ZTRACK[g.need]].leader)}</b> badge to pass.`); }
+  }
+  function showDlg(html) { const d = $('#owDlg'); if (!d) return; d.innerHTML = html + '<div class="owd-go">▸ press A / Space</div>'; d.classList.remove('hidden'); OW.dlg = true; }
+  function hideDlg() { const d = $('#owDlg'); if (d) d.classList.add('hidden'); OW.dlg = false; }
+
+  function owKey(e) {
+    if (OW.dlg) { if ([' ', 'Enter', 'e', 'E'].includes(e.key)) { hideDlg(); return true; } return false; }
+    const k = e.key;
+    const map = { ArrowUp: 'up', w: 'up', W: 'up', ArrowDown: 'down', s: 'down', S: 'down', ArrowLeft: 'left', a: 'left', A: 'left', ArrowRight: 'right', d: 'right', D: 'right' };
+    if (map[k]) { OW.keys[map[k]] = true; owStep(map[k]); return true; }
+    if ([' ', 'Enter', 'e', 'E'].includes(k)) { owInteract(); return true; }
+    return false;
+  }
+  function owKeyUp(e) { const map = { ArrowUp: 'up', w: 'up', W: 'up', ArrowDown: 'down', s: 'down', S: 'down', ArrowLeft: 'left', a: 'left', A: 'left', ArrowRight: 'right', d: 'right', D: 'right' }; if (map[e.key]) OW.keys[map[e.key]] = false; }
+
+  /* ---- drawing ---- */
+  function rr(ctx, x, y, w, h, r) { ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(x, y, w, h, r); else { ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); } }
+  function drawWorld() {
+    const ctx = OW.ctx, p = OW.player, { w: cw, h: ch } = OW.css, mw = OW.map.w * TILE, mh = OW.map.h * TILE;
+    let camx = Math.round(p.px + TILE / 2 - cw / 2), camy = Math.round(p.py + TILE / 2 - ch / 2);
+    camx = Math.max(0, Math.min(camx, mw - cw)); camy = Math.max(0, Math.min(camy, mh - ch));
+    OW.cam = { x: camx, y: camy };
+    ctx.fillStyle = '#20331f'; ctx.fillRect(0, 0, cw, ch);
+    const x0 = Math.floor(camx / TILE), y0 = Math.floor(camy / TILE), x1 = Math.ceil((camx + cw) / TILE), y1 = Math.ceil((camy + ch) / TILE);
+    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { if (x < 0 || y < 0 || x >= OW.map.w || y >= OW.map.h) continue; drawTile(ctx, OW.map.M[y][x], x * TILE - camx, y * TILE - camy); }
+    // npcs
+    OW.map.npcs.forEach((n) => { const sx = n.x * TILE - camx, sy = n.y * TILE - camy; if (sx < -TILE || sy < -TILE || sx > cw || sy > ch) return; drawChar(ctx, sx, sy, { shirt: n.color, cap: '#333', dir: 'down', bob: 0 }); if (!world().npcBeat[n.id]) { ctx.fillStyle = '#ffd43b'; ctx.font = 'bold 16px sans-serif'; ctx.fillText('!', sx + TILE / 2 - 3, sy - 2); } });
+    // player
+    drawChar(ctx, p.px - camx, p.py - camy, { shirt: '#3f6fd6', cap: '#d8433e', dir: p.dir, bob: p.moving && p.frame ? 1 : 0 });
+  }
+  function drawTile(ctx, t, x, y) {
+    const S = TILE;
+    // base grass under most
+    if (t !== T_WATER) { ctx.fillStyle = '#7ec84f'; ctx.fillRect(x, y, S, S); ctx.fillStyle = 'rgba(106,184,63,.55)'; ctx.fillRect(x + 4, y + 6, 3, 3); ctx.fillRect(x + 20, y + 22, 3, 3); }
+    if (t === T_TALL) { ctx.fillStyle = '#4e9e3e'; ctx.fillRect(x, y, S, S); ctx.strokeStyle = '#3b8a30'; ctx.lineWidth = 2; ctx.beginPath(); for (let i = 5; i < S; i += 7) { ctx.moveTo(x + i, y + S - 4); ctx.lineTo(x + i, y + S - 13); } ctx.stroke(); ctx.fillStyle = 'rgba(255,255,255,.08)'; ctx.fillRect(x, y, S, 4); }
+    else if (t === T_PATH) { ctx.fillStyle = '#e4d29a'; ctx.fillRect(x, y, S, S); ctx.fillStyle = 'rgba(180,160,110,.5)'; ctx.fillRect(x + 6, y + 10, 4, 4); ctx.fillRect(x + 22, y + 20, 4, 4); }
+    else if (t === T_SAND) { ctx.fillStyle = '#efe2b0'; ctx.fillRect(x, y, S, S); }
+    else if (t === T_WATER) { ctx.fillStyle = '#3f9fd6'; ctx.fillRect(x, y, S, S); ctx.strokeStyle = 'rgba(255,255,255,.4)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x + 5, y + 12); ctx.quadraticCurveTo(x + S / 2, y + 7, x + S - 5, y + 12); ctx.moveTo(x + 5, y + 24); ctx.quadraticCurveTo(x + S / 2, y + 19, x + S - 5, y + 24); ctx.stroke(); }
+    else if (t === T_TREE) { ctx.fillStyle = '#6b4a22'; ctx.fillRect(x + S / 2 - 3, y + S - 12, 6, 10); ctx.fillStyle = '#2f7d34'; ctx.beginPath(); ctx.arc(x + S / 2, y + S / 2 - 2, S * 0.42, 0, 7); ctx.fill(); ctx.fillStyle = '#3f9340'; ctx.beginPath(); ctx.arc(x + S / 2 - 4, y + S / 2 - 5, S * 0.22, 0, 7); ctx.fill(); }
+    else if (t === T_FLOWER) { ctx.fillStyle = ['#ff6b9d', '#ffd43b', '#9775fa'][(x + y) % 3]; [[8, 10], [20, 16], [13, 22]].forEach(([a, b]) => { ctx.beginPath(); ctx.arc(x + a, y + b, 2.5, 0, 7); ctx.fill(); }); }
+    else if (t === T_FLOOR) { ctx.fillStyle = '#c9b89a'; ctx.fillRect(x, y, S, S); ctx.strokeStyle = 'rgba(150,130,100,.5)'; ctx.strokeRect(x + .5, y + .5, S - 1, S - 1); }
+    else if (t === T_ROOF) { ctx.fillStyle = '#d8524e'; ctx.fillRect(x, y, S, S); ctx.fillStyle = '#b53c38'; ctx.fillRect(x, y, S, 6); ctx.fillStyle = 'rgba(0,0,0,.12)'; ctx.fillRect(x, y + S - 4, S, 4); }
+    else if (t === T_WALL) { ctx.fillStyle = '#e8d8c0'; ctx.fillRect(x, y, S, S); ctx.strokeStyle = '#c3ad90'; ctx.strokeRect(x + 3, y + 3, S - 6, S - 6); }
+    else if (t === T_GYM) { ctx.fillStyle = '#6b4a8f'; ctx.fillRect(x, y, S, S); ctx.fillStyle = '#ffd43b'; ctx.font = 'bold 15px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('★', x + S / 2, y + S / 2 + 5); ctx.textAlign = 'left'; }
+    else if (t === T_SHOP) { ctx.fillStyle = '#2f80b5'; ctx.fillRect(x, y, S, S); ctx.fillStyle = '#fff'; ctx.font = 'bold 13px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('🛒', x + S / 2, y + S / 2 + 5); ctx.textAlign = 'left'; }
+    else if (t === T_SIGN) { ctx.fillStyle = '#8a5a2a'; ctx.fillRect(x + S / 2 - 2, y + S - 14, 4, 12); ctx.fillStyle = '#c99a5b'; rr(ctx, x + 6, y + 6, S - 12, 12, 2); ctx.fill(); }
+    else if (t === T_GATE) { const open = gateOpen((x + OW.cam.x) / TILE | 0, (y + OW.cam.y) / TILE | 0); ctx.fillStyle = '#e4d29a'; ctx.fillRect(x, y, S, S); ctx.fillStyle = open ? '#9ad17f' : '#9a7b5a'; for (let i = 4; i < S; i += 10) ctx.fillRect(x + i, y + 6, 4, S - 12); ctx.fillRect(x + 2, y + 12, S - 4, 4); if (!open) { ctx.font = '14px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('🔒', x + S / 2, y + S / 2 + 5); ctx.textAlign = 'left'; } }
+  }
+  function drawChar(ctx, x, y, o) {
+    const S = TILE, cx = x + S / 2, bob = o.bob || 0;
+    ctx.fillStyle = 'rgba(0,0,0,.22)'; ctx.beginPath(); ctx.ellipse(cx, y + S - 4, S * 0.26, S * 0.11, 0, 0, 7); ctx.fill();
+    ctx.fillStyle = o.shirt; rr(ctx, cx - S * 0.2, y + S * 0.44 - bob, S * 0.4, S * 0.34, 4); ctx.fill();
+    ctx.fillStyle = '#f1c79b'; ctx.beginPath(); ctx.arc(cx, y + S * 0.36 - bob, S * 0.19, 0, 7); ctx.fill();
+    ctx.fillStyle = o.cap; rr(ctx, cx - S * 0.19, y + S * 0.2 - bob, S * 0.38, S * 0.14, 3); ctx.fill(); ctx.fillRect(cx - S * 0.19, y + S * 0.31 - bob, S * 0.38, 3);
+    // facing eyes
+    ctx.fillStyle = '#3a2a1a'; const ey = y + S * 0.37 - bob;
+    if (o.dir === 'down') { ctx.fillRect(cx - 5, ey, 2, 2); ctx.fillRect(cx + 3, ey, 2, 2); }
+    else if (o.dir === 'up') { /* back of head */ }
+    else if (o.dir === 'left') { ctx.fillRect(cx - 6, ey, 2, 2); }
+    else { ctx.fillRect(cx + 4, ey, 2, 2); }
+  }
+
+  /* ---- shop ---- */
   const SHOP = [
     { k: 'fifty', ic: '🔎', name: '50/50', desc: 'Removes two wrong options on a quiz question.', cost: 25 },
     { k: 'freeze', ic: '🧊', name: 'Freeze', desc: 'Pauses the timer on one question.', cost: 20 },
-    { k: 'skip', ic: '⏭️', name: 'Skip', desc: 'Skips a question — no penalty, no credit.', cost: 30 },
-    { k: 'shield', ic: '🛡️', name: 'Lucky Charm', desc: 'Blocks one wrong answer in your next quest.', cost: 45 },
+    { k: 'skip', ic: '⏭️', name: 'Skip', desc: 'Skips a question in a battle (no credit, no harm).', cost: 30 },
   ];
-  function openShop(zi, ni) {
-    stopTimer(); st = null;
-    const w = world();
+  function openShop() {
+    stopOverworld(); st = null; const w = world();
     $('#gameRoot').innerHTML = `
       <div class="g-wrap g-shop">
         <button class="g-x" id="gClose">✕</button>
-        <div class="shop-head"><div class="shop-emoji">🏪</div>
-          <div><div class="shop-title">Traveling Merchant</div>
-          <div class="shop-sub">"Supplies for the road, friend." · 🪙 <b id="shopCoins">${w.coins.toLocaleString()}</b></div></div></div>
+        <div class="shop-head"><div class="shop-emoji">🛒</div>
+          <div><div class="shop-title">Dojo Mart</div><div class="shop-sub">"Gear up, trainer." · 🪙 <b id="shopCoins">${w.coins.toLocaleString()}</b></div></div></div>
         <div class="shop-grid">${SHOP.map((it) => `
-          <div class="shop-item">
-            <div class="si-ic">${it.ic}</div>
+          <div class="shop-item"><div class="si-ic">${it.ic}</div>
             <div class="si-name">${it.name} <span class="si-have">×${w.inv[it.k]}</span></div>
             <div class="si-desc">${esc(it.desc)}</div>
-            <button class="btn sm primary buy" data-k="${it.k}" data-c="${it.cost}">Buy · 🪙 ${it.cost}</button>
-          </div>`).join('')}</div>
-        <div class="shop-foot"><button class="btn primary" id="shopLeave">Leave & continue the path →</button></div>
+            <button class="btn sm primary buy" data-k="${it.k}" data-c="${it.cost}">Buy · 🪙 ${it.cost}</button></div>`).join('')}</div>
+        <div class="shop-foot"><button class="btn primary" id="shopLeave">Back to the world →</button></div>
       </div>`;
     $('#gClose').onclick = closeGame;
     const refresh = () => { $('#shopCoins').textContent = world().coins.toLocaleString(); $$('#gameRoot .si-have').forEach((e, i) => e.textContent = '×' + world().inv[SHOP[i].k]); $$('#gameRoot .buy').forEach((b) => b.disabled = world().coins < Number(b.dataset.c)); };
-    $$('#gameRoot .buy').forEach((b) => b.onclick = () => {
-      const k = b.dataset.k, c = Number(b.dataset.c), ww = world();
-      if (ww.coins < c) return;
-      ww.coins -= c; ww.inv[k] = (ww.inv[k] || 0) + 1; wsave(); refresh(); flashToast(`Bought ${SHOP.find((s) => s.k === k).name}!`);
-    });
+    $$('#gameRoot .buy').forEach((b) => b.onclick = () => { const k = b.dataset.k, c = Number(b.dataset.c), ww = world(); if (ww.coins < c) return; ww.coins -= c; ww.inv[k] = (ww.inv[k] || 0) + 1; wsave(); refresh(); });
     refresh();
-    $('#shopLeave').onclick = () => { const ww = world(); ww.cleared[zi + ':' + ni] = true; wsave(); enterZone(zi); };
-  }
-  function flashToast(msg) {
-    let t = $('#gToast');
-    if (!t) { t = document.createElement('div'); t.id = 'gToast'; t.className = 'g-toast'; $('#gameRoot').appendChild(t); }
-    t.textContent = msg; t.classList.add('show'); clearTimeout(flashToast._t); flashToast._t = setTimeout(() => t.classList.remove('show'), 1400);
+    $('#shopLeave').onclick = () => openOverworld(true);
   }
 
-  /* ---- surprise encounters (curiosity between the gates) ---- */
-  const ENCOUNTERS = [
-    { icon: '🧰', name: 'Abandoned Pack', text: 'Someone left supplies behind — a <b>50/50</b> and a <b>Freeze</b> are yours!', apply: () => { st.pow.fifty++; st.pow.freeze++; } },
-    { icon: '💰', name: 'Hidden Cache', text: 'You dig up a pouch of coins. <b>+40 🪙</b>', apply: () => { st.coinsEarned += 40; } },
-    { icon: '🛡️', name: 'Lucky Charm', text: 'A glittering charm — it will <b>block one wrong answer</b> this quest.', apply: () => { st.shield++; } },
-    { icon: '🌀', name: 'Time Rift', text: 'The air shimmers. The <b>next question runs on a faster timer</b> — but you feel sharp.', apply: () => { st.timeBuff = 0.7; } },
-    { icon: '🦉', name: 'Wise Owl', text: '"Breathe. You only need a few right to pass — aim true."', apply: () => {} },
-    { icon: '🎲', name: 'Gambler\'s Coin', text: 'A stranger flips a coin... <b>+1 Skip</b> for your kit. "Use it well."', apply: () => { st.pow.skip++; } },
-  ];
-  function maybeEncounter(then) {
-    if (st.node.t === 'boss' || Math.random() > 0.45) return then();
-    const ev = rnd(ENCOUNTERS);
-    $('#gameRoot').innerHTML = `
-      <div class="g-wrap g-event">
-        ${questHud()}
-        <div class="g-eventcard" id="gEv">
-          <div class="g-ev-face g-ev-back">?</div>
-          <div class="g-ev-face g-ev-front">
-            <div class="ev-ic">${ev.icon}</div><div class="ev-name">${esc(ev.name)}</div>
-            <div class="ev-desc" id="evDesc">${ev.text}</div>
-            <button class="btn primary" id="evGo">Continue →</button>
-          </div>
-        </div>
-        <div class="g-ev-hint">a traveler's surprise — tap the card</div>
-      </div>`;
-    bindQuit();
-    const card = $('#gEv'); let flipped = false;
-    const flip = () => { if (flipped) return; flipped = true; card.classList.add('flipped'); $('.g-ev-hint').style.visibility = 'hidden'; ev.apply(); renderHudInto(); };
-    card.onclick = flip;
-    $('#evGo').onclick = (e) => { e.stopPropagation(); if (!flipped) return flip(); then(); };
+  /* ---- difficulty + question selection for a battle ---- */
+  function pickBatch(track, diffs) {
+    const pool = TRACKS[track].pool, buckets = {}; DIFFS.forEach((d) => buckets[d] = []);
+    pool.forEach((q) => (buckets[q.difficulty] || buckets.Medium).push(q));
+    const used = new Set(), out = [];
+    const take = (want) => { for (const d of [want, 'Medium', 'Hard', 'Easy', 'Extreme']) { const a = (buckets[d] || []).filter((q) => !used.has(q.id)); if (a.length) { const q = rnd(a); used.add(q.id); return q; } } const q = rnd(pool); used.add(q.id); return q; };
+    diffs.forEach((d) => out.push(take(d))); return out;
+  }
+  function diffTier(regionIdx, kind) {
+    const base = [['Easy'], ['Easy', 'Medium'], ['Medium'], ['Medium', 'Hard'], ['Hard']][Math.max(0, Math.min(4, regionIdx))];
+    if (kind === 'wild') return [rnd(base)];
+    if (kind === 'npc') return [rnd(base), rnd(base), rnd(base.concat('Hard'))];
+    // gym — the big one
+    const hi = [['Medium', 'Hard', 'Hard', 'Hard'], ['Hard', 'Hard', 'Hard', 'Extreme'], ['Hard', 'Hard', 'Extreme', 'Extreme'], ['Hard', 'Extreme', 'Extreme', 'Extreme'], ['Extreme', 'Extreme', 'Extreme', 'Extreme']][Math.max(0, Math.min(4, regionIdx))];
+    return hi;
   }
 
-  /* ---- a quest: ask a short batch, clear by getting `need` right ---- */
-  function beginQuest(zi, ni) {
-    const z = ZONES[zi], tmpl = NODE_TMPL[ni], t = TRACKS[z.track], w = world();
-    if (z.track === 'python') warmPy(); if (z.track === 'sql' || z.track === 'devops') warmSql();
-    const buckets = {}; DIFFS.forEach((d) => buckets[d] = []);
-    t.pool.forEach((q) => (buckets[q.difficulty] || buckets.Medium).push(q));
-    const used = new Set(), qs = [];
-    const take = (want) => {
-      const order = [want, 'Medium', 'Hard', 'Easy', 'Extreme'];
-      for (const d of order) { const avail = (buckets[d] || []).filter((q) => !used.has(q.id)); if (avail.length) { const q = rnd(avail); used.add(q.id); return q; } }
-      const q = rnd(t.pool); used.add(q.id); return q;
-    };
-    tmpl.diffs.forEach((d) => qs.push(take(d)));
+  /* ---- start battles ---- */
+  function startWild(regionIdx) {
+    const ri = regionIdx < 0 ? 0 : regionIdx, track = ZTRACK[ri], meta = ZMETA[track];
+    beginBattle({ track, kind: 'wild', regionIdx: ri, foeName: rnd(meta.foes), foeEmoji: meta.emoji, diffs: diffTier(ri, 'wild'), need: 1 });
+  }
+  function startNpc(npc) {
+    const ri = OW.map.towns.findIndex((t) => t.track === npc.track), track = npc.track;
+    beginBattle({ track, kind: 'npc', regionIdx: ri, npc, foeName: npc.name, foeEmoji: '🧑', diffs: diffTier(ri, 'npc'), need: 2 });
+  }
+  function startGym(tn) {
+    const ri = OW.map.towns.indexOf(tn), track = tn.track, meta = ZMETA[track];
+    if (world().badges[ri]) return showDlg(`🏅 You already hold the <b>${esc(meta.leader)}</b> badge. The road onward is open!`);
+    beginBattle({ track, kind: 'gym', regionIdx: ri, townIdx: ri, foeName: meta.leader, foeEmoji: '🧑‍🏫', diffs: diffTier(ri, 'gym'), need: 3 });
+  }
+
+  function beginBattle(spec) {
+    stopOverworld(); OW.inBattle = true;
+    if (spec.track === 'python') warmPy(); if (spec.track === 'sql' || spec.track === 'devops') warmSql();
+    const w = world(), qs = pickBatch(spec.track, spec.diffs);
+    const need = Math.min(spec.need, qs.length);
     st = {
-      mode: 'quest', track: z.track, engine: t.engine, zi, ni, node: tmpl,
-      questQs: qs, qi: 0, need: tmpl.need, got: 0, missed: 0, allowedMiss: qs.length - tmpl.need,
-      shield: 0, pow: { fifty: w.inv.fifty, freeze: w.inv.freeze, skip: w.inv.skip },
-      _res: [], misses: [], coinsEarned: 0, timeBuff: 1, frozen: false, mod: null,
-      onQuit: () => enterZone(zi),
+      mode: 'battle', track: spec.track, engine: TRACKS[spec.track].engine, spec,
+      questQs: qs, qi: 0, need, got: 0, missed: 0, allowedMiss: qs.length - need, shield: 0,
+      pow: { fifty: w.inv.fifty, freeze: w.inv.freeze, skip: w.inv.skip }, _res: [], misses: [], coinsEarned: 0, timeBuff: 1, mod: null,
+      foeName: spec.foeName, foeEmoji: spec.foeEmoji, kind: spec.kind,
+      onQuit: () => { fleeMsg(); },
     };
-    maybeEncounter(askQuestItem);
+    askItem();
   }
-  function askQuestItem() {
-    if (st.qi >= st.questQs.length) return questEnd(st.got >= st.need);
+  function fleeMsg() { st = null; openOverworld(true); showDlg('🏃 You got away safely.'); }
+
+  function askItem() {
+    if (st.qi >= st.questQs.length) return battleEnd(st.got >= st.need);
     st.item = st.questQs[st.qi];
     st.mod = { mult: 1, timeScale: st.timeBuff || 1, speed: 1, riskLives: 1 };
     st.timeBuff = 1;
     renderQuestion(st.item);
   }
-  function questHud() {
-    const total = st.questQs.length;
-    const pips = Array.from({ length: total }, (_, i) => {
-      if (i < st.qi) return st._res[i] === true ? '<b class="pip ok">●</b>' : st._res[i] === null ? '<b class="pip skip">○</b>' : '<b class="pip no">●</b>';
-      return i === st.qi ? '<b class="pip now">◉</b>' : '<b class="pip">○</b>';
-    }).join('');
-    const livesLeft = Math.max(0, st.allowedMiss - st.missed);
-    const hearts = livesLeft > 0 ? '❤️'.repeat(livesLeft) : '💔';
-    return `<div class="g-hud" id="gHud">
-      <button class="g-x" id="gQuit" title="Leave quest">✕</button>
-      <div class="g-hud-l"><span class="g-ic">${ZONES[st.zi].emoji}</span><span class="g-lives">${hearts}</span>${st.shield ? ` <span class="g-shield">🛡️×${st.shield}</span>` : ''}</div>
-      <div class="g-hud-c"><div class="q-ptitle">${st.node.icon} ${esc(st.node.name)}</div><div class="g-sub">${st.got}/${st.need} to clear <span class="q-pips">${pips}</span></div></div>
-      <div class="g-hud-r"><div class="q-coins">🪙 ${(world().coins + st.coinsEarned).toLocaleString()}</div></div>
+  function battleHud() {
+    const foeHp = Math.max(0, Math.round((st.need - st.got) / st.need * 100));
+    const youMax = Math.max(1, st.allowedMiss); const youHp = Math.max(0, Math.round((youMax - st.missed) / youMax * 100));
+    const kindLabel = st.kind === 'gym' ? 'Gym Leader' : st.kind === 'npc' ? 'Trainer' : 'Wild';
+    const pips = Array.from({ length: st.questQs.length }, (_, i) => i < st.qi ? (st._res[i] === true ? '<b class="pip ok">●</b>' : st._res[i] === null ? '<b class="pip skip">○</b>' : '<b class="pip no">●</b>') : (i === st.qi ? '<b class="pip now">◉</b>' : '<b class="pip">○</b>')).join('');
+    return `<div class="g-hud b-hud" id="gHud">
+      <button class="g-x" id="gQuit" title="Run away">🏃</button>
+      <div class="b-row b-foe">
+        <div class="b-info"><div class="b-name">${esc(st.foeName)} <span class="b-kind ${st.kind}">${kindLabel}</span></div>
+          <div class="b-hpbar"><div class="b-hp foe" style="width:${foeHp}%"></div></div>
+          <div class="b-sub">${esc(TRACKS[st.track].label)} · needs ${st.need} ${st.need > 1 ? 'hits' : 'hit'} ${pips}</div></div>
+        <div class="b-sprite foe">${st.foeEmoji}</div>
+      </div>
+      <div class="b-row b-you">
+        <div class="b-sprite you">🧑‍🎓</div>
+        <div class="b-info"><div class="b-name">You · Lv ${levelFromXp()}</div>
+          <div class="b-hpbar"><div class="b-hp you" style="width:${youHp}%"></div></div>
+          <div class="b-sub">🪙 ${(world().coins + st.coinsEarned).toLocaleString()}${st.shield ? ' · 🛡️×' + st.shield : ''}</div></div>
+      </div>
     </div>`;
   }
-  function questResolve(res, timedOut) {
+  function battleResolve(res, timedOut) {
     const item = st.item;
     if (res.pass) {
       st._res[st.qi] = true; st.got++;
       const gain = Math.round((BASE_PTS[item.difficulty] / 12) * (1 + (st.left / st.limit)));
       st.coinsEarned += gain;
-      flash('correct', `✓ +${gain} 🪙`);
+      flash('correct', `${rnd(['Super effective!', 'Critical hit!', 'Direct hit!', 'Nice one!'])}  +${gain} 🪙`);
     } else {
       st._res[st.qi] = false;
-      if (st.shield > 0) { st.shield--; flash('shield', '🛡️ Your charm blocked that mistake!'); }
-      else { st.missed++; st.misses.push({ item, correct: res.correct, why: res.why }); flash('wrong', (timedOut ? '⏰ Out of time' : '✗ ' + (res.why || 'Not quite')), res); }
+      if (st.shield > 0) { st.shield--; flash('shield', '🛡️ Your charm absorbed it!'); }
+      else { st.missed++; st.misses.push({ item, correct: res.correct, why: res.why }); flash('wrong', (timedOut ? '⏰ Out of time!' : '✗ ' + rnd(['It dodged!', 'You missed!', 'It resisted!'])), res); }
     }
     renderHudInto();
     st.qi++;
     const remaining = st.questQs.length - st.qi;
     setTimeout(() => {
-      if (st.got >= st.need) return questEnd(true);
-      if (st.missed > st.allowedMiss || st.got + remaining < st.need) return questEnd(false);
-      if (st.qi >= st.questQs.length) return questEnd(st.got >= st.need);
-      askQuestItem();
+      if (st.got >= st.need) return battleEnd(true);
+      if (st.missed > st.allowedMiss || st.got + remaining < st.need) return battleEnd(false);
+      if (st.qi >= st.questQs.length) return battleEnd(st.got >= st.need);
+      askItem();
     }, res.pass ? 720 : 1450);
   }
-  function questSkip() {
+  function battleSkip() {
     st._res[st.qi] = null; st.qi++;
     const remaining = st.questQs.length - st.qi;
-    if (st.got >= st.need) return questEnd(true);
-    if (st.got + remaining < st.need) return questEnd(false);
-    if (st.qi >= st.questQs.length) return questEnd(st.got >= st.need);
-    askQuestItem();
+    if (st.got >= st.need) return battleEnd(true);
+    if (st.got + remaining < st.need) return battleEnd(false);
+    if (st.qi >= st.questQs.length) return battleEnd(st.got >= st.need);
+    askItem();
   }
-  function questEnd(cleared) {
+
+  const LOOT = [['fifty', '🔎 a 50/50'], ['freeze', '🧊 a Freeze'], ['skip', '⏭️ a Skip'], ['coins', '🪙 coins'], ['candy', '🍬 Rare Candy']];
+  function battleEnd(won) {
     stopTimer(); busy = false;
-    const w = world(), zi = st.zi, ni = st.ni, tmpl = st.node;
-    w.inv.fifty = st.pow.fifty; w.inv.freeze = st.pow.freeze; w.inv.skip = st.pow.skip; w.inv.shield = st.shield;
-    let bonus = 0, xpGain = 0, firstClear = false, zoneBeaten = false, nextZone = null;
-    if (cleared) {
-      const key = zi + ':' + ni; firstClear = !w.cleared[key]; w.cleared[key] = true;
-      bonus = tmpl.t === 'boss' ? 200 : 70;
-      w.coins += st.coinsEarned + (firstClear ? bonus : Math.round(bonus / 3));
-      xpGain = Math.round(st.coinsEarned) + (firstClear ? (tmpl.t === 'boss' ? 150 : 55) : 8);
-      if (firstClear) addXp(xpGain);
-      if (tmpl.t === 'boss' && !w.zoneDone[zi]) { w.zoneDone[zi] = true; zoneBeaten = true; if (zi < ZONES.length - 1) nextZone = zi + 1; }
-      if (ni < NODE_TMPL.length - 1) w.hero = { zi, ni: ni + 1 }; else if (zi < ZONES.length - 1) w.hero = { zi: zi + 1, ni: 0 };
+    const w = world(), spec = st.spec;
+    w.inv.fifty = st.pow.fifty; w.inv.freeze = st.pow.freeze; w.inv.skip = st.pow.skip;
+    let xpGain = 0, lootMsg = '', badgeMsg = '', gateMsg = '';
+    if (won) {
+      w.coins += st.coinsEarned;
+      if (spec.kind === 'wild') {
+        w.wins++; w.caught++; w.dex[st.foeName] = true;
+        xpGain = 25 + spec.regionIdx * 8;
+        const [lk, ll] = rnd(LOOT);
+        if (lk === 'coins') { const c = 15 + Math.floor(Math.random() * 20); w.coins += c; lootMsg = `Found 🪙 ${c}!`; }
+        else if (lk === 'candy') { xpGain += 40; lootMsg = 'Ate a 🍬 Rare Candy — bonus XP!'; }
+        else { w.inv[lk]++; lootMsg = `Picked up ${ll}!`; }
+      } else if (spec.kind === 'npc') {
+        w.wins++; w.npcBeat[spec.npc.id] = true; xpGain = 70 + spec.regionIdx * 10; w.coins += 30; lootMsg = 'Trainer handed you 🪙 30!';
+      } else { // gym
+        w.wins++; const first = !w.badges[spec.townIdx]; w.badges[spec.townIdx] = true;
+        xpGain = 180 + spec.regionIdx * 20; w.coins += 100;
+        badgeMsg = `🏅 You earned the <b>${esc(ZMETA[st.track].leader)} Badge</b>!`;
+        w.inv.freeze++; w.inv.fifty++; lootMsg = 'Reward: 🔎 50/50 + 🧊 Freeze.';
+        if (spec.townIdx < ZTRACK.length - 1) gateMsg = `🚪 The road to <b>${esc(ZMETA[ZTRACK[spec.townIdx + 1]].name)}</b> is now open!`;
+      }
+      addXp(xpGain);
     } else {
       w.coins += Math.round(st.coinsEarned / 2);
     }
     wsave();
-    renderQuestResult({ cleared, bonus, xpGain, firstClear, zoneBeaten, nextZone, zi, ni, tmpl });
+    renderBattleResult({ won, xpGain, lootMsg, badgeMsg, gateMsg });
   }
-  function renderQuestResult(r) {
-    const w = world(), z = ZONES[r.zi], track = ZONES[r.zi].track;
-    const title = r.cleared
-      ? (r.zoneBeaten ? '🏆 Guardian Defeated!' : r.tmpl.t === 'boss' ? '👑 Boss Cleared!' : '✨ Quest Cleared!')
-      : '💤 Quest Failed';
-    const sub = r.cleared
-      ? `${r.got || st.got}/${st.need} correct · +${(st.coinsEarned + (r.firstClear ? r.bonus : Math.round(r.bonus / 3))).toLocaleString()} 🪙${r.firstClear ? ` · +${r.xpGain} XP` : ' (replayed)'}`
-      : `You needed ${st.need} right — got ${st.got}. Shake it off and try again.`;
-    const misses = st.misses;
+  function renderBattleResult(r) {
+    const track = st.track, meta = ZMETA[track], misses = st.misses;
+    const title = r.won
+      ? (st.kind === 'gym' ? '🏅 Gym Cleared!' : st.kind === 'npc' ? '🏆 Trainer Defeated!' : `🎉 ${esc(st.foeName)} defeated!`)
+      : (st.kind === 'gym' ? '💤 The leader was too strong…' : 'The challenge gets away…');
     $('#gameRoot').innerHTML = `
-      <div class="g-wrap g-over g-qresult ${r.cleared ? 'win' : 'lose'}">
+      <div class="g-wrap g-over g-qresult ${r.won ? 'win' : 'lose'}">
         <button class="g-x" id="gClose2">✕</button>
         <div class="g-over-head">
-          <div class="qr-emoji">${r.cleared ? (r.zoneBeaten ? '🎉' : '🗝️') : '🪦'}</div>
+          <div class="qr-emoji">${r.won ? (st.kind === 'gym' ? '🏅' : '✨') : '🌫️'}</div>
           <div class="g-over-title">${title}</div>
-          <div class="g-over-sub">${z.emoji} ${esc(z.name)} · ${esc(st.node.name)} · ${sub}</div>
+          <div class="g-over-sub">${meta.emoji} ${esc(meta.name)} · ${esc(TRACKS[track].label)}${r.won ? ` · +${r.xpGain} XP · Trainer Lv ${levelFromXp()}` : ''}</div>
         </div>
-        ${r.zoneBeaten ? `<div class="qr-gate">🚪 The gate to <b>${r.nextZone != null ? esc(ZONES[r.nextZone].name) : 'the next realm'}</b> swings open!</div>` : ''}
+        ${r.badgeMsg ? `<div class="qr-gate">${r.badgeMsg}</div>` : ''}
+        ${r.gateMsg ? `<div class="qr-gate">${r.gateMsg}</div>` : ''}
+        ${r.lootMsg ? `<div class="qr-loot">🎁 ${r.lootMsg}</div>` : ''}
         ${misses.length ? `
           <div class="g-review">
-            <div class="g-review-h">📋 Worth another look (${misses.length})</div>
+            <div class="g-review-h">📋 Study these (${misses.length}) — opens the full practice question, dataset, IDE &amp; hints</div>
             ${misses.slice(0, 6).map((m) => `
               <div class="g-miss">
                 <div class="g-miss-q"><span class="g-badge ${m.item.difficulty}">${m.item.difficulty}</span> ${esc(trunc(m.item.prompt.replace(/<[^>]+>/g, ' '), 140))}</div>
                 <div class="g-miss-a"><b>Answer:</b> ${esc(trunc(m.correct, 170))}</div>
-                <div class="g-miss-act"><button class="btn sm" data-prac="${m.item.projectId || m.item.id}">✎ Practice</button></div>
+                <div class="g-miss-act"><button class="btn sm" data-prac="${m.item.projectId || m.item.id}">✎ Open in Practice</button></div>
               </div>`).join('')}
             <div class="g-review-foot"><button class="btn" id="gNotes">📖 Study Notes for ${esc(TRACKS[track].label)}</button></div>
-          </div>` : (r.cleared ? '<div class="g-review"><div class="g-review-h">✨ Flawless clear — nothing to review!</div></div>' : '')}
+          </div>` : (r.won ? '<div class="g-review"><div class="g-review-h">✨ Flawless — no misses!</div></div>' : '')}
         <div class="g-over-actions">
-          ${r.cleared ? '' : `<button class="btn primary" id="qrRetry">↺ Retry quest</button>`}
-          ${r.nextZone != null ? `<button class="btn primary" id="qrTravel">🚪 Travel to ${esc(ZONES[r.nextZone].name)} →</button>` : ''}
-          <button class="btn" id="qrMap">🗺️ Zone map</button>
-          <button class="btn" id="qrWorld">🌍 World map</button>
+          ${r.won ? '' : '<button class="btn primary" id="qrRetry">↺ Try again</button>'}
+          <button class="btn primary" id="qrBack">🗺️ Back to the world</button>
         </div>
       </div>`;
-    const zi = r.zi, ni = r.ni;
+    const spec = st.spec;
     $('#gClose2').onclick = closeGame;
-    const rt = $('#qrRetry'); if (rt) rt.onclick = () => beginQuest(zi, ni);
-    const tv = $('#qrTravel'); if (tv) tv.onclick = () => enterZone(r.nextZone);
-    $('#qrMap').onclick = () => enterZone(zi);
-    $('#qrWorld').onclick = renderWorld;
+    const rt = $('#qrRetry'); if (rt) rt.onclick = () => beginBattle(spec);
+    $('#qrBack').onclick = () => { st = null; openOverworld(true); };
     const nb = $('#gNotes'); if (nb) nb.onclick = () => { closeGame(); if (window.DojoOpenNotes) window.DojoOpenNotes(track); };
     $$('#gameRoot [data-prac]').forEach((b) => b.onclick = () => { const id = b.dataset.prac; closeGame(); if (window.DojoPractice) window.DojoPractice(track, id); });
   }
+
+  /* ------------------------------------------------ test/debug hook (harmless, read-mostly) */
+  window.__dojoAdv = {
+    state: () => OW.player ? { tx: OW.player.tx, ty: OW.player.ty, dir: OW.player.dir, inBattle: OW.inBattle, active: OW.active, dlg: OW.dlg } : null,
+    map: () => OW.map ? { w: OW.map.w, h: OW.map.h, towns: OW.map.towns.map((t) => ({ x: t.x, y: t.y, track: t.track, gym: t.gym })), gates: OW.map.gates, npcs: OW.map.npcs.map((n) => ({ x: n.x, y: n.y, track: n.track, id: n.id })), start: OW.map.start } : null,
+    tile: (x, y) => (OW.map && OW.map.M[y]) ? OW.map.M[y][x] : null,
+    warp: (x, y) => { if (OW.player) { OW.player.tx = x; OW.player.ty = y; OW.player.px = x * TILE; OW.player.py = y * TILE; OW.player.moving = false; OW.player.from = OW.player.to = null; } },
+    forceWild: () => { const r = OW.map.R[OW.player.ty] ? OW.map.R[OW.player.ty][OW.player.tx] : 0; startWild(r < 0 ? 0 : r); },
+  };
 
   /* ------------------------------------------------ boot */
   function init() {
@@ -877,9 +1015,15 @@
     if (btn) btn.onclick = openGame;
     document.addEventListener('keydown', (e) => {
       if ($('#gameRoot').classList.contains('hidden')) return;
-      if (e.key === 'Escape') { if (st) { if (confirm(st.mode === 'quest' ? 'Leave this quest?' : 'Quit this run?')) { if (st.mode === 'quest' && st.onQuit) st.onQuit(); else renderHome(); } } else closeGame(); }
+      if (OW.active && !st) { if (owKey(e)) { e.preventDefault(); return; } }
+      if (e.key === 'Escape') {
+        if (st) { if (confirm(st.mode === 'battle' ? 'Run away from this battle?' : 'Quit this run?')) { if (st.mode === 'battle' && st.onQuit) st.onQuit(); else renderHome(); } }
+        else if (OW.active) { stopOverworld(); renderLanding(); }
+        else closeGame();
+      }
       if (st && st.engine === 'quiz' && !busy && /^[1-9]$/.test(e.key)) { const b = $$('#gameRoot .g-opt')[Number(e.key) - 1]; if (b && !b.disabled) b.click(); }
     });
+    document.addEventListener('keyup', (e) => { if (OW.active && !st) owKeyUp(e); });
     window.addEventListener('hashchange', () => { if (location.hash === '#game') openGame(); });
     if (location.hash === '#game') openGame();
   }
