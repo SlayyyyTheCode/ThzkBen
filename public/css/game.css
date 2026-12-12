@@ -327,3 +327,25 @@ body.game-open { overflow: hidden; }
   .b-sprite { font-size: 36px; width: 52px; }
   .ow-ctrl { max-width: 100%; }
 }
+
+/* ---- overworld dialog box (classic bottom bar) + avatar picker ---- */
+.ow-dialog { left: 12px; right: 12px; bottom: 12px; background: #f7f4ea; border: 3px solid #3a3550; border-radius: 12px; padding: 12px 16px 14px; color: #2a2535; box-shadow: 0 6px 0 rgba(0,0,0,.25), inset 0 0 0 2px #cfc7e0; font-size: 15px; line-height: 1.45; cursor: pointer; }
+.ow-dialog .owd-name { font-weight: 900; color: #6b4a8f; font-size: 13px; margin-bottom: 3px; }
+.ow-dialog .owd-text { color: #2a2535; }
+.ow-dialog .owd-text b { color: #b5452f; }
+.ow-dialog .owd-arrow { position: absolute; right: 12px; bottom: 8px; color: #6b4a8f; font-size: 13px; animation: owblink 1s steps(1) infinite; }
+@keyframes owblink { 50% { opacity: 0; } }
+.owt-avatar { background: rgba(255,255,255,.1); border: 1px solid rgba(255,255,255,.2); color: #fff; border-radius: 8px; width: 30px; height: 26px; cursor: pointer; font-size: 14px; }
+.owt-avatar:hover { background: rgba(255,255,255,.2); }
+
+.g-avatar { align-items: center; }
+.av-title { font-size: 24px; font-weight: 900; margin: 20px 0 4px; background: linear-gradient(90deg,#7ad0f0,#b79bff); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.av-sub { color: #bdb6d6; font-size: 13px; margin-bottom: 18px; }
+.av-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; width: 100%; max-width: 420px; }
+.av-card { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 12px 8px; border-radius: 14px; cursor: pointer; background: rgba(255,255,255,.06); border: 2px solid rgba(255,255,255,.12); color: #ece9f6; font-weight: 700; transition: transform .1s, border-color .15s; }
+.av-card:hover { transform: translateY(-3px); border-color: #b79bff; }
+.av-card.sel { border-color: #ffd43b; background: rgba(255,212,59,.12); box-shadow: 0 0 0 3px rgba(255,212,59,.2); }
+.av-cv { image-rendering: pixelated; background: radial-gradient(circle at 50% 40%, rgba(255,255,255,.08), transparent 70%); }
+.av-foot { margin-top: 22px; }
+
+@media (max-width: 560px) { .av-grid { max-width: 100%; } }
