@@ -1,0 +1,575 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Escape to Australia in 30s</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+  integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
+<style>
+  :root{
+    --cream:#FFF7F0;
+    --cream-2:#FFF0E4;
+    --panel:#FFFFFF;
+    --orange:#FF9E64;
+    --orange-soft:#FFB98A;
+    --orange-tint:#FFE7D4;
+    --peach:#FFD9BE;
+    --coral:#F78C6B;
+    --ink:#4A3F35;
+    --ink-soft:#8A7A6B;
+    --line:#F0DECD;
+    --teal:#6CA8C9;
+    --pink:#E98BA8;
+    --green:#8DB596;
+    --shadow:0 8px 24px rgba(214,140,90,.14);
+    --shadow-sm:0 3px 10px rgba(214,140,90,.12);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{
+    font-family:'Nunito',system-ui,-apple-system,Segoe UI,Roboto,sans-serif;
+    color:var(--ink);
+    background:linear-gradient(135deg,#FFF7F0 0%,#FFF0E4 55%,#FFE9DA 100%);
+    min-height:100vh;
+    padding:18px;
+  }
+  h1,h2,h3,.brand{font-family:'Fredoka','Nunito',sans-serif}
+
+  /* Top bar */
+  .topbar{
+    display:flex;align-items:center;justify-content:space-between;
+    gap:16px;margin-bottom:16px;flex-wrap:wrap;
+  }
+  .brand{display:flex;align-items:center;gap:12px}
+  .brand .logo{
+    width:46px;height:46px;border-radius:14px;
+    background:linear-gradient(135deg,var(--orange),var(--coral));
+    display:grid;place-items:center;font-size:24px;box-shadow:var(--shadow-sm);
+  }
+  .brand h1{font-size:23px;font-weight:700;line-height:1.05;letter-spacing:.2px}
+  .brand p{font-size:12.5px;color:var(--ink-soft);font-weight:600;margin-top:2px}
+  .trip-chips{display:flex;gap:10px;flex-wrap:wrap}
+  .chip{
+    background:var(--panel);border:1px solid var(--line);border-radius:999px;
+    padding:8px 14px;font-size:13px;font-weight:700;color:var(--ink);
+    box-shadow:var(--shadow-sm);display:flex;align-items:center;gap:7px;
+  }
+  .chip small{color:var(--ink-soft);font-weight:600}
+
+  /* Grid layout */
+  .grid{
+    display:grid;
+    grid-template-columns:210px minmax(0,1fr) 300px;
+    grid-template-rows:minmax(340px,1.25fr) minmax(260px,1fr);
+    gap:16px;
+    height:calc(100vh - 118px);
+    min-height:620px;
+  }
+  .card{
+    background:var(--panel);border:1px solid var(--line);
+    border-radius:18px;box-shadow:var(--shadow);
+    display:flex;flex-direction:column;overflow:hidden;
+  }
+  .card-h{
+    display:flex;align-items:center;justify-content:space-between;
+    padding:14px 16px 10px;gap:8px;
+  }
+  .card-h h2{font-size:15.5px;font-weight:700;display:flex;align-items:center;gap:8px}
+  .card-h .ico{font-size:17px}
+  .card-b{padding:0 16px 16px;overflow:auto;flex:1}
+
+  /* Sidebar */
+  .sidebar{grid-row:1 / span 2;gap:0}
+  .side-head{padding:16px 14px 12px}
+  .side-head .av{
+    width:100%;aspect-ratio:1.9;border-radius:14px;
+    background:linear-gradient(135deg,var(--peach),var(--orange-tint));
+    display:grid;place-items:center;font-size:34px;margin-bottom:10px;
+    border:1px solid var(--line);
+  }
+  .side-head h3{font-size:15px;font-weight:700}
+  .side-head p{font-size:12px;color:var(--ink-soft);font-weight:600}
+  .nav{display:flex;flex-direction:column;gap:9px;padding:6px 12px 14px}
+  .nav button{
+    width:100%;text-align:left;cursor:pointer;
+    border:1px solid var(--line);background:var(--cream);
+    border-radius:13px;padding:12px 13px;font-size:14px;font-weight:700;
+    color:var(--ink);display:flex;align-items:center;gap:11px;
+    font-family:inherit;transition:.18s;
+  }
+  .nav button .ni{font-size:18px;width:22px;text-align:center}
+  .nav button:hover{background:var(--orange-tint);transform:translateX(3px)}
+  .nav button.active{
+    background:linear-gradient(135deg,var(--orange),var(--orange-soft));
+    color:#fff;border-color:transparent;box-shadow:var(--shadow-sm);
+  }
+  .nav .cnt{margin-left:auto;font-size:11.5px;font-weight:800;
+    background:rgba(255,255,255,.6);border-radius:999px;padding:2px 8px;color:var(--ink-soft)}
+  .nav button.active .cnt{background:rgba(255,255,255,.35);color:#fff}
+  .side-foot{margin-top:auto;padding:12px 14px 16px;border-top:1px dashed var(--line)}
+  .side-foot .wx{display:flex;align-items:center;gap:10px;font-weight:700;font-size:13px}
+  .side-foot .wx .t{font-size:22px;font-family:'Fredoka'}
+  .side-foot small{display:block;color:var(--ink-soft);font-weight:600;margin-top:4px;font-size:11.5px}
+
+  /* Map */
+  .map-card{grid-column:2;grid-row:1}
+  #map{flex:1;border-radius:0 0 18px 18px;min-height:220px;background:var(--cream-2);z-index:0}
+  .legend{display:flex;gap:14px;flex-wrap:wrap;align-items:center}
+  .lg{display:flex;align-items:center;gap:6px;font-size:12.5px;font-weight:700;cursor:pointer;
+    user-select:none;padding:4px 9px;border-radius:999px;border:1px solid var(--line);background:var(--cream)}
+  .lg .dot{width:12px;height:12px;border-radius:50%;box-shadow:0 0 0 3px rgba(0,0,0,.04)}
+  .lg.off{opacity:.4}
+  .dot.poi{background:var(--teal)} .dot.food{background:var(--orange)} .dot.hotel{background:var(--pink)}
+
+  /* Budget */
+  .budget-card{grid-column:2;grid-row:2}
+  .bud-top{display:flex;gap:14px;align-items:stretch;margin-bottom:14px;flex-wrap:wrap}
+  .bud-total{
+    background:linear-gradient(135deg,var(--orange),var(--coral));color:#fff;
+    border-radius:14px;padding:14px 16px;flex:1;min-width:170px;box-shadow:var(--shadow-sm)
+  }
+  .bud-total .lab{font-size:12px;font-weight:700;opacity:.92}
+  .bud-total .num{font-size:28px;font-weight:800;font-family:'Fredoka';margin-top:2px}
+  .bud-total .sub{font-size:12px;font-weight:700;opacity:.92;margin-top:2px}
+  .bud-meta{display:flex;flex-direction:column;justify-content:center;gap:8px;min-width:150px}
+  .bud-meta .row{display:flex;justify-content:space-between;font-size:13px;font-weight:700}
+  .bud-meta .row span:last-child{color:var(--ink-soft)}
+  .barwrap{height:11px;background:var(--cream-2);border-radius:999px;overflow:hidden}
+  .barwrap i{display:block;height:100%;border-radius:999px}
+  .cats{display:flex;flex-direction:column;gap:11px}
+  .cat .top{display:flex;justify-content:space-between;align-items:center;margin-bottom:5px;font-size:13.5px;font-weight:700}
+  .cat .top .amt{color:var(--ink-soft);font-weight:800}
+  .cat .lbl{display:flex;align-items:center;gap:8px}
+  .cat .lbl .e{font-size:15px}
+
+  /* Calendar */
+  .cal-card{grid-column:3;grid-row:1}
+  .cal-nav{display:flex;align-items:center;gap:6px}
+  .cal-nav button{border:1px solid var(--line);background:var(--cream);border-radius:9px;
+    width:26px;height:26px;cursor:pointer;font-weight:800;color:var(--ink);font-family:inherit}
+  .cal-nav button:hover{background:var(--orange-tint)}
+  .cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-top:4px}
+  .cal-grid .dow{font-size:10.5px;font-weight:800;color:var(--ink-soft);text-align:center;padding:4px 0}
+  .cal-grid .d{
+    aspect-ratio:1;display:grid;place-items:center;border-radius:9px;font-size:12.5px;
+    font-weight:700;color:var(--ink);position:relative;cursor:default
+  }
+  .cal-grid .d.mut{color:#D9C9BA}
+  .cal-grid .d.trip{background:var(--orange-tint);color:var(--coral);font-weight:800}
+  .cal-grid .d.edge{background:linear-gradient(135deg,var(--orange),var(--orange-soft));color:#fff}
+  .cal-grid .d.dotm::after{content:"";position:absolute;bottom:4px;width:5px;height:5px;border-radius:50%;background:var(--teal)}
+  .cal-legend{display:flex;gap:12px;margin-top:12px;font-size:11.5px;font-weight:700;color:var(--ink-soft);flex-wrap:wrap}
+  .cal-legend span{display:flex;align-items:center;gap:5px}
+  .sw{width:11px;height:11px;border-radius:4px;display:inline-block}
+
+  /* Upcoming */
+  .up-card{grid-column:3;grid-row:2}
+  .up-list{display:flex;flex-direction:column;gap:10px}
+  .up{display:flex;gap:11px;align-items:flex-start;padding:10px 11px;border:1px solid var(--line);
+    border-radius:13px;background:var(--cream);transition:.15s}
+  .up:hover{background:var(--orange-tint);transform:translateX(2px)}
+  .up .when{min-width:46px;text-align:center}
+  .up .when .d{font-size:16px;font-weight:800;font-family:'Fredoka';line-height:1}
+  .up .when .m{font-size:10px;font-weight:800;color:var(--coral);text-transform:uppercase}
+  .up .body h4{font-size:13.5px;font-weight:700}
+  .up .body p{font-size:11.5px;color:var(--ink-soft);font-weight:600;margin-top:2px}
+  .up .tag{margin-left:auto;font-size:10px;font-weight:800;padding:3px 8px;border-radius:999px;align-self:center}
+  .tag.poi{background:#E4F0F6;color:var(--teal)} .tag.food{background:var(--orange-tint);color:var(--coral)}
+  .tag.hotel{background:#FBE6EE;color:var(--pink)} .tag.car{background:#E7F2EA;color:var(--green)}
+
+  /* Drawer */
+  .scrim{position:fixed;inset:0;background:rgba(74,63,53,.34);backdrop-filter:blur(2px);
+    opacity:0;pointer-events:none;transition:.22s;z-index:900}
+  .scrim.on{opacity:1;pointer-events:auto}
+  .drawer{position:fixed;top:0;right:0;height:100%;width:min(460px,92vw);background:var(--cream);
+    box-shadow:-10px 0 40px rgba(74,63,53,.2);transform:translateX(100%);transition:.26s cubic-bezier(.2,.8,.2,1);
+    z-index:901;display:flex;flex-direction:column}
+  .drawer.on{transform:translateX(0)}
+  .drawer-h{padding:20px 22px 14px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:12px}
+  .drawer-h .dico{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;font-size:21px;
+    background:linear-gradient(135deg,var(--orange-tint),var(--peach))}
+  .drawer-h h2{font-size:19px;font-weight:700}
+  .drawer-h p{font-size:12.5px;color:var(--ink-soft);font-weight:600}
+  .drawer-h .x{margin-left:auto;border:none;background:var(--panel);width:34px;height:34px;border-radius:10px;
+    cursor:pointer;font-size:17px;color:var(--ink);box-shadow:var(--shadow-sm)}
+  .drawer-b{padding:18px 22px 28px;overflow:auto;flex:1}
+
+  /* drawer content bits */
+  .tl{position:relative;padding-left:22px}
+  .tl::before{content:"";position:absolute;left:6px;top:6px;bottom:6px;width:2px;background:var(--line)}
+  .tl .item{position:relative;margin-bottom:16px}
+  .tl .item::before{content:"";position:absolute;left:-20px;top:4px;width:11px;height:11px;border-radius:50%;
+    background:var(--orange);box-shadow:0 0 0 3px var(--orange-tint)}
+  .tl .item .day{font-size:11px;font-weight:800;color:var(--coral);text-transform:uppercase}
+  .tl .item h4{font-size:14.5px;font-weight:700;margin:2px 0 3px}
+  .tl .item p{font-size:12.5px;color:var(--ink-soft);font-weight:600;line-height:1.45}
+  .acc{display:flex;flex-direction:column;gap:12px}
+  .acc .a{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:13px 14px;box-shadow:var(--shadow-sm)}
+  .acc .a .r1{display:flex;justify-content:space-between;align-items:center}
+  .acc .a h4{font-size:14.5px;font-weight:700}
+  .acc .a .price{font-weight:800;color:var(--coral);font-size:14px}
+  .acc .a .meta{font-size:12px;color:var(--ink-soft);font-weight:600;margin-top:3px}
+  .acc .a .stars{color:#F0B429;font-size:12.5px;margin-top:4px}
+  .cars{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .car{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;text-align:center;box-shadow:var(--shadow-sm);cursor:pointer;transition:.15s}
+  .car:hover{transform:translateY(-3px);border-color:var(--orange-soft)}
+  .car .em{font-size:34px}
+  .car h4{font-size:14px;font-weight:700;margin-top:6px}
+  .car p{font-size:11.5px;color:var(--ink-soft);font-weight:600;margin-top:2px}
+  .car .p{margin-top:7px;font-weight:800;color:var(--coral);font-size:14px}
+  .car .p small{color:var(--ink-soft);font-weight:600;font-size:11px}
+  .files{display:flex;flex-direction:column;gap:10px}
+  .file{display:flex;align-items:center;gap:12px;background:var(--panel);border:1px solid var(--line);
+    border-radius:12px;padding:11px 13px;box-shadow:var(--shadow-sm)}
+  .file .fi{width:38px;height:38px;border-radius:10px;display:grid;place-items:center;font-size:19px;background:var(--orange-tint)}
+  .file h4{font-size:13.5px;font-weight:700}
+  .file p{font-size:11.5px;color:var(--ink-soft);font-weight:600;margin-top:1px}
+  .file .dl{margin-left:auto;font-size:12px;font-weight:800;color:var(--coral);cursor:pointer}
+
+  .mock-note{
+    position:fixed;left:18px;bottom:16px;z-index:50;
+    background:var(--panel);border:1px dashed var(--orange-soft);color:var(--ink-soft);
+    font-size:11.5px;font-weight:700;padding:7px 12px;border-radius:999px;box-shadow:var(--shadow-sm)
+  }
+
+  .leaflet-popup-content-wrapper{border-radius:14px;box-shadow:var(--shadow)}
+  .leaflet-popup-content{margin:12px 14px;font-family:'Nunito',sans-serif;color:var(--ink)}
+  .pop h4{font-size:14px;font-weight:800;margin-bottom:2px;font-family:'Fredoka'}
+  .pop .k{font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.4px}
+  .pop .k.poi{color:var(--teal)} .pop .k.food{color:var(--coral)} .pop .k.hotel{color:var(--pink)}
+  .pop p{font-size:12px;color:var(--ink-soft);font-weight:600;margin-top:4px;max-width:200px}
+
+  @media (max-width:1050px){
+    body{padding:12px}
+    .grid{grid-template-columns:1fr;grid-template-rows:none;height:auto;gap:14px}
+    .sidebar{grid-row:auto}
+    .map-card,.budget-card,.cal-card,.up-card{grid-column:auto}
+    #map{min-height:320px}
+    .nav{flex-direction:row;flex-wrap:wrap}
+    .nav button{width:auto;flex:1 1 44%}
+  }
+</style>
+</head>
+<body>
+
+  <div class="topbar">
+    <div class="brand">
+      <div class="logo">🦘</div>
+      <div>
+        <h1>Escape to Australia in 30s</h1>
+        <p>Jess &amp; crew · Road trip down under · 14 days</p>
+      </div>
+    </div>
+    <div class="trip-chips">
+      <div class="chip">📅 <span>Mar 10 – 24, 2026</span></div>
+      <div class="chip">✈️ <small>From</small> Singapore</div>
+      <div class="chip">👥 <small>Travellers</small> 4</div>
+      <div class="chip">📍 <small>Stops</small> 6</div>
+    </div>
+  </div>
+
+  <div class="grid">
+
+    <!-- SIDEBAR -->
+    <aside class="card sidebar">
+      <div class="side-head">
+        <div class="av">🌏</div>
+        <h3>Trip Workspace</h3>
+        <p>Plan · Book · Explore</p>
+      </div>
+      <nav class="nav" id="nav">
+        <button data-key="itinerary"><span class="ni">🗺️</span> Itinerary <span class="cnt">14d</span></button>
+        <button data-key="accommodation"><span class="ni">🏨</span> Accommodation <span class="cnt">5</span></button>
+        <button data-key="cars"><span class="ni">🚗</span> Types of Car <span class="cnt">4</span></button>
+        <button data-key="files"><span class="ni">📁</span> Files <span class="cnt">6</span></button>
+      </nav>
+      <div class="side-foot">
+        <div class="wx"><span class="t">☀️ 27°</span> Sydney</div>
+        <small>Mild &amp; sunny · great for the coast</small>
+      </div>
+    </aside>
+
+    <!-- MAP -->
+    <section class="card map-card">
+      <div class="card-h">
+        <h2><span class="ico">🗺️</span> Australia's Map</h2>
+        <div class="legend" id="legend">
+          <div class="lg" data-type="poi"><span class="dot poi"></span> Sights</div>
+          <div class="lg" data-type="food"><span class="dot food"></span> Food</div>
+          <div class="lg" data-type="hotel"><span class="dot hotel"></span> Hotels</div>
+        </div>
+      </div>
+      <div id="map"></div>
+    </section>
+
+    <!-- BUDGET -->
+    <section class="card budget-card">
+      <div class="card-h">
+        <h2><span class="ico">💰</span> Financial Budget</h2>
+        <div class="chip" style="box-shadow:none">AUD 🇦🇺</div>
+      </div>
+      <div class="card-b">
+        <div class="bud-top">
+          <div class="bud-total">
+            <div class="lab">Total trip budget</div>
+            <div class="num">$9,200</div>
+            <div class="sub">$2,300 / person · 14 days</div>
+          </div>
+          <div class="bud-meta">
+            <div class="row"><span>Spent so far</span><span>$3,640</span></div>
+            <div class="barwrap"><i style="width:40%;background:linear-gradient(90deg,var(--orange),var(--coral))"></i></div>
+            <div class="row"><span>Remaining</span><span>$5,560</span></div>
+            <div class="barwrap"><i style="width:60%;background:linear-gradient(90deg,var(--green),#B5D6BC)"></i></div>
+          </div>
+        </div>
+        <div class="cats" id="cats"></div>
+      </div>
+    </section>
+
+    <!-- CALENDAR -->
+    <section class="card cal-card">
+      <div class="card-h">
+        <h2><span class="ico">📅</span> Calendar</h2>
+        <div class="cal-nav">
+          <button id="calPrev">‹</button>
+          <span id="calLabel" style="font-weight:800;font-size:13px;min-width:92px;text-align:center"></span>
+          <button id="calNext">›</button>
+        </div>
+      </div>
+      <div class="card-b">
+        <div class="cal-grid" id="cal"></div>
+        <div class="cal-legend">
+          <span><i class="sw" style="background:var(--orange)"></i> Travel day</span>
+          <span><i class="sw" style="background:var(--orange-tint)"></i> On trip</span>
+          <span><i class="sw" style="background:var(--teal)"></i> Activity</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- UPCOMING -->
+    <section class="card up-card">
+      <div class="card-h"><h2><span class="ico">⏭️</span> Upcoming Plan</h2></div>
+      <div class="card-b">
+        <div class="up-list" id="up"></div>
+      </div>
+    </section>
+
+  </div>
+
+  <div class="mock-note">● Mock preview — sample data</div>
+
+  <!-- DRAWER -->
+  <div class="scrim" id="scrim"></div>
+  <aside class="drawer" id="drawer">
+    <div class="drawer-h">
+      <div class="dico" id="drawerIco">🗺️</div>
+      <div>
+        <h2 id="drawerTitle">Itinerary</h2>
+        <p id="drawerSub">Day-by-day plan</p>
+      </div>
+      <button class="x" id="drawerClose">✕</button>
+    </div>
+    <div class="drawer-b" id="drawerBody"></div>
+  </aside>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+  integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+<script>
+/* ---------- DATA (mock) ---------- */
+const PLACES = [
+  // Sights
+  {type:'poi', name:'Sydney Opera House', city:'Sydney', lat:-33.8568, lng:151.2153, note:'Guided tour + sunset at the harbour steps.'},
+  {type:'poi', name:'Bondi to Coogee Walk', city:'Sydney', lat:-33.8915, lng:151.2767, note:'6km cliff coastal walk, iconic beaches.'},
+  {type:'poi', name:'Blue Mountains', city:'Katoomba', lat:-33.7320, lng:150.3120, note:'Three Sisters lookout + Scenic World.'},
+  {type:'poi', name:'Great Ocean Road – 12 Apostles', city:'Victoria', lat:-38.6662, lng:143.1044, note:'Limestone stacks, best at golden hour.'},
+  {type:'poi', name:'Uluru', city:'NT', lat:-25.3444, lng:131.0369, note:'Sunrise viewing + cultural centre.'},
+  {type:'poi', name:'Great Barrier Reef', city:'Cairns', lat:-16.7000, lng:146.0000, note:'Snorkel day trip to the outer reef.'},
+  // Food
+  {type:'food', name:'The Grounds of Alexandria', city:'Sydney', lat:-33.9105, lng:151.1940, note:'Brunch garden café — book ahead.'},
+  {type:'food', name:'Queen Victoria Market', city:'Melbourne', lat:-37.8076, lng:144.9568, note:'Street food + local produce.'},
+  {type:'food', name:'Lune Croissanterie', city:'Melbourne', lat:-37.7980, lng:144.9780, note:'World-famous croissants.'},
+  {type:'food', name:'Ochre Restaurant', city:'Cairns', lat:-16.9240, lng:145.7760, note:'Modern native Australian menu.'},
+  // Hotels
+  {type:'hotel', name:'Harbour View Hotel', city:'Sydney', lat:-33.8610, lng:151.2080, note:'3 nights · walk to the Opera House.'},
+  {type:'hotel', name:'Laneway Boutique Stay', city:'Melbourne', lat:-37.8140, lng:144.9630, note:'3 nights · central CBD.'},
+  {type:'hotel', name:'Reef Retreat', city:'Cairns', lat:-16.9190, lng:145.7700, note:'2 nights · pool + reef shuttle.'},
+  {type:'hotel', name:'Desert Lodge', city:'Uluru', lat:-25.2400, lng:130.9870, note:'2 nights · stargazing deck.'},
+];
+
+const CATS = [
+  {e:'✈️', name:'Flights', amt:2800, color:'var(--coral)'},
+  {e:'🏨', name:'Accommodation', amt:2400, color:'var(--orange)'},
+  {e:'🚗', name:'Car & fuel', amt:1300, color:'var(--green)'},
+  {e:'🍽️', name:'Food & dining', amt:1400, color:'var(--teal)'},
+  {e:'🎟️', name:'Activities', amt:900, color:'var(--pink)'},
+  {e:'🛍️', name:'Misc & shopping', amt:400, color:'var(--orange-soft)'},
+];
+
+const ITINERARY = [
+  {day:'Day 1–3 · Sydney', title:'Harbour & beaches', desc:'Opera House tour, Bondi–Coogee walk, ferry to Manly, seafood at the Fish Market.'},
+  {day:'Day 4 · Blue Mountains', title:'Day trip', desc:'Three Sisters, Scenic World railway, Leura village lunch.'},
+  {day:'Day 5–7 · Melbourne', title:'Laneways & coffee', desc:'Fly down. QV Market, street-art lanes, MCG, day on the Great Ocean Road.'},
+  {day:'Day 8–9 · Uluru', title:'Red Centre', desc:'Sunrise at Uluru, Field of Light, cultural centre, desert stargazing.'},
+  {day:'Day 10–12 · Cairns', title:'Reef & rainforest', desc:'Outer reef snorkel day, Kuranda scenic rail, Daintree rainforest.'},
+  {day:'Day 13–14 · Sydney', title:'Wind down', desc:'Last-minute shopping, harbour dinner cruise, fly home.'},
+];
+
+const ACCOM = [
+  {name:'Harbour View Hotel', city:'Sydney · 3 nights', price:'$210/nt', stars:4, note:'Rocks district, walk to ferries'},
+  {name:'Laneway Boutique Stay', city:'Melbourne · 3 nights', price:'$185/nt', stars:4, note:'CBD, next to tram line'},
+  {name:'Desert Lodge', city:'Uluru · 2 nights', price:'$260/nt', stars:4, note:'Stargazing deck, half-board'},
+  {name:'Reef Retreat', city:'Cairns · 2 nights', price:'$170/nt', stars:3, note:'Pool, free reef shuttle'},
+  {name:'Mountain Cabin', city:'Katoomba · 1 night', price:'$150/nt', stars:4, note:'Fireplace, forest views'},
+];
+
+const CARS = [
+  {em:'🚙', name:'SUV (Toyota RAV4)', seats:'5 seats · auto', p:'$75', note:'Great all-rounder'},
+  {em:'🚐', name:'People Mover', seats:'8 seats · auto', p:'$110', note:'Best for 4 + luggage'},
+  {em:'🚗', name:'Compact (Corolla)', seats:'5 seats · auto', p:'$55', note:'Cheapest, city-friendly'},
+  {em:'🏕️', name:'Campervan', seats:'4 berth', p:'$160', note:'Sleep + drive combo'},
+];
+
+const FILES = [
+  {fi:'📄', name:'Flight itinerary.pdf', meta:'Return · SIN ⇄ SYD · 1.2 MB'},
+  {fi:'🪪', name:'Passports & visas.zip', meta:'4 travellers · 6.4 MB'},
+  {fi:'🛡️', name:'Travel insurance.pdf', meta:'Policy #AU-88421 · 480 KB'},
+  {fi:'🏨', name:'Hotel bookings.pdf', meta:'5 confirmations · 2.1 MB'},
+  {fi:'🚗', name:'Car rental voucher.pdf', meta:'Hertz · pickup SYD · 320 KB'},
+  {fi:'🗒️', name:'Packing checklist.xlsx', meta:'Shared · 44 KB'},
+];
+
+const UPCOMING = [
+  {d:'10', m:'Mar', h:'Fly SIN → Sydney', p:'SQ221 · 20:05 depart', tag:'poi', t:'Travel'},
+  {d:'11', m:'Mar', h:'Opera House tour', p:'09:30 · guided', tag:'poi', t:'Sight'},
+  {d:'12', m:'Mar', h:'The Grounds brunch', p:'Alexandria · 10:00', tag:'food', t:'Food'},
+  {d:'13', m:'Mar', h:'Pick up rental car', p:'Hertz SYD · SUV', tag:'car', t:'Car'},
+  {d:'14', m:'Mar', h:'Check in Harbour View', p:'3 nights', tag:'hotel', t:'Hotel'},
+];
+
+/* trip window for calendar */
+const TRIP_START = new Date(2026,2,10); // Mar 10 2026
+const TRIP_END   = new Date(2026,2,24); // Mar 24 2026
+const ACTIVITY_DAYS = {2026:{2:[11,12,16,19,22]}}; // teal dots in March
+
+/* ---------- MAP ---------- */
+const TYPE_COLOR = {poi:'#6CA8C9', food:'#FF9E64', hotel:'#E98BA8'};
+const map = L.map('map',{zoomControl:true,scrollWheelZoom:true}).setView([-25.3,134.0],4);
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{
+  maxZoom:19, attribution:'© OpenStreetMap contributors'
+}).addTo(map);
+
+const layers = {poi:L.layerGroup().addTo(map), food:L.layerGroup().addTo(map), hotel:L.layerGroup().addTo(map)};
+function pin(color){
+  return L.divIcon({className:'',html:
+    `<div style="width:20px;height:20px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);
+      background:${color};border:2.5px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.3)"></div>`,
+    iconSize:[20,20],iconAnchor:[10,18],popupAnchor:[0,-16]});
+}
+const KLAB={poi:'Sight',food:'Food',hotel:'Hotel'};
+PLACES.forEach(p=>{
+  const m=L.marker([p.lat,p.lng],{icon:pin(TYPE_COLOR[p.type])});
+  m.bindPopup(`<div class="pop"><div class="k ${p.type}">${KLAB[p.type]} · ${p.city}</div>
+    <h4>${p.name}</h4><p>${p.note}</p></div>`);
+  m.addTo(layers[p.type]);
+});
+// legend toggles
+document.querySelectorAll('.lg').forEach(el=>{
+  el.addEventListener('click',()=>{
+    const t=el.dataset.type, on=!el.classList.contains('off');
+    if(on){el.classList.add('off');map.removeLayer(layers[t]);}
+    else{el.classList.remove('off');layers[t].addTo(map);}
+  });
+});
+
+/* ---------- BUDGET ---------- */
+const total=CATS.reduce((s,c)=>s+c.amt,0);
+document.getElementById('cats').innerHTML = CATS.map(c=>{
+  const pct=Math.round(c.amt/total*100);
+  return `<div class="cat">
+    <div class="top"><span class="lbl"><span class="e">${c.e}</span>${c.name}</span>
+      <span class="amt">$${c.amt.toLocaleString()} · ${pct}%</span></div>
+    <div class="barwrap"><i style="width:${pct}%;background:${c.color}"></i></div></div>`;
+}).join('');
+
+/* ---------- UPCOMING ---------- */
+document.getElementById('up').innerHTML = UPCOMING.map(u=>`
+  <div class="up">
+    <div class="when"><div class="d">${u.d}</div><div class="m">${u.m}</div></div>
+    <div class="body"><h4>${u.h}</h4><p>${u.p}</p></div>
+    <span class="tag ${u.tag}">${u.t}</span>
+  </div>`).join('');
+
+/* ---------- CALENDAR ---------- */
+const DOW=['S','M','T','W','T','F','S'];
+const MON=['January','February','March','April','May','June','July','August','September','October','November','December'];
+let calY=2026, calM=2;
+function sameDay(a,b){return a.getFullYear()===b.getFullYear()&&a.getMonth()===b.getMonth()&&a.getDate()===b.getDate();}
+function renderCal(){
+  document.getElementById('calLabel').textContent=`${MON[calM]} ${calY}`;
+  const first=new Date(calY,calM,1), start=first.getDay(), days=new Date(calY,calM+1,0).getDate();
+  const prevDays=new Date(calY,calM,0).getDate();
+  let html=DOW.map(d=>`<div class="dow">${d}</div>`).join('');
+  for(let i=0;i<start;i++){html+=`<div class="d mut">${prevDays-start+1+i}</div>`;}
+  const acts=(ACTIVITY_DAYS[calY]&&ACTIVITY_DAYS[calY][calM])||[];
+  for(let d=1;d<=days;d++){
+    const cur=new Date(calY,calM,d);
+    let cls='d';
+    if(cur>=TRIP_START&&cur<=TRIP_END) cls+=' trip';
+    if(sameDay(cur,TRIP_START)||sameDay(cur,TRIP_END)) cls='d edge';
+    if(acts.includes(d)) cls+=' dotm';
+    html+=`<div class="${cls}">${d}</div>`;
+  }
+  const cells=start+days, tail=(7-cells%7)%7;
+  for(let i=1;i<=tail;i++){html+=`<div class="d mut">${i}</div>`;}
+  document.getElementById('cal').innerHTML=html;
+}
+document.getElementById('calPrev').onclick=()=>{calM--;if(calM<0){calM=11;calY--;}renderCal();};
+document.getElementById('calNext').onclick=()=>{calM++;if(calM>11){calM=0;calY++;}renderCal();};
+renderCal();
+
+/* ---------- DRAWER / SIDEBAR ---------- */
+const DRAWER={
+  itinerary:{ico:'🗺️',title:'Itinerary',sub:'14-day day-by-day plan',html:()=>
+    `<div class="tl">${ITINERARY.map(i=>`<div class="item"><div class="day">${i.day}</div>
+      <h4>${i.title}</h4><p>${i.desc}</p></div>`).join('')}</div>`},
+  accommodation:{ico:'🏨',title:'Accommodation',sub:'5 stays booked',html:()=>
+    `<div class="acc">${ACCOM.map(a=>`<div class="a"><div class="r1"><h4>${a.name}</h4>
+      <span class="price">${a.price}</span></div><div class="meta">${a.city} · ${a.note}</div>
+      <div class="stars">${'★'.repeat(a.stars)}${'☆'.repeat(5-a.stars)}</div></div>`).join('')}</div>`},
+  cars:{ico:'🚗',title:'Types of Car',sub:'Compare rental options',html:()=>
+    `<div class="cars">${CARS.map(c=>`<div class="car"><div class="em">${c.em}</div>
+      <h4>${c.name}</h4><p>${c.seats}</p><p>${c.note}</p>
+      <div class="p">${c.p}<small>/day</small></div></div>`).join('')}</div>`},
+  files:{ico:'📁',title:'Files',sub:'6 shared documents',html:()=>
+    `<div class="files">${FILES.map(f=>`<div class="file"><div class="fi">${f.fi}</div>
+      <div><h4>${f.name}</h4><p>${f.meta}</p></div><span class="dl">Download</span></div>`).join('')}</div>`},
+};
+const scrim=document.getElementById('scrim'), drawer=document.getElementById('drawer');
+function openDrawer(key){
+  const d=DRAWER[key]; if(!d)return;
+  document.getElementById('drawerIco').textContent=d.ico;
+  document.getElementById('drawerTitle').textContent=d.title;
+  document.getElementById('drawerSub').textContent=d.sub;
+  document.getElementById('drawerBody').innerHTML=d.html();
+  scrim.classList.add('on'); drawer.classList.add('on');
+}
+function closeDrawer(){scrim.classList.remove('on');drawer.classList.remove('on');
+  document.querySelectorAll('#nav button').forEach(b=>b.classList.remove('active'));}
+document.getElementById('nav').addEventListener('click',e=>{
+  const btn=e.target.closest('button'); if(!btn)return;
+  document.querySelectorAll('#nav button').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active'); openDrawer(btn.dataset.key);
+});
+document.getElementById('drawerClose').onclick=closeDrawer;
+scrim.onclick=closeDrawer;
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeDrawer();});
+
+setTimeout(()=>map.invalidateSize(),200);
+window.addEventListener('resize',()=>map.invalidateSize());
+</script>
+</body>
+</html>
