@@ -7,6 +7,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+  integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
 <style>
   :root{
     --cream:#FFF7F0; --cream-2:#FFF0E4; --panel:#FFFFFF;
@@ -20,6 +22,7 @@
   body{font-family:'Nunito',system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:var(--ink);
     background:linear-gradient(135deg,#FFF7F0 0%,#FFF0E4 55%,#FFE9DA 100%);min-height:100vh;padding:18px}
   h1,h2,h3,.brand{font-family:'Fredoka','Nunito',sans-serif}
+  button{font-family:inherit}
 
   .topbar{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:16px;flex-wrap:wrap}
   .brand{display:flex;align-items:center;gap:12px}
@@ -51,8 +54,7 @@
   .side-head p{font-size:12px;color:var(--ink-soft);font-weight:600}
   .nav{display:flex;flex-direction:column;gap:9px;padding:6px 12px 14px}
   .nav button{width:100%;text-align:left;cursor:pointer;border:1px solid var(--line);background:var(--cream);
-    border-radius:13px;padding:11px 13px;font-size:14px;font-weight:700;color:var(--ink);display:flex;align-items:center;gap:11px;
-    font-family:inherit;transition:.18s}
+    border-radius:13px;padding:11px 13px;font-size:14px;font-weight:700;color:var(--ink);display:flex;align-items:center;gap:11px;transition:.18s}
   .nav button .ni{font-size:18px;width:22px;text-align:center}
   .nav button:hover{background:var(--orange-tint);transform:translateX(3px)}
   .nav button.active{background:linear-gradient(135deg,var(--orange),var(--orange-soft));color:#fff;border-color:transparent;box-shadow:var(--shadow-sm)}
@@ -68,7 +70,7 @@
   .addbar{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
   .addbar .lab{font-size:11.5px;font-weight:800;color:var(--ink-soft);margin-right:2px}
   .addbtn-m{display:flex;align-items:center;gap:5px;font-size:12px;font-weight:700;cursor:pointer;
-    padding:5px 10px;border-radius:999px;border:1px solid var(--line);background:var(--cream);color:var(--ink);font-family:inherit;transition:.15s}
+    padding:5px 10px;border-radius:999px;border:1px solid var(--line);background:var(--cream);color:var(--ink);transition:.15s}
   .addbtn-m:hover{background:var(--orange-tint)}
   .addbtn-m.active{background:linear-gradient(135deg,var(--orange),var(--orange-soft));color:#fff;border-color:transparent}
   .maphint{position:absolute;top:14px;left:50%;transform:translateX(-50%);z-index:600;background:var(--ink);color:#fff;
@@ -76,27 +78,28 @@
   .maphint.on{opacity:.95}
   .map-wrap{position:relative;flex:1;display:flex}
   .map-msg{display:grid;place-items:center;height:100%;text-align:center;color:var(--ink-soft);font-weight:700;padding:20px}
-  .map-msg small{font-weight:600;font-size:12px;display:block;margin-top:6px}
 
   .budget-card{grid-column:2;grid-row:2}
   .bud-top{display:flex;gap:14px;align-items:stretch;margin-bottom:14px;flex-wrap:wrap}
   .bud-total{background:linear-gradient(135deg,var(--orange),var(--coral));color:#fff;border-radius:14px;padding:14px 16px;flex:1;min-width:170px;box-shadow:var(--shadow-sm)}
   .bud-total .lab{font-size:12px;font-weight:700;opacity:.92}
   .bud-total .num{font-size:28px;font-weight:800;font-family:'Fredoka';margin-top:2px}
+  .bud-total .num input{font-size:22px;width:150px}
   .bud-total .sub{font-size:12px;font-weight:700;opacity:.92;margin-top:2px}
   .bud-meta{display:flex;flex-direction:column;justify-content:center;gap:8px;min-width:150px}
-  .bud-meta .row{display:flex;justify-content:space-between;font-size:13px;font-weight:700}
+  .bud-meta .row{display:flex;justify-content:space-between;font-size:13px;font-weight:700;gap:8px}
   .bud-meta .row span:last-child{color:var(--ink-soft)}
   .barwrap{height:11px;background:var(--cream-2);border-radius:999px;overflow:hidden}
   .barwrap i{display:block;height:100%;border-radius:999px}
   .cats{display:flex;flex-direction:column;gap:11px}
-  .cat .top{display:flex;justify-content:space-between;align-items:center;margin-bottom:5px;font-size:13.5px;font-weight:700}
+  .cat .top{display:flex;justify-content:space-between;align-items:center;margin-bottom:5px;font-size:13.5px;font-weight:700;gap:8px}
   .cat .top .amt{color:var(--ink-soft);font-weight:800}
   .cat .lbl{display:flex;align-items:center;gap:8px}.cat .lbl .e{font-size:15px}
+  .cat .lbl input{font-size:13px;width:120px}
 
   .cal-card{grid-column:3;grid-row:1}
   .cal-nav{display:flex;align-items:center;gap:6px}
-  .cal-nav button{border:1px solid var(--line);background:var(--cream);border-radius:9px;width:26px;height:26px;cursor:pointer;font-weight:800;color:var(--ink);font-family:inherit}
+  .cal-nav button{border:1px solid var(--line);background:var(--cream);border-radius:9px;width:26px;height:26px;cursor:pointer;font-weight:800;color:var(--ink)}
   .cal-nav button:hover{background:var(--orange-tint)}
   .cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-top:4px}
   .cal-grid .dow{font-size:10.5px;font-weight:800;color:var(--ink-soft);text-align:center;padding:4px 0}
@@ -105,25 +108,64 @@
   .cal-grid .d.trip{background:var(--orange-tint);color:var(--coral);font-weight:800}
   .cal-grid .d.edge{background:linear-gradient(135deg,var(--orange),var(--orange-soft));color:#fff}
   .cal-grid .d.dotm::after{content:"";position:absolute;bottom:4px;width:5px;height:5px;border-radius:50%;background:var(--teal)}
-  .cal-legend{display:flex;gap:12px;margin-top:12px;font-size:11.5px;font-weight:700;color:var(--ink-soft);flex-wrap:wrap}
+  .cal-dates{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+  .cal-dates label{font-size:10.5px;font-weight:800;color:var(--ink-soft);display:flex;flex-direction:column;gap:3px;flex:1}
+  .cal-dates input{border:1px solid var(--line);border-radius:9px;padding:6px 8px;font-size:12px;font-family:inherit;color:var(--ink);background:var(--cream)}
+  .cal-legend{display:flex;gap:12px;margin-top:10px;font-size:11px;font-weight:700;color:var(--ink-soft);flex-wrap:wrap}
   .cal-legend span{display:flex;align-items:center;gap:5px}
   .sw{width:11px;height:11px;border-radius:4px;display:inline-block}
 
   .up-card{grid-column:3;grid-row:2}
   .up-list{display:flex;flex-direction:column;gap:10px}
-  .up{display:flex;gap:11px;align-items:flex-start;padding:10px 11px;border:1px solid var(--line);border-radius:13px;background:var(--cream);transition:.15s}
-  .up:hover{background:var(--orange-tint);transform:translateX(2px)}
+  .up{display:flex;gap:11px;align-items:flex-start;padding:10px 11px;border:1px solid var(--line);border-radius:13px;background:var(--cream)}
   .up .when{min-width:46px;text-align:center}
   .up .when .d{font-size:16px;font-weight:800;font-family:'Fredoka';line-height:1}
   .up .when .m{font-size:10px;font-weight:800;color:var(--coral);text-transform:uppercase}
   .up .body h4{font-size:13.5px;font-weight:700}.up .body p{font-size:11.5px;color:var(--ink-soft);font-weight:600;margin-top:2px}
-  .up .tag{margin-left:auto;font-size:10px;font-weight:800;padding:3px 8px;border-radius:999px;align-self:center}
-  .tag.poi{background:#E4F0F6;color:var(--teal)} .tag.food{background:var(--orange-tint);color:var(--coral)}
-  .tag.hotel{background:#FBE6EE;color:var(--pink)} .tag.car{background:#E7F2EA;color:var(--green)}
+  .up .tag{margin-left:auto;font-size:10px;font-weight:800;padding:3px 8px;border-radius:999px;align-self:center;background:var(--orange-tint);color:var(--coral)}
+
+  /* Buttons / forms (shared, used in drawers + cards) */
+  .btn{border:none;background:linear-gradient(135deg,var(--orange),var(--orange-soft));color:#fff;font-weight:800;font-size:13px;padding:9px 14px;border-radius:11px;cursor:pointer;box-shadow:var(--shadow-sm)}
+  .btn:hover{filter:brightness(1.03)} .btn:disabled{opacity:.5;cursor:default}
+  .btn-ghost{border:1px solid var(--line);background:var(--cream);color:var(--ink);font-weight:800;font-size:12.5px;padding:8px 12px;border-radius:10px;cursor:pointer}
+  .btn-ghost:hover{background:var(--orange-tint)}
+  .btn-sm{font-size:11.5px;padding:6px 10px;border-radius:9px}
+  .frm{display:flex;flex-direction:column;gap:10px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:14px;box-shadow:var(--shadow-sm)}
+  .frm .fr{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+  .frm label{font-size:11px;font-weight:800;color:var(--ink-soft);display:flex;flex-direction:column;gap:4px}
+  .frm input,.frm select,.frm textarea{border:1px solid var(--line);border-radius:10px;padding:9px 11px;font-size:13.5px;font-family:inherit;color:var(--ink);background:var(--cream);width:100%}
+  .frm input:focus,.frm select:focus{outline:none;border-color:var(--orange-soft);background:#fff}
+  .frm .chk{flex-direction:row;align-items:center;gap:7px;font-size:12.5px;color:var(--ink)}
+  .frm .chk input{width:auto}
+  .itemcard{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:13px 14px;margin-bottom:11px;box-shadow:var(--shadow-sm);position:relative}
+  .itemcard .del{position:absolute;top:10px;right:10px;border:none;background:#FBE6EE;color:var(--pink);width:26px;height:26px;border-radius:8px;cursor:pointer;font-weight:800;font-size:13px}
+  .itemcard h4{font-size:14.5px;font-weight:700;padding-right:30px}
+  .itemcard .meta{font-size:12px;color:var(--ink-soft);font-weight:600;margin-top:4px;line-height:1.5}
+  .itemcard .pill{display:inline-flex;align-items:center;gap:4px;font-size:10.5px;font-weight:800;padding:3px 8px;border-radius:999px;margin-top:7px;margin-right:6px}
+  .pill.must{background:#FFF1CC;color:#C98A00}.pill.area{background:#E4F0F6;color:var(--teal)}
+  .pill.time{background:var(--orange-tint);color:var(--coral)}.pill.dur{background:#E7F2EA;color:var(--green)}
+  .pill.trans{background:#EFE7F6;color:var(--purple)}.pill.pax{background:#E4F0F6;color:var(--teal)}
+  .drive-bar{display:flex;gap:8px;align-items:center;background:var(--orange-tint);border:1px dashed var(--orange-soft);border-radius:12px;padding:10px 12px;margin-bottom:14px;flex-wrap:wrap}
+  .drive-bar .t{font-size:12px;font-weight:700;color:var(--ink-soft);flex:1;min-width:150px}
+  .count-note{font-size:11.5px;color:var(--ink-soft);font-weight:700;margin-bottom:10px}
+
+  /* Accommodation vote */
+  .acc-row{display:flex;gap:10px;align-items:stretch}
+  .acc-left{flex:1;min-width:0}
+  .vote-panel{width:150px;flex-shrink:0;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px;box-shadow:var(--shadow-sm);align-self:flex-start;position:sticky;top:0}
+  .vote-panel h5{font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.3px;color:var(--ink-soft);margin-bottom:9px}
+  .vote-item{margin-bottom:10px;padding-bottom:9px;border-bottom:1px dashed var(--line)}
+  .vote-item:last-child{border:none;margin-bottom:0;padding-bottom:0}
+  .vote-item .n{font-size:12.5px;font-weight:700}
+  .vote-item .l{font-size:10.5px;color:var(--ink-soft);font-weight:600}
+  .vote-item .v{font-size:13px;font-weight:800;color:var(--coral);margin-top:2px}
+  .vbtn{margin-top:8px;border:1px solid var(--orange-soft);background:var(--cream);color:var(--coral);font-weight:800;font-size:12px;padding:7px 12px;border-radius:10px;cursor:pointer;width:100%}
+  .vbtn.voted{background:linear-gradient(135deg,var(--orange),var(--orange-soft));color:#fff;border-color:transparent}
+  .votes-left{font-size:11.5px;font-weight:800;color:var(--ink-soft);margin-bottom:10px}
 
   .scrim{position:fixed;inset:0;background:rgba(74,63,53,.34);backdrop-filter:blur(2px);opacity:0;pointer-events:none;transition:.22s;z-index:900}
   .scrim.on{opacity:1;pointer-events:auto}
-  .drawer{position:fixed;top:0;right:0;height:100%;width:min(480px,94vw);background:var(--cream);
+  .drawer{position:fixed;top:0;right:0;height:100%;width:min(520px,96vw);background:var(--cream);
     box-shadow:-10px 0 40px rgba(74,63,53,.2);transform:translateX(100%);transition:.26s cubic-bezier(.2,.8,.2,1);z-index:901;display:flex;flex-direction:column}
   .drawer.on{transform:translateX(0)}
   .drawer-h{padding:20px 22px 14px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:12px}
@@ -133,20 +175,16 @@
   .drawer-h .x{margin-left:auto;border:none;background:var(--panel);width:34px;height:34px;border-radius:10px;cursor:pointer;font-size:17px;color:var(--ink);box-shadow:var(--shadow-sm)}
   .drawer-b{padding:18px 22px 28px;overflow:auto;flex:1}
 
-  .empty{text-align:center;padding:40px 16px;display:flex;flex-direction:column;align-items:center;gap:8px}
-  .empty .e-ic{font-size:46px;opacity:.75}
-  .empty h4{font-size:16px;font-weight:700}
-  .empty p{font-size:13px;color:var(--ink-soft);font-weight:600;max-width:300px;line-height:1.5}
-  .empty .addbtn{margin-top:10px;border:none;background:linear-gradient(135deg,var(--orange),var(--orange-soft));color:#fff;
-    font-weight:800;font-size:13.5px;padding:10px 18px;border-radius:12px;cursor:pointer;font-family:inherit;box-shadow:var(--shadow-sm)}
-  .empty .addbtn:hover{filter:brightness(1.03)}
+  .empty{text-align:center;padding:30px 16px;display:flex;flex-direction:column;align-items:center;gap:8px}
+  .empty .e-ic{font-size:40px;opacity:.75}.empty h4{font-size:15px;font-weight:700}
+  .empty p{font-size:12.5px;color:var(--ink-soft);font-weight:600;max-width:300px;line-height:1.5}
 
-  .ft-note{background:var(--orange-tint);border:1px dashed var(--orange-soft);border-radius:12px;padding:11px 13px;font-size:12px;font-weight:600;color:var(--ink-soft);line-height:1.5;margin-bottom:16px}
+  .ft-note{background:var(--orange-tint);border:1px dashed var(--orange-soft);border-radius:12px;padding:11px 13px;font-size:12px;font-weight:600;color:var(--ink-soft);line-height:1.5;margin-bottom:14px}
   .ft-search{display:flex;gap:8px;margin-bottom:16px}
   .ft-search input{flex:1;border:1px solid var(--line);border-radius:11px;padding:11px 13px;font-size:14px;font-family:inherit;color:var(--ink);background:var(--panel)}
-  .ft-search button{border:none;background:linear-gradient(135deg,var(--orange),var(--orange-soft));color:#fff;font-weight:800;padding:0 18px;border-radius:11px;cursor:pointer;font-family:inherit}
-  .fl{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:13px 14px;margin-bottom:11px;box-shadow:var(--shadow-sm)}
-  .fl .r1{display:flex;align-items:center;gap:9px;margin-bottom:8px}
+  .fl{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:13px 14px;margin-bottom:11px;box-shadow:var(--shadow-sm);position:relative}
+  .fl .del{position:absolute;top:10px;right:10px;border:none;background:#FBE6EE;color:var(--pink);width:24px;height:24px;border-radius:7px;cursor:pointer;font-weight:800}
+  .fl .r1{display:flex;align-items:center;gap:9px;margin-bottom:8px;padding-right:28px}
   .fl .air{font-size:13px;font-weight:800}
   .fl .no{font-size:11.5px;font-weight:700;color:var(--ink-soft);background:var(--cream-2);padding:2px 8px;border-radius:999px}
   .fl .st{margin-left:auto;font-size:10.5px;font-weight:800;padding:3px 9px;border-radius:999px}
@@ -154,44 +192,39 @@
   .fl .r2{display:flex;align-items:center;justify-content:space-between;gap:8px}
   .fl .pt{text-align:center}.fl .pt .c{font-size:17px;font-weight:800;font-family:'Fredoka'}.fl .pt .t{font-size:11.5px;color:var(--ink-soft);font-weight:700}
   .fl .mid{flex:1;text-align:center;color:var(--orange);font-size:13px}
-  .ft-srcs{margin-top:8px}
-  .ft-srcs h4{font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.4px;color:var(--ink-soft);margin-bottom:9px}
-  .src{display:flex;align-items:center;gap:11px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:11px 13px;margin-bottom:9px;text-decoration:none;color:var(--ink);box-shadow:var(--shadow-sm);transition:.15s}
-  .src:hover{background:var(--orange-tint);transform:translateX(2px)}
+  .ft-srcs h4{font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.4px;color:var(--ink-soft);margin:14px 0 9px}
+  .src{display:flex;align-items:center;gap:11px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:11px 13px;margin-bottom:9px;text-decoration:none;color:var(--ink);box-shadow:var(--shadow-sm)}
+  .src:hover{background:var(--orange-tint)}
   .src .si{width:36px;height:36px;border-radius:10px;display:grid;place-items:center;font-size:18px;background:var(--orange-tint)}
   .src h5{font-size:13.5px;font-weight:700}.src p{font-size:11.5px;color:var(--ink-soft);font-weight:600;margin-top:1px}
   .src .go{margin-left:auto;font-size:12px;font-weight:800;color:var(--coral)}
 
   .mock-note{position:fixed;left:18px;bottom:16px;z-index:50;background:var(--panel);border:1px solid var(--line);color:var(--ink-soft);
     font-size:11.5px;font-weight:700;padding:7px 12px;border-radius:999px;box-shadow:var(--shadow-sm);display:flex;align-items:center;gap:6px}
-  .mock-note .dotlive{width:8px;height:8px;border-radius:50%;background:var(--green)}
+  .mock-note .dotlive{width:8px;height:8px;border-radius:50%;background:var(--orange)}
 
-  /* Google Maps markers + info window */
-  .gmk{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;border:3px solid #fff;box-shadow:0 3px 7px rgba(0,0,0,.35);cursor:pointer}
-  .gmk span{font-size:17px;line-height:1}
-  .gflag{font-size:30px;line-height:1;filter:drop-shadow(0 2px 3px rgba(0,0,0,.45))}
-  .pop{font-family:'Nunito',sans-serif;color:var(--ink);min-width:150px}
+  .leaflet-popup-content-wrapper{border-radius:14px;box-shadow:var(--shadow)}
+  .leaflet-popup-content{margin:12px 14px;font-family:'Nunito',sans-serif;color:var(--ink)}
+  .pop h4{font-size:14px;font-weight:800;margin-bottom:3px;font-family:'Fredoka'}
   .pop .k{font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.4px;color:var(--coral)}
-  .pop h4{font-size:15px;font-weight:800;margin:2px 0 2px;font-family:'Fredoka'}
-  .pop .by{font-size:11px;color:var(--ink-soft);font-weight:600}
-  .pop .del{margin-top:8px;border:none;background:#FBE6EE;color:var(--pink);font-weight:800;font-size:11.5px;padding:5px 10px;border-radius:8px;cursor:pointer;font-family:inherit}
+  .pop .del{margin-top:8px;border:none;background:#FBE6EE;color:var(--pink);font-weight:800;font-size:11.5px;padding:5px 10px;border-radius:8px;cursor:pointer}
+  .mk{width:30px;height:30px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);display:grid;place-items:center;border:2.5px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.35)}
+  .mk span{transform:rotate(45deg);font-size:15px;line-height:1}
 
-  /* Auth gate */
   .auth{position:fixed;inset:0;z-index:1000;display:grid;place-items:center;padding:20px;background:linear-gradient(135deg,#FFE9DA,#FFF0E4);overflow:auto}
   .auth-card{background:var(--panel);border:1px solid var(--line);border-radius:22px;box-shadow:0 20px 60px rgba(214,140,90,.28);width:min(400px,100%);padding:30px 28px}
   .auth-card .logo{width:58px;height:58px;border-radius:17px;background:linear-gradient(135deg,var(--orange),var(--coral));display:grid;place-items:center;font-size:30px;margin:0 auto 14px;box-shadow:var(--shadow-sm)}
   .auth-card h2{text-align:center;font-size:21px;font-weight:700}
   .auth-card .sub{text-align:center;font-size:13px;color:var(--ink-soft);font-weight:600;margin-top:4px;margin-bottom:20px}
   .tabs{display:flex;background:var(--cream-2);border-radius:12px;padding:4px;margin-bottom:18px}
-  .tabs button{flex:1;border:none;background:none;font-family:inherit;font-weight:800;font-size:13.5px;color:var(--ink-soft);padding:9px;border-radius:9px;cursor:pointer;transition:.15s}
+  .tabs button{flex:1;border:none;background:none;font-weight:800;font-size:13.5px;color:var(--ink-soft);padding:9px;border-radius:9px;cursor:pointer}
   .tabs button.active{background:var(--panel);color:var(--ink);box-shadow:var(--shadow-sm)}
   .fld{margin-bottom:14px}
   .fld label{display:block;font-size:12.5px;font-weight:800;margin-bottom:6px}
-  .fld input{width:100%;border:1px solid var(--line);border-radius:12px;padding:12px 14px;font-size:15px;font-family:inherit;color:var(--ink);background:var(--cream);transition:.15s}
+  .fld input{width:100%;border:1px solid var(--line);border-radius:12px;padding:12px 14px;font-size:15px;font-family:inherit;color:var(--ink);background:var(--cream)}
   .fld input:focus{outline:none;border-color:var(--orange-soft);background:#fff}
   .fld input.pin{letter-spacing:8px;text-align:center;font-weight:800}
-  .auth-btn{width:100%;border:none;background:linear-gradient(135deg,var(--orange),var(--coral));color:#fff;font-weight:800;font-size:15px;padding:13px;border-radius:13px;cursor:pointer;font-family:inherit;margin-top:4px;box-shadow:var(--shadow-sm)}
-  .auth-btn:hover{filter:brightness(1.03)} .auth-btn:disabled{opacity:.6;cursor:default}
+  .auth-btn{width:100%;border:none;background:linear-gradient(135deg,var(--orange),var(--coral));color:#fff;font-weight:800;font-size:15px;padding:13px;border-radius:13px;cursor:pointer;margin-top:4px;box-shadow:var(--shadow-sm)}
   .auth-msg{text-align:center;font-size:12.5px;font-weight:700;color:var(--pink);min-height:18px;margin-top:10px}
   .auth-foot{text-align:center;font-size:11px;color:var(--ink-soft);font-weight:600;margin-top:16px;line-height:1.5}
   .hidden{display:none !important}
@@ -201,6 +234,7 @@
     .grid{grid-template-columns:1fr;grid-template-rows:none;height:auto;gap:14px}
     .sidebar{grid-row:auto}.map-card,.budget-card,.cal-card,.up-card{grid-column:auto}
     #map{min-height:340px}.nav{flex-direction:row;flex-wrap:wrap}.nav button{width:auto;flex:1 1 44%}
+    .acc-row{flex-direction:column}.vote-panel{width:auto;position:static}
   }
 </style>
 </head>
@@ -216,23 +250,20 @@
         <button id="tabReg" class="active">Register</button>
         <button id="tabLogin">Log in</button>
       </div>
-
       <form id="regForm">
         <div class="fld"><label>Your name</label><input id="regName" type="text" placeholder="e.g. Jess" autocomplete="off" /></div>
         <div class="fld"><label>6-digit password</label><input id="regPin" class="pin" type="password" inputmode="numeric" maxlength="6" placeholder="••••••" autocomplete="off" /></div>
         <div class="fld"><label>Confirm password</label><input id="regPin2" class="pin" type="password" inputmode="numeric" maxlength="6" placeholder="••••••" autocomplete="off" /></div>
-        <button class="auth-btn" type="submit" id="regBtn">Create account</button>
+        <button class="auth-btn" type="submit">Create account</button>
         <div class="auth-msg" id="regMsg"></div>
       </form>
-
       <form id="loginForm" class="hidden">
         <div class="fld"><label>Your name</label><input id="logName" type="text" placeholder="e.g. Jess" autocomplete="off" /></div>
         <div class="fld"><label>6-digit password</label><input id="logPin" class="pin" type="password" inputmode="numeric" maxlength="6" placeholder="••••••" autocomplete="off" /></div>
-        <button class="auth-btn" type="submit" id="logBtn">Log in</button>
+        <button class="auth-btn" type="submit">Log in</button>
         <div class="auth-msg" id="logMsg"></div>
       </form>
-
-      <div class="auth-foot">🔒 Accounts are stored securely on the server (passwords are hashed). The crew shares one trip workspace.</div>
+      <div class="auth-foot">🔒 Demo gate — your name &amp; PIN are stored in this browser (no retry limit).</div>
     </div>
   </div>
 
@@ -241,43 +272,33 @@
   <div class="topbar">
     <div class="brand">
       <div class="logo">🦘</div>
-      <div>
-        <h1>Escape to Australia in 30s</h1>
-        <p>Road trip down under · start &amp; finish in Melbourne 🏁</p>
-      </div>
+      <div><h1>Escape to Australia in 30s</h1>
+        <p id="subline">Road trip down under · start &amp; finish in Melbourne 🏁</p></div>
     </div>
     <div class="trip-chips">
-      <div class="chip">📅 <span>Mar 10 – 24, 2026</span></div>
+      <div class="chip">📅 <span id="tripChip">—</span></div>
       <div class="chip">🏁 <small>Base</small> Melbourne</div>
-      <div class="chip user-chip" id="userChip">👤 <span id="userName">—</span> <span class="lo" id="logoutBtn">Log out</span></div>
+      <div class="chip user-chip"><span>👤</span> <span id="userName">—</span> <span class="lo" id="logoutBtn">Log out</span></div>
     </div>
   </div>
 
   <div class="grid">
     <aside class="card sidebar">
-      <div class="side-head">
-        <div class="av">🌏</div>
-        <h3>Trip Workspace</h3>
-        <p>Plan · Book · Explore</p>
-      </div>
+      <div class="side-head"><div class="av">🌏</div><h3>Trip Workspace</h3><p>Plan · Book · Explore</p></div>
       <nav class="nav" id="nav">
-        <button data-key="itinerary"><span class="ni">🗺️</span> Itinerary <span class="cnt">0</span></button>
-        <button data-key="accommodation"><span class="ni">🏨</span> Accommodation <span class="cnt">0</span></button>
-        <button data-key="cars"><span class="ni">🚗</span> Types of Car <span class="cnt">0</span></button>
-        <button data-key="files"><span class="ni">📁</span> Files <span class="cnt">0</span></button>
+        <button data-key="itinerary"><span class="ni">🗺️</span> Itinerary <span class="cnt" id="c-itinerary">0</span></button>
+        <button data-key="accommodation"><span class="ni">🏨</span> Accommodation <span class="cnt" id="c-accom">0</span></button>
+        <button data-key="cars"><span class="ni">🚗</span> Types of Car <span class="cnt" id="c-cars">0</span></button>
+        <button data-key="files"><span class="ni">📁</span> Files</button>
         <button data-key="flights"><span class="ni">✈️</span> Flight Tracker</button>
       </nav>
-      <div class="side-foot">
-        <div class="wx"><span class="t">☀️ 21°</span> Melbourne</div>
-        <small>Cool &amp; clear · pack a light jacket</small>
-      </div>
+      <div class="side-foot"><div class="wx"><span class="t">❄️ 13°</span> Melbourne</div>
+        <small>July = winter down under · pack warm</small></div>
     </aside>
 
     <section class="card map-card">
-      <div class="card-h">
-        <h2><span class="ico">🗺️</span> Australia's Map</h2>
-        <div class="addbar" id="addbar">
-          <span class="lab">Add place:</span>
+      <div class="card-h"><h2><span class="ico">🗺️</span> Australia's Map</h2>
+        <div class="addbar" id="addbar"><span class="lab">Add place:</span>
           <button class="addbtn-m" data-cat="eat">🍽️ Eat</button>
           <button class="addbtn-m" data-cat="stay">🏠 Live</button>
           <button class="addbtn-m" data-cat="see">📷 Sightsee</button>
@@ -285,44 +306,27 @@
           <button class="addbtn-m" data-cat="other">📌 Other</button>
         </div>
       </div>
-      <div class="map-wrap">
-        <div id="map"></div>
-        <div class="maphint" id="maphint">Click the map to drop your pin</div>
-      </div>
+      <div class="map-wrap"><div id="map"></div><div class="maphint" id="maphint">Click the map to drop your pin</div></div>
     </section>
 
     <section class="card budget-card">
-      <div class="card-h">
-        <h2><span class="ico">💰</span> Financial Budget</h2>
-        <div class="chip" style="box-shadow:none">AUD 🇦🇺</div>
-      </div>
-      <div class="card-b">
-        <div class="bud-top">
-          <div class="bud-total">
-            <div class="lab">Total trip budget</div>
-            <div class="num">$9,200</div>
-            <div class="sub">$2,300 / person · 14 days</div>
-          </div>
-          <div class="bud-meta">
-            <div class="row"><span>Spent so far</span><span>$3,640</span></div>
-            <div class="barwrap"><i style="width:40%;background:linear-gradient(90deg,var(--orange),var(--coral))"></i></div>
-            <div class="row"><span>Remaining</span><span>$5,560</span></div>
-            <div class="barwrap"><i style="width:60%;background:linear-gradient(90deg,var(--green),#B5D6BC)"></i></div>
-          </div>
-        </div>
-        <div class="cats" id="cats"></div>
-      </div>
+      <div class="card-h"><h2><span class="ico">💰</span> Financial Budget</h2>
+        <button class="btn-ghost btn-sm" id="budEdit">✏️ Edit</button></div>
+      <div class="card-b" id="budBody"></div>
     </section>
 
     <section class="card cal-card">
-      <div class="card-h">
-        <h2><span class="ico">📅</span> Calendar</h2>
+      <div class="card-h"><h2><span class="ico">📅</span> Calendar</h2>
         <div class="cal-nav"><button id="calPrev">‹</button>
           <span id="calLabel" style="font-weight:800;font-size:13px;min-width:92px;text-align:center"></span>
           <button id="calNext">›</button></div>
       </div>
       <div class="card-b">
         <div class="cal-grid" id="cal"></div>
+        <div class="cal-dates">
+          <label>Start date<input type="date" id="tripStart" /></label>
+          <label>End date<input type="date" id="tripEnd" /></label>
+        </div>
         <div class="cal-legend">
           <span><i class="sw" style="background:var(--orange)"></i> Travel day</span>
           <span><i class="sw" style="background:var(--orange-tint)"></i> On trip</span>
@@ -337,290 +341,391 @@
     </section>
   </div>
 
-  <div class="mock-note"><span class="dotlive"></span> Live · pins &amp; logins shared across the crew</div>
+  <div class="mock-note"><span class="dotlive"></span> Editable demo · saved in your browser</div>
   </div>
 
-  <!-- DRAWER -->
   <div class="scrim" id="scrim"></div>
   <aside class="drawer" id="drawer">
-    <div class="drawer-h">
-      <div class="dico" id="drawerIco">🗺️</div>
-      <div><h2 id="drawerTitle">Itinerary</h2><p id="drawerSub">Day-by-day plan</p></div>
-      <button class="x" id="drawerClose">✕</button>
-    </div>
+    <div class="drawer-h"><div class="dico" id="drawerIco">🗺️</div>
+      <div><h2 id="drawerTitle">Itinerary</h2><p id="drawerSub"></p></div>
+      <button class="x" id="drawerClose">✕</button></div>
     <div class="drawer-b" id="drawerBody"></div>
   </aside>
 
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+  integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
 <script>
-/* ===================== API helpers ===================== */
-const TOKEN_KEY='e2a_token', NAME_KEY='e2a_name';
-const getToken=()=>localStorage.getItem(TOKEN_KEY);
-const authHeaders=()=>({'Content-Type':'application/json','Authorization':'Bearer '+(getToken()||'')});
-async function api(path,opts={}){
-  const r=await fetch(path,opts);
-  let j={}; try{j=await r.json();}catch{}
-  return {ok:r.ok,status:r.status,data:j};
-}
+/* ===== constants ===== */
+const DRIVE_URL='https://drive.google.com/drive/folders/1zrDoGH6WSDBiYb492FEmqoc7bmUHkNBS?usp=drive_link';
+const FX_AUD_SGD=0.86; // approx static rate; AUD -> SGD
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
-/* ===================== AUTH ===================== */
-const authEl=document.getElementById('auth'), appEl=document.getElementById('app');
-document.getElementById('tabReg').onclick=()=>switchTab('reg');
-document.getElementById('tabLogin').onclick=()=>switchTab('login');
-function switchTab(t){
-  const reg=t==='reg';
-  document.getElementById('tabReg').classList.toggle('active',reg);
-  document.getElementById('tabLogin').classList.toggle('active',!reg);
-  document.getElementById('regForm').classList.toggle('hidden',!reg);
-  document.getElementById('loginForm').classList.toggle('hidden',reg);
-  document.getElementById('authSub').textContent=reg?'Create an account to start planning':'Welcome back — log in to continue';
-  document.getElementById('regMsg').textContent='';document.getElementById('logMsg').textContent='';
-}
-const onlyDigits=e=>{e.target.value=e.target.value.replace(/\D/g,'').slice(0,6);};
-['regPin','regPin2','logPin'].forEach(id=>document.getElementById(id).addEventListener('input',onlyDigits));
+/* ===== store (localStorage) ===== */
+const store=(k,def)=>{try{const v=localStorage.getItem(k);return v==null?def:JSON.parse(v);}catch{return def;}};
+const save=(k,v)=>localStorage.setItem(k,JSON.stringify(v));
 
-document.getElementById('regForm').addEventListener('submit',async e=>{
-  e.preventDefault();
-  const name=document.getElementById('regName').value.trim();
-  const pin=document.getElementById('regPin').value, pin2=document.getElementById('regPin2').value;
-  const msg=document.getElementById('regMsg'), btn=document.getElementById('regBtn');
-  if(name.length<2){msg.textContent='Enter your name.';return;}
-  if(!/^\d{6}$/.test(pin)){msg.textContent='Password must be exactly 6 digits.';return;}
-  if(pin!==pin2){msg.textContent='Passwords do not match.';return;}
-  btn.disabled=true;btn.textContent='Creating…';msg.textContent='';
-  const {ok,data}=await api('/api/register',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name,pin})});
-  btn.disabled=false;btn.textContent='Create account';
-  if(!ok){msg.textContent=data.error||'Could not register.';return;}
-  localStorage.setItem(TOKEN_KEY,data.token);localStorage.setItem(NAME_KEY,data.name);enterApp(data.name);
-});
-document.getElementById('loginForm').addEventListener('submit',async e=>{
-  e.preventDefault();
-  const name=document.getElementById('logName').value.trim(), pin=document.getElementById('logPin').value;
-  const msg=document.getElementById('logMsg'), btn=document.getElementById('logBtn');
-  if(!name||!/^\d{6}$/.test(pin)){msg.textContent='Enter your name and 6-digit password.';return;}
-  btn.disabled=true;btn.textContent='Logging in…';msg.textContent='';
-  const {ok,data}=await api('/api/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name,pin})});
-  btn.disabled=false;btn.textContent='Log in';
-  if(!ok){msg.textContent=data.error||'Could not log in.';return;} // no retry limit
-  localStorage.setItem(TOKEN_KEY,data.token);localStorage.setItem(NAME_KEY,data.name);enterApp(data.name);
-});
-document.getElementById('logoutBtn').onclick=()=>{localStorage.removeItem(TOKEN_KEY);localStorage.removeItem(NAME_KEY);location.reload();};
-window.__forceLogout=()=>{localStorage.removeItem(TOKEN_KEY);localStorage.removeItem(NAME_KEY);location.reload();};
-
-function enterApp(name){
-  authEl.classList.add('hidden'); appEl.classList.remove('hidden');
-  document.getElementById('userName').textContent=name;
-  if(!window.__appInit){window.__appInit=true; initApp();}
-}
-(function boot(){
-  const tok=getToken(), name=localStorage.getItem(NAME_KEY);
-  if(tok&&name) enterApp(name); else switchTab('reg');
-})();
-
-/* ===================== APP ===================== */
-function initApp(){
-  initWidgets();   // budget, calendar, upcoming, drawers (these never fail)
-  initMap();       // google maps + shared pins (async)
-}
-
-/* ---- Google Maps + shared pins ---- */
-const CATS_MAP={
-  eat:{e:'🍽️',c:'#FF9E64',label:'Eat'}, stay:{e:'🏠',c:'#E98BA8',label:'Live'},
-  see:{e:'📷',c:'#6CA8C9',label:'Sightseeing'}, shop:{e:'🛍️',c:'#B79BD1',label:'Shopping'},
-  other:{e:'📌',c:'#8DB596',label:'Other'}
-};
-function mapMsg(html){const el=document.getElementById('map');if(el)el.innerHTML=`<div class="map-msg">${html}</div>`;}
-function loadMaps(key){
-  return new Promise((resolve,reject)=>{
-    if(window.google&&window.google.maps)return resolve();
-    window.__mapsReady=()=>resolve();
-    const s=document.createElement('script');
-    s.src=`https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(key)}&libraries=marker&v=weekly&loading=async&callback=__mapsReady`;
-    s.async=true;s.onerror=()=>reject(new Error('script error'));
-    document.head.appendChild(s);
-  });
-}
-async function initMap(){
-  let cfg={};
-  try{cfg=(await api('/api/config')).data;}catch{}
-  if(!cfg||!cfg.mapsKey){mapMsg('🗺️ Google Maps isn\'t configured yet.<small>Add a Google Maps API key and refresh.</small>');return;}
-  try{await loadMaps(cfg.mapsKey);}catch(e){mapMsg('🗺️ Map failed to load.<small>Check the API key / billing and refresh.</small>');return;}
-
-  const MELB={lat:-37.8136,lng:144.9631};
-  const map=new google.maps.Map(document.getElementById('map'),{
-    center:MELB,zoom:6,mapId:'DEMO_MAP_ID',
-    mapTypeControl:false,streetViewControl:false,fullscreenControl:true,clickableIcons:false
-  });
-  window.__map=map;
-  const AdvMarker=google.maps.marker.AdvancedMarkerElement;
-  const iw=new google.maps.InfoWindow();
-
-  // Melbourne start/end flag
-  const flagEl=document.createElement('div');flagEl.className='gflag';flagEl.textContent='🏁';
-  const flagMk=new AdvMarker({map,position:MELB,content:flagEl,title:'Melbourne — start/end',zIndex:9999});
-  flagMk.addListener('click',()=>{iw.setContent('<div class="pop"><div class="k">Start / End point</div><h4>Melbourne 🏁</h4></div>');iw.open({map,anchor:flagMk});});
-
-  const markers={};
-  function catEl(cat){const m=CATS_MAP[cat]||CATS_MAP.other;const d=document.createElement('div');
-    d.className='gmk';d.style.background=m.c;d.innerHTML=`<span>${m.e}</span>`;return d;}
-  function addMarker(p){
-    const mk=new AdvMarker({map,position:{lat:p.lat,lng:p.lng},content:catEl(p.cat),title:p.name});
-    mk.addListener('click',()=>{const c=CATS_MAP[p.cat]||CATS_MAP.other;
-      iw.setContent(`<div class="pop"><div class="k">${c.e} ${c.label}</div><h4>${escapeHtml(p.name)}</h4>
-        <div class="by">added by ${escapeHtml(p.created_by||'someone')}</div>
-        <button class="del" onclick="window.__delPlace('${p.id}')">Remove</button></div>`);
-      iw.open({map,anchor:mk});});
-    markers[p.id]=mk;
-  }
-  function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
-
-  // load existing shared pins
-  const res=await api('/api/places',{headers:authHeaders()});
-  if(res.status===401){window.__forceLogout();return;}
-  (res.data.places||[]).forEach(addMarker);
-
-  window.__delPlace=async id=>{
-    const r=await api('/api/places?id='+encodeURIComponent(id),{method:'DELETE',headers:authHeaders()});
-    if(r.ok&&markers[id]){markers[id].map=null;delete markers[id];iw.close();}
-  };
-
-  // add mode
-  let addCat=null;
-  const hint=document.getElementById('maphint');
-  function resetAdd(){addCat=null;document.querySelectorAll('.addbtn-m').forEach(x=>x.classList.remove('active'));hint.classList.remove('on');}
-  document.querySelectorAll('.addbtn-m').forEach(b=>{
-    b.addEventListener('click',()=>{
-      const cat=b.dataset.cat;
-      if(addCat===cat){resetAdd();return;}
-      addCat=cat;document.querySelectorAll('.addbtn-m').forEach(x=>x.classList.remove('active'));
-      b.classList.add('active');hint.textContent=`Click the map to drop a ${CATS_MAP[cat].label} pin`;hint.classList.add('on');
-    });
-  });
-  map.addListener('click',async e=>{
-    if(!addCat)return;
-    const label=CATS_MAP[addCat].label, cat=addCat;
-    const name=prompt(`Name this ${label} spot:`,'');
-    resetAdd();
-    if(name===null||name.trim()==='')return;
-    const body={cat,name:name.trim(),lat:e.latLng.lat(),lng:e.latLng.lng()};
-    const r=await api('/api/places',{method:'POST',headers:authHeaders(),body:JSON.stringify(body)});
-    if(r.status===401){window.__forceLogout();return;}
-    if(r.ok&&r.data.place){addMarker(r.data.place);markers[r.data.place.id] && google.maps.event.trigger(markers[r.data.place.id],'click');}
-    else alert(r.data.error||'Could not save place.');
-  });
-}
-
-/* ---- Budget / Upcoming / Calendar / Drawers (demo widgets) ---- */
-function initWidgets(){
-  const CATS=[
+const DEFAULTS={
+  budget:{total:9200,spent:3640,cats:[
     {e:'✈️',name:'Flights',amt:2800,color:'var(--coral)'},
     {e:'🏨',name:'Accommodation',amt:2400,color:'var(--orange)'},
     {e:'🚗',name:'Car & fuel',amt:1300,color:'var(--green)'},
     {e:'🍽️',name:'Food & dining',amt:1400,color:'var(--teal)'},
     {e:'🎟️',name:'Activities',amt:900,color:'var(--pink)'},
-    {e:'🛍️',name:'Misc & shopping',amt:400,color:'var(--orange-soft)'},
-  ];
-  const total=CATS.reduce((s,c)=>s+c.amt,0);
-  document.getElementById('cats').innerHTML=CATS.map(c=>{const pct=Math.round(c.amt/total*100);
-    return `<div class="cat"><div class="top"><span class="lbl"><span class="e">${c.e}</span>${c.name}</span>
-      <span class="amt">$${c.amt.toLocaleString()} · ${pct}%</span></div>
-      <div class="barwrap"><i style="width:${pct}%;background:${c.color}"></i></div></div>`;}).join('');
+    {e:'🛍️',name:'Misc',amt:400,color:'var(--orange-soft)'}]},
+  trip:{start:'2028-07-04',end:'2028-07-18'},
+  itinerary:[
+    {id:'i1',date:'2028-07-04',activity:'Arrive Melbourne, pick up rental car',nextDay:'Great Ocean Road drive',start:'14:00',end:'18:00',area:'Melbourne CBD',duration:'4h',mustSee:true},
+    {id:'i2',date:'2028-07-05',activity:'Great Ocean Road – Twelve Apostles',nextDay:'Grampians day hike',start:'08:00',end:'19:00',area:'Great Ocean Road',duration:'11h',mustSee:true}],
+  accom:[
+    {id:'a1',name:'Harbour View Hotel',location:'Melbourne CBD',start:'2028-07-04',end:'2028-07-07',cost:210,voters:[]},
+    {id:'a2',name:'Laneway Boutique Stay',location:'Southbank',start:'2028-07-04',end:'2028-07-07',cost:185,voters:[]},
+    {id:'a3',name:'Riverside Apartments',location:'Docklands',start:'2028-07-04',end:'2028-07-07',cost:170,voters:[]}],
+  cars:[
+    {id:'c1',type:'Family',model:'Toyota RAV4',costAud:75,mileage:'Unlimited km',petrol:'55 L',trans:'Hybrid',pax:5},
+    {id:'c2',type:'Sedan',model:'Toyota Corolla',costAud:55,mileage:'Unlimited km',petrol:'50 L',trans:'Auto',pax:5},
+    {id:'c3',type:'Luxury',model:'BMW 5 Series',costAud:140,mileage:'200 km/day',petrol:'60 L',trans:'Auto',pax:5}],
+  flights:[
+    {id:'f1',air:'Singapore Airlines',no:'SQ227',from:'SIN',to:'MEL',dep:'01:25',arr:'11:20',st:'ontime',stl:'On time'},
+    {id:'f2',air:'Qatar Airways',no:'QR904',from:'DOH',to:'MEL',dep:'20:15',arr:'17:40',st:'boarding',stl:'Boarding'}]
+};
+const DB={
+  budget:store('e2a_budget',DEFAULTS.budget),
+  trip:store('e2a_trip',DEFAULTS.trip),
+  itinerary:store('e2a_itinerary',DEFAULTS.itinerary),
+  accom:store('e2a_accom',DEFAULTS.accom),
+  cars:store('e2a_cars',DEFAULTS.cars),
+  flights:store('e2a_flights',DEFAULTS.flights)
+};
+const persist=k=>save('e2a_'+(k==='accom'?'accom':k),DB[k]);
+const uid=p=>p+Date.now().toString(36)+Math.floor(Math.random()*1e3);
 
-  const UPCOMING=[
-    {d:'10',m:'Mar',h:'Depart Melbourne 🏁',p:'Road trip begins',tag:'poi',t:'Travel'},
-    {d:'11',m:'Mar',h:'Great Ocean Road',p:'12 Apostles',tag:'poi',t:'Sight'},
-    {d:'13',m:'Mar',h:'Pick up rental car',p:'MEL airport',tag:'car',t:'Car'},
-    {d:'16',m:'Mar',h:'Fly to Sydney',p:'Harbour stay',tag:'hotel',t:'Hotel'},
-    {d:'24',m:'Mar',h:'Return to Melbourne 🏁',p:'Trip ends',tag:'poi',t:'Travel'},
-  ];
-  document.getElementById('up').innerHTML=UPCOMING.map(u=>`<div class="up">
-    <div class="when"><div class="d">${u.d}</div><div class="m">${u.m}</div></div>
-    <div class="body"><h4>${u.h}</h4><p>${u.p}</p></div><span class="tag ${u.tag}">${u.t}</span></div>`).join('');
+/* ===== AUTH (client-side demo) ===== */
+const USERS_KEY='e2a_users_v1',SESSION_KEY='e2a_session_v1';
+const getUsers=()=>store(USERS_KEY,{});
+let CURRENT_USER='';
+const authEl=document.getElementById('auth'),appEl=document.getElementById('app');
+document.getElementById('tabReg').onclick=()=>switchTab('reg');
+document.getElementById('tabLogin').onclick=()=>switchTab('login');
+function switchTab(t){const reg=t==='reg';
+  document.getElementById('tabReg').classList.toggle('active',reg);
+  document.getElementById('tabLogin').classList.toggle('active',!reg);
+  document.getElementById('regForm').classList.toggle('hidden',!reg);
+  document.getElementById('loginForm').classList.toggle('hidden',reg);
+  document.getElementById('authSub').textContent=reg?'Create an account to start planning':'Welcome back — log in to continue';
+  document.getElementById('regMsg').textContent='';document.getElementById('logMsg').textContent='';}
+const onlyDigits=e=>{e.target.value=e.target.value.replace(/\D/g,'').slice(0,6);};
+['regPin','regPin2','logPin'].forEach(id=>document.getElementById(id).addEventListener('input',onlyDigits));
+document.getElementById('regForm').addEventListener('submit',e=>{e.preventDefault();
+  const name=document.getElementById('regName').value.trim();
+  const pin=document.getElementById('regPin').value,pin2=document.getElementById('regPin2').value,msg=document.getElementById('regMsg');
+  if(name.length<2)return msg.textContent='Enter your name.';
+  if(!/^\d{6}$/.test(pin))return msg.textContent='Password must be exactly 6 digits.';
+  if(pin!==pin2)return msg.textContent='Passwords do not match.';
+  const users=getUsers(),key=name.toLowerCase();
+  if(users[key])return msg.textContent='That name is already registered — log in instead.';
+  users[key]={name,pin};save(USERS_KEY,users);save(SESSION_KEY,key);enterApp(name);});
+document.getElementById('loginForm').addEventListener('submit',e=>{e.preventDefault();
+  const name=document.getElementById('logName').value.trim(),pin=document.getElementById('logPin').value,msg=document.getElementById('logMsg');
+  const users=getUsers(),key=name.toLowerCase();
+  if(!users[key])return msg.textContent='No account with that name. Register first.';
+  if(users[key].pin!==pin)return msg.textContent='Wrong 6-digit password. Try again.';
+  save(SESSION_KEY,key);enterApp(users[key].name);});
+document.getElementById('logoutBtn').onclick=()=>{localStorage.removeItem(SESSION_KEY);location.reload();};
+function enterApp(name){CURRENT_USER=name;authEl.classList.add('hidden');appEl.classList.remove('hidden');
+  document.getElementById('userName').textContent=name;
+  if(!window.__init){window.__init=true;initApp();}
+  setTimeout(()=>{if(window.__map)window.__map.invalidateSize();},150);}
+(function boot(){const s=store(SESSION_KEY,null),users=getUsers();
+  if(s&&users[s])enterApp(users[s].name);else switchTab(Object.keys(users).length?'login':'reg');})();
 
+/* ===== date helpers ===== */
+const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const MONL=['January','February','March','April','May','June','July','August','September','October','November','December'];
+function parseD(s){if(!s)return null;const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d);}
+function fmtRange(a,b){const A=parseD(a),B=parseD(b);if(!A||!B)return '—';
+  return `${MON[A.getMonth()]} ${A.getDate()} – ${MON[B.getMonth()]} ${B.getDate()}, ${B.getFullYear()}`;}
+
+/* ===== APP ===== */
+function initApp(){initMap();renderBudget();initBudgetEdit();initDates();renderCalendar();renderUpcoming();refreshCounts();initNav();updateTripChip();}
+
+function updateTripChip(){document.getElementById('tripChip').textContent=fmtRange(DB.trip.start,DB.trip.end);}
+function refreshCounts(){document.getElementById('c-itinerary').textContent=DB.itinerary.length;
+  document.getElementById('c-accom').textContent=DB.accom.length;document.getElementById('c-cars').textContent=DB.cars.length;}
+
+/* ---- MAP ---- */
+const CATS_MAP={eat:{e:'🍽️',c:'#FF9E64',label:'Eat'},stay:{e:'🏠',c:'#E98BA8',label:'Live'},
+  see:{e:'📷',c:'#6CA8C9',label:'Sightseeing'},shop:{e:'🛍️',c:'#B79BD1',label:'Shopping'},other:{e:'📌',c:'#8DB596',label:'Other'}};
+function initMap(){
+  try{
+    if(typeof L==='undefined')throw new Error('Leaflet not loaded');
+    const MELB=[-37.8136,144.9631];
+    const map=L.map('map',{zoomControl:true,scrollWheelZoom:true}).setView(MELB,6);window.__map=map;
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap contributors'}).addTo(map);
+    const flagIcon=L.divIcon({className:'',html:'<div style="font-size:30px;filter:drop-shadow(0 2px 3px rgba(0,0,0,.4))">🏁</div>',iconSize:[30,30],iconAnchor:[6,28],popupAnchor:[8,-24]});
+    L.marker(MELB,{icon:flagIcon,zIndexOffset:1000}).addTo(map).bindPopup('<div class="pop"><div class="k">Start / End point</div><h4>Melbourne 🏁</h4></div>');
+    let places=store('e2a_places_v1',[]);const savePl=()=>save('e2a_places_v1',places);const markers={};
+    const mkIcon=cat=>{const m=CATS_MAP[cat]||CATS_MAP.other;return L.divIcon({className:'',html:`<div class="mk" style="background:${m.c}"><span>${m.e}</span></div>`,iconSize:[30,30],iconAnchor:[15,28],popupAnchor:[0,-26]});};
+    function renderPlace(p){const m=L.marker([p.lat,p.lng],{icon:mkIcon(p.cat)}).addTo(map);const c=CATS_MAP[p.cat]||CATS_MAP.other;
+      m.bindPopup(`<div class="pop"><div class="k">${c.e} ${c.label}</div><h4>${esc(p.name)}</h4><button class="del" onclick="window.__delPlace('${p.id}')">Remove</button></div>`);markers[p.id]=m;}
+    places.forEach(renderPlace);
+    window.__delPlace=id=>{if(markers[id]){map.removeLayer(markers[id]);delete markers[id];}places=places.filter(p=>p.id!==id);savePl();};
+    let addCat=null;const hint=document.getElementById('maphint');
+    const reset=()=>{addCat=null;document.querySelectorAll('.addbtn-m').forEach(x=>x.classList.remove('active'));hint.classList.remove('on');};
+    document.querySelectorAll('.addbtn-m').forEach(b=>b.addEventListener('click',()=>{const cat=b.dataset.cat;
+      if(addCat===cat)return reset();addCat=cat;document.querySelectorAll('.addbtn-m').forEach(x=>x.classList.remove('active'));
+      b.classList.add('active');hint.textContent=`Click the map to drop a ${CATS_MAP[cat].label} pin`;hint.classList.add('on');}));
+    map.on('click',e=>{if(!addCat)return;const name=prompt(`Name this ${CATS_MAP[addCat].label} spot:`,'');
+      if(name&&name.trim()){const p={id:uid('p'),cat:addCat,name:name.trim(),lat:e.latlng.lat,lng:e.latlng.lng};places.push(p);savePl();renderPlace(p);markers[p.id].openPopup();}reset();});
+    setTimeout(()=>map.invalidateSize(),200);window.addEventListener('resize',()=>map.invalidateSize());
+  }catch(err){document.getElementById('map').innerHTML='<div class="map-msg">🗺️ Map couldn\'t load.<br><span style="font-weight:600;font-size:12px">Check connection &amp; refresh.</span></div>';}
+}
+
+/* ---- BUDGET (editable) ---- */
+let budEditing=false;
+function initBudgetEdit(){document.getElementById('budEdit').onclick=()=>{budEditing=!budEditing;
+  document.getElementById('budEdit').textContent=budEditing?'✓ Done':'✏️ Edit';renderBudget();};}
+function renderBudget(){
+  const b=DB.budget,total=b.cats.reduce((s,c)=>s+(+c.amt||0),0);
+  const spent=b.spent,remain=(b.total||total)-spent;const pctSpent=Math.min(100,Math.round(spent/(b.total||total||1)*100));
+  const body=document.getElementById('budBody');
+  const topTotal=budEditing
+    ? `<div class="num"><input type="number" id="bTotal" value="${b.total}" /></div>`
+    : `<div class="num">$${(b.total||total).toLocaleString()}</div>`;
+  const topSpent=budEditing
+    ? `<div class="row"><span>Spent</span><input type="number" id="bSpent" value="${b.spent}" style="width:110px;border:1px solid var(--line);border-radius:8px;padding:4px 7px;font-family:inherit"/></div>`
+    : `<div class="row"><span>Spent so far</span><span>$${spent.toLocaleString()}</span></div>`;
+  let html=`<div class="bud-top">
+    <div class="bud-total"><div class="lab">Total trip budget</div>${topTotal}<div class="sub">AUD · shared pool</div></div>
+    <div class="bud-meta">${topSpent}
+      <div class="barwrap"><i style="width:${pctSpent}%;background:linear-gradient(90deg,var(--orange),var(--coral))"></i></div>
+      <div class="row"><span>Remaining</span><span>$${remain.toLocaleString()}</span></div>
+      <div class="barwrap"><i style="width:${100-pctSpent}%;background:linear-gradient(90deg,var(--green),#B5D6BC)"></i></div>
+    </div></div><div class="cats">`;
+  b.cats.forEach((c,i)=>{const pct=Math.round((+c.amt||0)/(total||1)*100);
+    if(budEditing){
+      html+=`<div class="cat"><div class="top"><span class="lbl"><span class="e">${c.e}</span>
+        <input data-ci="${i}" class="bcat-name" value="${esc(c.name)}" style="width:120px"/></span>
+        <span style="display:flex;gap:6px;align-items:center"><input type="number" data-ci="${i}" class="bcat-amt" value="${c.amt}" style="width:90px;border:1px solid var(--line);border-radius:8px;padding:4px 7px;font-family:inherit"/>
+        <button class="del btn-sm" style="position:static;background:#FBE6EE;color:var(--pink);border:none;border-radius:7px;width:26px;height:26px;cursor:pointer;font-weight:800" onclick="window.__delCat(${i})">✕</button></span></div></div>`;
+    }else{
+      html+=`<div class="cat"><div class="top"><span class="lbl"><span class="e">${c.e}</span>${esc(c.name)}</span>
+        <span class="amt">$${(+c.amt||0).toLocaleString()} · ${pct}%</span></div>
+        <div class="barwrap"><i style="width:${pct}%;background:${c.color}"></i></div></div>`;
+    }});
+  html+='</div>';
+  if(budEditing)html+=`<div style="display:flex;gap:8px;margin-top:12px"><button class="btn-ghost btn-sm" onclick="window.__addCat()">+ Category</button>
+    <button class="btn btn-sm" onclick="window.__saveBudget()">Save budget</button></div>`;
+  body.innerHTML=html;
+}
+window.__delCat=i=>{DB.budget.cats.splice(i,1);persist('budget');renderBudget();};
+window.__addCat=()=>{DB.budget.cats.push({e:'•',name:'New item',amt:0,color:'var(--purple)'});persist('budget');renderBudget();};
+window.__saveBudget=()=>{const b=DB.budget;
+  const t=document.getElementById('bTotal');if(t)b.total=+t.value||0;
+  const s=document.getElementById('bSpent');if(s)b.spent=+s.value||0;
+  document.querySelectorAll('.bcat-name').forEach(el=>{b.cats[+el.dataset.ci].name=el.value;});
+  document.querySelectorAll('.bcat-amt').forEach(el=>{b.cats[+el.dataset.ci].amt=+el.value||0;});
+  persist('budget');budEditing=false;document.getElementById('budEdit').textContent='✏️ Edit';renderBudget();};
+
+/* ---- CALENDAR (editable dates) ---- */
+let calY,calM;
+function initDates(){const s=parseD(DB.trip.start)||new Date(2028,6,4);calY=s.getFullYear();calM=s.getMonth();
+  document.getElementById('tripStart').value=DB.trip.start;document.getElementById('tripEnd').value=DB.trip.end;
+  document.getElementById('tripStart').onchange=e=>{DB.trip.start=e.target.value;persist('trip');const d=parseD(DB.trip.start);if(d){calY=d.getFullYear();calM=d.getMonth();}renderCalendar();renderUpcoming();updateTripChip();};
+  document.getElementById('tripEnd').onchange=e=>{DB.trip.end=e.target.value;persist('trip');renderCalendar();renderUpcoming();updateTripChip();};
+  document.getElementById('calPrev').onclick=()=>{calM--;if(calM<0){calM=11;calY--;}renderCalendar();};
+  document.getElementById('calNext').onclick=()=>{calM++;if(calM>11){calM=0;calY++;}renderCalendar();};}
+function renderCalendar(){
   const DOW=['S','M','T','W','T','F','S'];
-  const MON=['January','February','March','April','May','June','July','August','September','October','November','December'];
-  const TRIP_START=new Date(2026,2,10),TRIP_END=new Date(2026,2,24),ACTS={2026:{2:[11,13,16,19,22]}};
-  let calY=2026,calM=2;
-  const sameDay=(a,b)=>a.getFullYear()===b.getFullYear()&&a.getMonth()===b.getMonth()&&a.getDate()===b.getDate();
-  function renderCal(){
-    document.getElementById('calLabel').textContent=`${MON[calM]} ${calY}`;
-    const first=new Date(calY,calM,1),start=first.getDay(),days=new Date(calY,calM+1,0).getDate(),prevDays=new Date(calY,calM,0).getDate();
-    let html=DOW.map(d=>`<div class="dow">${d}</div>`).join('');
-    for(let i=0;i<start;i++)html+=`<div class="d mut">${prevDays-start+1+i}</div>`;
-    const acts=(ACTS[calY]&&ACTS[calY][calM])||[];
-    for(let d=1;d<=days;d++){const cur=new Date(calY,calM,d);let cls='d';
-      if(cur>=TRIP_START&&cur<=TRIP_END)cls+=' trip';
-      if(sameDay(cur,TRIP_START)||sameDay(cur,TRIP_END))cls='d edge';
-      if(acts.includes(d))cls+=' dotm';html+=`<div class="${cls}">${d}</div>`;}
-    const cells=start+days,tail=(7-cells%7)%7;for(let i=1;i<=tail;i++)html+=`<div class="d mut">${i}</div>`;
-    document.getElementById('cal').innerHTML=html;
-  }
-  document.getElementById('calPrev').onclick=()=>{calM--;if(calM<0){calM=11;calY--;}renderCal();};
-  document.getElementById('calNext').onclick=()=>{calM++;if(calM>11){calM=0;calY++;}renderCal();};
-  renderCal();
+  document.getElementById('calLabel').textContent=`${MONL[calM]} ${calY}`;
+  const ts=parseD(DB.trip.start),te=parseD(DB.trip.end);
+  const first=new Date(calY,calM,1),start=first.getDay(),days=new Date(calY,calM+1,0).getDate(),prevDays=new Date(calY,calM,0).getDate();
+  const actDays=DB.itinerary.filter(i=>{const d=parseD(i.date);return d&&d.getFullYear()===calY&&d.getMonth()===calM;}).map(i=>parseD(i.date).getDate());
+  const sd=(a,b)=>a&&b&&a.getTime()===b.getTime();
+  let html=DOW.map(d=>`<div class="dow">${d}</div>`).join('');
+  for(let i=0;i<start;i++)html+=`<div class="d mut">${prevDays-start+1+i}</div>`;
+  for(let d=1;d<=days;d++){const cur=new Date(calY,calM,d);let cls='d';
+    if(ts&&te&&cur>=ts&&cur<=te)cls+=' trip';
+    if(sd(cur,ts)||sd(cur,te))cls='d edge';
+    if(actDays.includes(d))cls+=' dotm';html+=`<div class="${cls}">${d}</div>`;}
+  const cells=start+days,tail=(7-cells%7)%7;for(let i=1;i<=tail;i++)html+=`<div class="d mut">${i}</div>`;
+  document.getElementById('cal').innerHTML=html;
+}
 
-  function emptyState(ic,title,desc){
-    return `<div class="empty"><div class="e-ic">${ic}</div><h4>${title}</h4><p>${desc}</p>
-      <button class="addbtn" onclick="alert('Editing for this section is coming next — the map pins are already live.')">+ Add item</button></div>`;
-  }
-  const FLIGHTS=[
-    {air:'Singapore Airlines',no:'SQ227',from:'SIN',to:'MEL',dep:'01:25',arr:'11:20',st:'ontime',stl:'On time'},
-    {air:'Qatar Airways',no:'QR904',from:'DOH',to:'MEL',dep:'20:15',arr:'17:40',st:'boarding',stl:'Boarding'},
-    {air:'Singapore Airlines',no:'SQ228',from:'MEL',to:'SIN',dep:'09:00',arr:'14:35',st:'delay',stl:'Delayed 35m'},
-  ];
-  function flightTracker(){
-    const flHtml=FLIGHTS.map(f=>`<div class="fl"><div class="r1"><span class="air">${f.air}</span>
-      <span class="no">${f.no}</span><span class="st ${f.st}">${f.stl}</span></div>
-      <div class="r2"><div class="pt"><div class="c">${f.from}</div><div class="t">${f.dep}</div></div>
-      <div class="mid">✈ ───────</div><div class="pt"><div class="c">${f.to}</div><div class="t">${f.arr}</div></div></div></div>`).join('');
-    return `<div class="ft-note">Live flight data from Booking.com and the airlines needs their paid APIs and can't be pulled straight into a browser. Below are demo flights; the links jump to each official live-status page.</div>
-      <div class="ft-search"><input id="ftInput" type="text" placeholder="Track a flight no. (e.g. SQ227)" autocomplete="off" />
-      <button onclick="window.__trackFlight()">Track</button></div>
-      <div id="ftList">${flHtml}</div>
-      <div class="ft-srcs"><h4>Check live status on</h4>
-        <a class="src" target="_blank" rel="noopener" href="https://flights.booking.com/"><div class="si">🅱️</div>
-          <div><h5>Booking.com Flights</h5><p>Search &amp; track bookings</p></div><span class="go">Open ↗</span></a>
-        <a class="src" target="_blank" rel="noopener" href="https://www.singaporeair.com/en_UK/sg/plan-travel/flight-status/"><div class="si">🇸🇬</div>
-          <div><h5>Singapore Airlines</h5><p>Official flight status</p></div><span class="go">Open ↗</span></a>
-        <a class="src" target="_blank" rel="noopener" href="https://www.qatarairways.com/en/flight-status.html"><div class="si">🇶🇦</div>
-          <div><h5>Qatar Airways</h5><p>Official flight status</p></div><span class="go">Open ↗</span></a>
-      </div>`;
-  }
-  window.__trackFlight=()=>{
-    const v=(document.getElementById('ftInput').value||'').trim().toUpperCase();if(!v)return;
-    const list=document.getElementById('ftList');
-    const air=v.startsWith('SQ')?'Singapore Airlines':v.startsWith('QR')?'Qatar Airways':'Airline';
-    const statuses=[['ontime','On time'],['boarding','Boarding'],['delay','Delayed 20m']];
-    const s=statuses[Math.floor(Math.random()*statuses.length)];
-    list.insertAdjacentHTML('afterbegin',`<div class="fl"><div class="r1"><span class="air">${air}</span>
-      <span class="no">${v}</span><span class="st ${s[0]}">${s[1]}</span></div>
-      <div class="r2"><div class="pt"><div class="c">—</div><div class="t">--:--</div></div>
-      <div class="mid">✈ ───────</div><div class="pt"><div class="c">MEL</div><div class="t">--:--</div></div></div>
-      <div style="font-size:11px;color:var(--ink-soft);font-weight:600;margin-top:7px">Demo result — open an official link above for real status.</div></div>`);
-    document.getElementById('ftInput').value='';
-  };
+/* ---- UPCOMING (from itinerary) ---- */
+function renderUpcoming(){
+  const items=[...DB.itinerary].filter(i=>i.date).sort((a,b)=>a.date.localeCompare(b.date));
+  const el=document.getElementById('up');
+  if(!items.length){el.innerHTML='<div class="empty"><div class="e-ic">🗓️</div><h4>No plans yet</h4><p>Add itinerary items and they show up here.</p></div>';return;}
+  el.innerHTML=items.slice(0,6).map(i=>{const d=parseD(i.date);
+    return `<div class="up"><div class="when"><div class="d">${d.getDate()}</div><div class="m">${MON[d.getMonth()]}</div></div>
+      <div class="body"><h4>${esc(i.activity)}</h4><p>${esc(i.start||'')}${i.end?'–'+esc(i.end):''} · ${esc(i.area||'')}</p></div>
+      ${i.mustSee?'<span class="tag">⭐ Must</span>':''}</div>`;}).join('');
+}
 
-  const DRAWER={
-    itinerary:{ico:'🗺️',title:'Itinerary',sub:'Day-by-day plan',html:()=>emptyState('🗺️','No itinerary yet','Build your day-by-day plan for the trip. Nothing has been added.')},
-    accommodation:{ico:'🏨',title:'Accommodation',sub:'Your stays',html:()=>emptyState('🏨','No accommodation yet','Add the hotels and stays you book here. Nothing has been added.')},
-    cars:{ico:'🚗',title:'Types of Car',sub:'Rental options',html:()=>emptyState('🚗','No cars added yet','Compare rental cars for the road trip here. Nothing has been added.')},
-    files:{ico:'📁',title:'Files',sub:'Shared documents',html:()=>emptyState('📁','No files yet','Upload passports, bookings and vouchers here. Nothing has been added.')},
-    flights:{ico:'✈️',title:'Flight Tracker',sub:'SIA · Qatar · Booking.com',html:flightTracker},
-  };
+/* ===== DRAWERS ===== */
+let currentDrawer=null;
+const DRAWER_META={
+  itinerary:{ico:'🗺️',title:'Itinerary',sub:'Day-by-day plan'},
+  accommodation:{ico:'🏨',title:'Accommodation',sub:'Compare & vote (max 2 votes each)'},
+  cars:{ico:'🚗',title:'Types of Car',sub:'Rental options'},
+  files:{ico:'📁',title:'Files',sub:'Shared documents'},
+  flights:{ico:'✈️',title:'Flight Tracker',sub:'SIA · Qatar · Booking.com'}
+};
+function driveBar(label){return `<div class="drive-bar"><span class="t">${label}</span>
+  <a class="btn-ghost btn-sm" href="${DRIVE_URL}" target="_blank" rel="noopener">Open Drive ↗</a>
+  <button class="btn btn-sm" onclick="window.__drivePull()">⬇ Pull from Drive</button></div>`;}
+window.__drivePull=()=>alert('Google Drive auto-import isn\'t wired yet (needs Drive API access). For now these are editable placeholders — use the forms below, or Open Drive to view files.');
+
+function renderDrawer(){
+  const key=currentDrawer;const body=document.getElementById('drawerBody');
+  if(key==='itinerary')body.innerHTML=viewItinerary();
+  else if(key==='accommodation')body.innerHTML=viewAccom();
+  else if(key==='cars')body.innerHTML=viewCars();
+  else if(key==='files')body.innerHTML=viewFiles();
+  else if(key==='flights')body.innerHTML=viewFlights();
+}
+
+/* ITINERARY */
+function viewItinerary(){
+  const rows=[...DB.itinerary].sort((a,b)=>(a.date||'').localeCompare(b.date||''));
+  let list=rows.map(i=>`<div class="itemcard"><button class="del" onclick="window.__delIt('${i.id}')">✕</button>
+    <h4>${esc(i.activity)||'Untitled'}</h4>
+    <div class="meta">📅 ${esc(i.date)||'—'} · next day: ${esc(i.nextDay)||'—'}</div>
+    <div>${i.start||i.end?`<span class="pill time">🕒 ${esc(i.start)||'?'}–${esc(i.end)||'?'}</span>`:''}
+      ${i.duration?`<span class="pill dur">⏱ ${esc(i.duration)}</span>`:''}
+      ${i.area?`<span class="pill area">📍 ${esc(i.area)}</span>`:''}
+      ${i.mustSee?'<span class="pill must">⭐ Must-see</span>':''}</div></div>`).join('');
+  if(!rows.length)list='<div class="empty"><div class="e-ic">🗺️</div><h4>No itinerary yet</h4><p>Add your first day below.</p></div>';
+  return driveBar('Pull itinerary from the shared Drive, or add manually:')+`
+    <div class="frm">
+      <div class="fr"><label>Upcoming date<input type="date" id="itDate"/></label>
+        <label>Duration<input id="itDur" placeholder="e.g. 3h"/></label></div>
+      <label>Activity for the date<input id="itAct" placeholder="e.g. City walking tour"/></label>
+      <label>Activity for next day<input id="itNext" placeholder="e.g. Day trip to Phillip Island"/></label>
+      <div class="fr"><label>Start time<input type="time" id="itStart"/></label>
+        <label>End time<input type="time" id="itEnd"/></label></div>
+      <label>Area of interest<input id="itArea" placeholder="e.g. St Kilda"/></label>
+      <label class="chk"><input type="checkbox" id="itMust"/> Must-see activity</label>
+      <button class="btn" onclick="window.__addIt()">+ Add to itinerary</button>
+    </div>`+list;
+}
+window.__addIt=()=>{const g=id=>document.getElementById(id);
+  const act=g('itAct').value.trim();if(!act)return alert('Add an activity name.');
+  DB.itinerary.push({id:uid('i'),date:g('itDate').value,activity:act,nextDay:g('itNext').value.trim(),
+    start:g('itStart').value,end:g('itEnd').value,area:g('itArea').value.trim(),duration:g('itDur').value.trim(),mustSee:g('itMust').checked});
+  persist('itinerary');afterChange();};
+window.__delIt=id=>{DB.itinerary=DB.itinerary.filter(i=>i.id!==id);persist('itinerary');afterChange();};
+
+/* ACCOMMODATION + voting */
+function userVoteCount(){return DB.accom.reduce((n,a)=>n+((a.voters||[]).includes(CURRENT_USER)?1:0),0);}
+function viewAccom(){
+  const used=userVoteCount(),canAdd=DB.accom.length<3;
+  const cards=DB.accom.map(a=>{const voted=(a.voters||[]).includes(CURRENT_USER);
+    return `<div class="itemcard"><button class="del" onclick="window.__delAcc('${a.id}')">✕</button>
+      <h4>${esc(a.name)}</h4>
+      <div class="meta">📍 ${esc(a.location)||'—'}<br>📅 ${esc(a.start)||'?'} → ${esc(a.end)||'?'} · 💲${a.cost||0}/night (AUD)</div>
+      <button class="vbtn ${voted?'voted':''}" onclick="window.__vote('${a.id}')">${voted?'✓ Voted (tap to undo)':'👍 Vote'}</button></div>`;}).join('');
+  const ranked=[...DB.accom].sort((x,y)=>(y.voters||[]).length-(x.voters||[]).length);
+  const panel=`<div class="vote-panel"><h5>🗳 Votes</h5>${ranked.map(a=>`<div class="vote-item">
+      <div class="n">${esc(a.name)}</div><div class="l">${esc(a.location)||'—'}</div>
+      <div class="v">${(a.voters||[]).length} vote${(a.voters||[]).length===1?'':'s'}</div></div>`).join('')||'<div class="l">No options.</div>'}</div>`;
+  const form=canAdd?`<div class="frm">
+      <label>Accommodation name<input id="acName" placeholder="e.g. Seaside Motel"/></label>
+      <div class="fr"><label>Location<input id="acLoc" placeholder="e.g. Brighton"/></label>
+        <label>Cost / night (AUD)<input type="number" id="acCost" placeholder="e.g. 180"/></label></div>
+      <div class="fr"><label>Start date<input type="date" id="acStart"/></label>
+        <label>End date<input type="date" id="acEnd"/></label></div>
+      <button class="btn" onclick="window.__addAcc()">+ Add option</button>
+    </div>`:'<div class="count-note">Maximum of 3 accommodation options reached — remove one to add another.</div>';
+  return driveBar('Pull accommodation options from the shared Drive, or add manually:')+
+    `<div class="votes-left">You have used ${used}/2 votes.</div>`+form+
+    `<div class="acc-row"><div class="acc-left">${cards||'<div class="empty"><div class="e-ic">🏨</div><h4>No options yet</h4><p>Add up to 3.</p></div>'}</div>${panel}</div>`;
+}
+window.__addAcc=()=>{if(DB.accom.length>=3)return;const g=id=>document.getElementById(id);
+  const name=g('acName').value.trim();if(!name)return alert('Add an accommodation name.');
+  DB.accom.push({id:uid('a'),name,location:g('acLoc').value.trim(),start:g('acStart').value,end:g('acEnd').value,cost:+g('acCost').value||0,voters:[]});
+  persist('accom');afterChange();};
+window.__delAcc=id=>{DB.accom=DB.accom.filter(a=>a.id!==id);persist('accom');afterChange();};
+window.__vote=id=>{const a=DB.accom.find(x=>x.id===id);if(!a)return;a.voters=a.voters||[];
+  const has=a.voters.includes(CURRENT_USER);
+  if(has){a.voters=a.voters.filter(v=>v!==CURRENT_USER);}        // undo (no double count)
+  else{if(userVoteCount()>=2)return alert('You have used both of your 2 votes. Undo one first.');a.voters.push(CURRENT_USER);}
+  persist('accom');renderDrawer();};
+
+/* CARS */
+function viewCars(){
+  const cards=DB.cars.map(c=>{const sgd=Math.round((+c.costAud||0)*FX_AUD_SGD);
+    return `<div class="itemcard"><button class="del" onclick="window.__delCar('${c.id}')">✕</button>
+      <h4>${esc(c.model)||'Car'} <span style="font-weight:600;color:var(--ink-soft);font-size:12px">· ${esc(c.type)}</span></h4>
+      <div class="meta">💲 <b>A$${c.costAud||0}</b> / day · ≈ S$${sgd} / day</div>
+      <div>${c.trans?`<span class="pill trans">⚙ ${esc(c.trans)}</span>`:''}
+        <span class="pill pax">👥 ${c.pax||'?'} pax</span>
+        ${c.mileage?`<span class="pill area">🛣 ${esc(c.mileage)}</span>`:''}
+        ${c.petrol?`<span class="pill dur">⛽ ${esc(c.petrol)}</span>`:''}</div></div>`;}).join('');
+  return `<div class="frm">
+      <div class="fr"><label>Car type<select id="caType"><option>Sedan</option><option>Family</option><option>Luxury</option><option>SUV</option><option>Others</option></select></label>
+        <label>Model<input id="caModel" placeholder="e.g. Mazda CX-5"/></label></div>
+      <div class="fr"><label>Cost / day (AUD)<input type="number" id="caCost" placeholder="e.g. 80"/></label>
+        <label>Transmission<select id="caTrans"><option>Auto</option><option>Manual</option><option>Hybrid</option><option>EV</option></select></label></div>
+      <div class="fr"><label>Max passengers<input type="number" id="caPax" placeholder="e.g. 5"/></label>
+        <label>Mileage<input id="caMile" placeholder="e.g. Unlimited km"/></label></div>
+      <label>Petrol tank (litres)<input id="caPetrol" placeholder="e.g. 55 L"/></label>
+      <button class="btn" onclick="window.__addCar()">+ Add car</button>
+    </div>`+(cards||'<div class="empty"><div class="e-ic">🚗</div><h4>No cars yet</h4><p>Add rental options above.</p></div>')+
+    `<div class="count-note" style="margin-top:12px">Rates show AUD with an approx. SGD conversion (A$1 ≈ S$${FX_AUD_SGD.toFixed(2)}).</div>`;
+}
+window.__addCar=()=>{const g=id=>document.getElementById(id);const model=g('caModel').value.trim();if(!model)return alert('Add a model name.');
+  DB.cars.push({id:uid('c'),type:g('caType').value,model,costAud:+g('caCost').value||0,trans:g('caTrans').value,pax:+g('caPax').value||0,mileage:g('caMile').value.trim(),petrol:g('caPetrol').value.trim()});
+  persist('cars');afterChange();};
+window.__delCar=id=>{DB.cars=DB.cars.filter(c=>c.id!==id);persist('cars');afterChange();};
+
+/* FILES */
+function viewFiles(){
+  return `<div class="empty"><div class="e-ic">📁</div><h4>Shared trip files</h4>
+    <p>Passports, bookings, vouchers &amp; the packing list live in the crew's Google Drive folder.</p>
+    <a class="btn" href="${DRIVE_URL}" target="_blank" rel="noopener" style="margin-top:12px;text-decoration:none">📂 Open Google Drive folder ↗</a></div>
+    <div class="count-note" style="text-align:center;margin-top:8px">Opens in a new tab.</div>`;
+}
+
+/* FLIGHTS (editable) */
+function viewFlights(){
+  const list=DB.flights.map(f=>`<div class="fl"><button class="del" onclick="window.__delFl('${f.id}')">✕</button>
+    <div class="r1"><span class="air">${esc(f.air)}</span><span class="no">${esc(f.no)}</span><span class="st ${f.st}">${esc(f.stl)}</span></div>
+    <div class="r2"><div class="pt"><div class="c">${esc(f.from)}</div><div class="t">${esc(f.dep)}</div></div>
+    <div class="mid">✈ ───────</div><div class="pt"><div class="c">${esc(f.to)}</div><div class="t">${esc(f.arr)}</div></div></div></div>`).join('');
+  return `<div class="ft-note">Live data from Booking.com / airlines needs their paid APIs (can't run in-browser). Add flights to track manually; the links below open each official live-status page.</div>
+    <div class="frm"><div class="fr"><label>Airline<input id="flAir" placeholder="Singapore Airlines"/></label>
+      <label>Flight no.<input id="flNo" placeholder="SQ227"/></label></div>
+      <div class="fr"><label>From<input id="flFrom" placeholder="SIN"/></label><label>To<input id="flTo" placeholder="MEL"/></label></div>
+      <div class="fr"><label>Depart<input type="time" id="flDep"/></label><label>Arrive<input type="time" id="flArr"/></label></div>
+      <button class="btn" onclick="window.__addFl()">+ Track flight</button></div>
+    ${list||''}
+    <div class="ft-srcs"><h4>Check live status on</h4>
+      <a class="src" target="_blank" rel="noopener" href="https://flights.booking.com/"><div class="si">🅱️</div><div><h5>Booking.com Flights</h5><p>Search &amp; track bookings</p></div><span class="go">Open ↗</span></a>
+      <a class="src" target="_blank" rel="noopener" href="https://www.singaporeair.com/en_UK/sg/plan-travel/flight-status/"><div class="si">🇸🇬</div><div><h5>Singapore Airlines</h5><p>Official flight status</p></div><span class="go">Open ↗</span></a>
+      <a class="src" target="_blank" rel="noopener" href="https://www.qatarairways.com/en/flight-status.html"><div class="si">🇶🇦</div><div><h5>Qatar Airways</h5><p>Official flight status</p></div><span class="go">Open ↗</span></a>
+    </div>`;
+}
+window.__addFl=()=>{const g=id=>document.getElementById(id);const no=g('flNo').value.trim();if(!no)return alert('Add a flight number.');
+  DB.flights.push({id:uid('f'),air:g('flAir').value.trim()||'Airline',no:no.toUpperCase(),from:(g('flFrom').value.trim()||'—').toUpperCase(),to:(g('flTo').value.trim()||'MEL').toUpperCase(),dep:g('flDep').value||'--:--',arr:g('flArr').value||'--:--',st:'ontime',stl:'On time'});
+  persist('flights');renderDrawer();};
+window.__delFl=id=>{DB.flights=DB.flights.filter(f=>f.id!==id);persist('flights');renderDrawer();};
+
+/* shared refresh after drawer edits that affect dashboard */
+function afterChange(){renderDrawer();refreshCounts();renderUpcoming();renderCalendar();}
+
+/* NAV / drawer open-close */
+function initNav(){
   const scrim=document.getElementById('scrim'),drawer=document.getElementById('drawer');
-  function openDrawer(key){const d=DRAWER[key];if(!d)return;
-    document.getElementById('drawerIco').textContent=d.ico;
-    document.getElementById('drawerTitle').textContent=d.title;
-    document.getElementById('drawerSub').textContent=d.sub;
-    document.getElementById('drawerBody').innerHTML=d.html();
-    scrim.classList.add('on');drawer.classList.add('on');}
-  function closeDrawer(){scrim.classList.remove('on');drawer.classList.remove('on');
+  function open(key){currentDrawer=key;const m=DRAWER_META[key];
+    document.getElementById('drawerIco').textContent=m.ico;document.getElementById('drawerTitle').textContent=m.title;
+    document.getElementById('drawerSub').textContent=m.sub;renderDrawer();scrim.classList.add('on');drawer.classList.add('on');}
+  function close(){scrim.classList.remove('on');drawer.classList.remove('on');currentDrawer=null;
     document.querySelectorAll('#nav button').forEach(b=>b.classList.remove('active'));}
-  document.getElementById('nav').addEventListener('click',e=>{const btn=e.target.closest('button');if(!btn)return;
-    document.querySelectorAll('#nav button').forEach(b=>b.classList.remove('active'));
-    btn.classList.add('active');openDrawer(btn.dataset.key);});
-  document.getElementById('drawerClose').onclick=closeDrawer;
-  scrim.onclick=closeDrawer;
-  document.addEventListener('keydown',e=>{if(e.key==='Escape')closeDrawer();});
+  document.getElementById('nav').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+    document.querySelectorAll('#nav button').forEach(x=>x.classList.remove('active'));b.classList.add('active');open(b.dataset.key);});
+  document.getElementById('drawerClose').onclick=close;scrim.onclick=close;
+  document.addEventListener('keydown',e=>{if(e.key==='Escape')close();});
 }
 </script>
 </body>
