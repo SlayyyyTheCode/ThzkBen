@@ -7,8 +7,6 @@
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet" />
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
-  integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
 <style>
   :root{
     --cream:#FFF7F0; --cream-2:#FFF0E4; --panel:#FFFFFF;
@@ -73,10 +71,12 @@
     padding:5px 10px;border-radius:999px;border:1px solid var(--line);background:var(--cream);color:var(--ink);font-family:inherit;transition:.15s}
   .addbtn-m:hover{background:var(--orange-tint)}
   .addbtn-m.active{background:linear-gradient(135deg,var(--orange),var(--orange-soft));color:#fff;border-color:transparent}
-  .maphint{position:absolute;top:60px;left:50%;transform:translateX(-50%);z-index:600;background:var(--ink);color:#fff;
+  .maphint{position:absolute;top:14px;left:50%;transform:translateX(-50%);z-index:600;background:var(--ink);color:#fff;
     font-size:12px;font-weight:700;padding:7px 14px;border-radius:999px;box-shadow:var(--shadow);opacity:0;pointer-events:none;transition:.2s}
   .maphint.on{opacity:.95}
   .map-wrap{position:relative;flex:1;display:flex}
+  .map-msg{display:grid;place-items:center;height:100%;text-align:center;color:var(--ink-soft);font-weight:700;padding:20px}
+  .map-msg small{font-weight:600;font-size:12px;display:block;margin-top:6px}
 
   .budget-card{grid-column:2;grid-row:2}
   .bud-top{display:flex;gap:14px;align-items:stretch;margin-bottom:14px;flex-wrap:wrap}
@@ -121,7 +121,6 @@
   .tag.poi{background:#E4F0F6;color:var(--teal)} .tag.food{background:var(--orange-tint);color:var(--coral)}
   .tag.hotel{background:#FBE6EE;color:var(--pink)} .tag.car{background:#E7F2EA;color:var(--green)}
 
-  /* Drawer */
   .scrim{position:fixed;inset:0;background:rgba(74,63,53,.34);backdrop-filter:blur(2px);opacity:0;pointer-events:none;transition:.22s;z-index:900}
   .scrim.on{opacity:1;pointer-events:auto}
   .drawer{position:fixed;top:0;right:0;height:100%;width:min(480px,94vw);background:var(--cream);
@@ -142,7 +141,6 @@
     font-weight:800;font-size:13.5px;padding:10px 18px;border-radius:12px;cursor:pointer;font-family:inherit;box-shadow:var(--shadow-sm)}
   .empty .addbtn:hover{filter:brightness(1.03)}
 
-  /* Flight tracker */
   .ft-note{background:var(--orange-tint);border:1px dashed var(--orange-soft);border-radius:12px;padding:11px 13px;font-size:12px;font-weight:600;color:var(--ink-soft);line-height:1.5;margin-bottom:16px}
   .ft-search{display:flex;gap:8px;margin-bottom:16px}
   .ft-search input{flex:1;border:1px solid var(--line);border-radius:11px;padding:11px 13px;font-size:14px;font-family:inherit;color:var(--ink);background:var(--panel)}
@@ -164,24 +162,24 @@
   .src h5{font-size:13.5px;font-weight:700}.src p{font-size:11.5px;color:var(--ink-soft);font-weight:600;margin-top:1px}
   .src .go{margin-left:auto;font-size:12px;font-weight:800;color:var(--coral)}
 
-  .mock-note{position:fixed;left:18px;bottom:16px;z-index:50;background:var(--panel);border:1px dashed var(--orange-soft);color:var(--ink-soft);
-    font-size:11.5px;font-weight:700;padding:7px 12px;border-radius:999px;box-shadow:var(--shadow-sm)}
+  .mock-note{position:fixed;left:18px;bottom:16px;z-index:50;background:var(--panel);border:1px solid var(--line);color:var(--ink-soft);
+    font-size:11.5px;font-weight:700;padding:7px 12px;border-radius:999px;box-shadow:var(--shadow-sm);display:flex;align-items:center;gap:6px}
+  .mock-note .dotlive{width:8px;height:8px;border-radius:50%;background:var(--green)}
 
-  .leaflet-popup-content-wrapper{border-radius:14px;box-shadow:var(--shadow)}
-  .leaflet-popup-content{margin:12px 14px;font-family:'Nunito',sans-serif;color:var(--ink)}
-  .pop h4{font-size:14px;font-weight:800;margin-bottom:3px;font-family:'Fredoka'}
+  /* Google Maps markers + info window */
+  .gmk{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;border:3px solid #fff;box-shadow:0 3px 7px rgba(0,0,0,.35);cursor:pointer}
+  .gmk span{font-size:17px;line-height:1}
+  .gflag{font-size:30px;line-height:1;filter:drop-shadow(0 2px 3px rgba(0,0,0,.45))}
+  .pop{font-family:'Nunito',sans-serif;color:var(--ink);min-width:150px}
   .pop .k{font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.4px;color:var(--coral)}
+  .pop h4{font-size:15px;font-weight:800;margin:2px 0 2px;font-family:'Fredoka'}
+  .pop .by{font-size:11px;color:var(--ink-soft);font-weight:600}
   .pop .del{margin-top:8px;border:none;background:#FBE6EE;color:var(--pink);font-weight:800;font-size:11.5px;padding:5px 10px;border-radius:8px;cursor:pointer;font-family:inherit}
-  .mk{width:30px;height:30px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);display:grid;place-items:center;border:2.5px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.35)}
-  .mk span{transform:rotate(45deg);font-size:15px;line-height:1}
 
   /* Auth gate */
-  .auth{position:fixed;inset:0;z-index:1000;display:grid;place-items:center;padding:20px;
-    background:linear-gradient(135deg,#FFE9DA,#FFF0E4);overflow:auto}
-  .auth-card{background:var(--panel);border:1px solid var(--line);border-radius:22px;box-shadow:0 20px 60px rgba(214,140,90,.28);
-    width:min(400px,100%);padding:30px 28px}
-  .auth-card .logo{width:58px;height:58px;border-radius:17px;background:linear-gradient(135deg,var(--orange),var(--coral));
-    display:grid;place-items:center;font-size:30px;margin:0 auto 14px;box-shadow:var(--shadow-sm)}
+  .auth{position:fixed;inset:0;z-index:1000;display:grid;place-items:center;padding:20px;background:linear-gradient(135deg,#FFE9DA,#FFF0E4);overflow:auto}
+  .auth-card{background:var(--panel);border:1px solid var(--line);border-radius:22px;box-shadow:0 20px 60px rgba(214,140,90,.28);width:min(400px,100%);padding:30px 28px}
+  .auth-card .logo{width:58px;height:58px;border-radius:17px;background:linear-gradient(135deg,var(--orange),var(--coral));display:grid;place-items:center;font-size:30px;margin:0 auto 14px;box-shadow:var(--shadow-sm)}
   .auth-card h2{text-align:center;font-size:21px;font-weight:700}
   .auth-card .sub{text-align:center;font-size:13px;color:var(--ink-soft);font-weight:600;margin-top:4px;margin-bottom:20px}
   .tabs{display:flex;background:var(--cream-2);border-radius:12px;padding:4px;margin-bottom:18px}
@@ -192,9 +190,8 @@
   .fld input{width:100%;border:1px solid var(--line);border-radius:12px;padding:12px 14px;font-size:15px;font-family:inherit;color:var(--ink);background:var(--cream);transition:.15s}
   .fld input:focus{outline:none;border-color:var(--orange-soft);background:#fff}
   .fld input.pin{letter-spacing:8px;text-align:center;font-weight:800}
-  .auth-btn{width:100%;border:none;background:linear-gradient(135deg,var(--orange),var(--coral));color:#fff;
-    font-weight:800;font-size:15px;padding:13px;border-radius:13px;cursor:pointer;font-family:inherit;margin-top:4px;box-shadow:var(--shadow-sm)}
-  .auth-btn:hover{filter:brightness(1.03)}
+  .auth-btn{width:100%;border:none;background:linear-gradient(135deg,var(--orange),var(--coral));color:#fff;font-weight:800;font-size:15px;padding:13px;border-radius:13px;cursor:pointer;font-family:inherit;margin-top:4px;box-shadow:var(--shadow-sm)}
+  .auth-btn:hover{filter:brightness(1.03)} .auth-btn:disabled{opacity:.6;cursor:default}
   .auth-msg{text-align:center;font-size:12.5px;font-weight:700;color:var(--pink);min-height:18px;margin-top:10px}
   .auth-foot{text-align:center;font-size:11px;color:var(--ink-soft);font-weight:600;margin-top:16px;line-height:1.5}
   .hidden{display:none !important}
@@ -224,18 +221,18 @@
         <div class="fld"><label>Your name</label><input id="regName" type="text" placeholder="e.g. Jess" autocomplete="off" /></div>
         <div class="fld"><label>6-digit password</label><input id="regPin" class="pin" type="password" inputmode="numeric" maxlength="6" placeholder="••••••" autocomplete="off" /></div>
         <div class="fld"><label>Confirm password</label><input id="regPin2" class="pin" type="password" inputmode="numeric" maxlength="6" placeholder="••••••" autocomplete="off" /></div>
-        <button class="auth-btn" type="submit">Create account</button>
+        <button class="auth-btn" type="submit" id="regBtn">Create account</button>
         <div class="auth-msg" id="regMsg"></div>
       </form>
 
       <form id="loginForm" class="hidden">
         <div class="fld"><label>Your name</label><input id="logName" type="text" placeholder="e.g. Jess" autocomplete="off" /></div>
         <div class="fld"><label>6-digit password</label><input id="logPin" class="pin" type="password" inputmode="numeric" maxlength="6" placeholder="••••••" autocomplete="off" /></div>
-        <button class="auth-btn" type="submit">Log in</button>
+        <button class="auth-btn" type="submit" id="logBtn">Log in</button>
         <div class="auth-msg" id="logMsg"></div>
       </form>
 
-      <div class="auth-foot">🔒 This is a lightweight demo gate — your name &amp; PIN are stored only in this browser, not on a server.</div>
+      <div class="auth-foot">🔒 Accounts are stored securely on the server (passwords are hashed). The crew shares one trip workspace.</div>
     </div>
   </div>
 
@@ -340,7 +337,7 @@
     </section>
   </div>
 
-  <div class="mock-note">● Mock preview — demo data</div>
+  <div class="mock-note"><span class="dotlive"></span> Live · pins &amp; logins shared across the crew</div>
   </div>
 
   <!-- DRAWER -->
@@ -354,15 +351,19 @@
     <div class="drawer-b" id="drawerBody"></div>
   </aside>
 
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
-  integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
 <script>
-/* ===================== AUTH (demo, localStorage) ===================== */
-const USERS_KEY='e2a_users_v1', SESSION_KEY='e2a_session_v1';
-const getUsers=()=>JSON.parse(localStorage.getItem(USERS_KEY)||'{}');
-const saveUsers=u=>localStorage.setItem(USERS_KEY,JSON.stringify(u));
-const authEl=document.getElementById('auth'), appEl=document.getElementById('app');
+/* ===================== API helpers ===================== */
+const TOKEN_KEY='e2a_token', NAME_KEY='e2a_name';
+const getToken=()=>localStorage.getItem(TOKEN_KEY);
+const authHeaders=()=>({'Content-Type':'application/json','Authorization':'Bearer '+(getToken()||'')});
+async function api(path,opts={}){
+  const r=await fetch(path,opts);
+  let j={}; try{j=await r.json();}catch{}
+  return {ok:r.ok,status:r.status,data:j};
+}
 
+/* ===================== AUTH ===================== */
+const authEl=document.getElementById('auth'), appEl=document.getElementById('app');
 document.getElementById('tabReg').onclick=()=>switchTab('reg');
 document.getElementById('tabLogin').onclick=()=>switchTab('login');
 function switchTab(t){
@@ -377,109 +378,139 @@ function switchTab(t){
 const onlyDigits=e=>{e.target.value=e.target.value.replace(/\D/g,'').slice(0,6);};
 ['regPin','regPin2','logPin'].forEach(id=>document.getElementById(id).addEventListener('input',onlyDigits));
 
-document.getElementById('regForm').addEventListener('submit',e=>{
+document.getElementById('regForm').addEventListener('submit',async e=>{
   e.preventDefault();
   const name=document.getElementById('regName').value.trim();
   const pin=document.getElementById('regPin').value, pin2=document.getElementById('regPin2').value;
-  const msg=document.getElementById('regMsg');
+  const msg=document.getElementById('regMsg'), btn=document.getElementById('regBtn');
   if(name.length<2){msg.textContent='Enter your name.';return;}
   if(!/^\d{6}$/.test(pin)){msg.textContent='Password must be exactly 6 digits.';return;}
   if(pin!==pin2){msg.textContent='Passwords do not match.';return;}
-  const users=getUsers(), key=name.toLowerCase();
-  if(users[key]){msg.textContent='That name is already registered — log in instead.';return;}
-  users[key]={name,pin,createdAt:Date.now()}; saveUsers(users);
-  localStorage.setItem(SESSION_KEY,key); enterApp(name);
+  btn.disabled=true;btn.textContent='Creating…';msg.textContent='';
+  const {ok,data}=await api('/api/register',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name,pin})});
+  btn.disabled=false;btn.textContent='Create account';
+  if(!ok){msg.textContent=data.error||'Could not register.';return;}
+  localStorage.setItem(TOKEN_KEY,data.token);localStorage.setItem(NAME_KEY,data.name);enterApp(data.name);
 });
-document.getElementById('loginForm').addEventListener('submit',e=>{
+document.getElementById('loginForm').addEventListener('submit',async e=>{
   e.preventDefault();
   const name=document.getElementById('logName').value.trim(), pin=document.getElementById('logPin').value;
-  const msg=document.getElementById('logMsg'), users=getUsers(), key=name.toLowerCase();
-  if(!users[key]){msg.textContent='No account with that name. Register first.';return;}
-  if(users[key].pin!==pin){msg.textContent='Wrong 6-digit password. Try again.';return;} // no retry limit
-  localStorage.setItem(SESSION_KEY,key); enterApp(users[key].name);
+  const msg=document.getElementById('logMsg'), btn=document.getElementById('logBtn');
+  if(!name||!/^\d{6}$/.test(pin)){msg.textContent='Enter your name and 6-digit password.';return;}
+  btn.disabled=true;btn.textContent='Logging in…';msg.textContent='';
+  const {ok,data}=await api('/api/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name,pin})});
+  btn.disabled=false;btn.textContent='Log in';
+  if(!ok){msg.textContent=data.error||'Could not log in.';return;} // no retry limit
+  localStorage.setItem(TOKEN_KEY,data.token);localStorage.setItem(NAME_KEY,data.name);enterApp(data.name);
 });
-document.getElementById('logoutBtn').onclick=()=>{localStorage.removeItem(SESSION_KEY);location.reload();};
+document.getElementById('logoutBtn').onclick=()=>{localStorage.removeItem(TOKEN_KEY);localStorage.removeItem(NAME_KEY);location.reload();};
+window.__forceLogout=()=>{localStorage.removeItem(TOKEN_KEY);localStorage.removeItem(NAME_KEY);location.reload();};
 
 function enterApp(name){
   authEl.classList.add('hidden'); appEl.classList.remove('hidden');
   document.getElementById('userName').textContent=name;
   if(!window.__appInit){window.__appInit=true; initApp();}
-  setTimeout(()=>{if(window.__map){window.__map.invalidateSize();}},150);
 }
 (function boot(){
-  const s=localStorage.getItem(SESSION_KEY), users=getUsers();
-  if(s&&users[s]) enterApp(users[s].name);
-  else{ switchTab(Object.keys(users).length?'login':'reg'); }
+  const tok=getToken(), name=localStorage.getItem(NAME_KEY);
+  if(tok&&name) enterApp(name); else switchTab('reg');
 })();
 
 /* ===================== APP ===================== */
 function initApp(){
-  /* ---- Map (OpenStreetMap / Leaflet) — centred on Melbourne ---- */
-  try{
-  if(typeof L==='undefined') throw new Error('Leaflet not loaded');
-  const MELB=[-37.8136,144.9631];
-  const map=L.map('map',{zoomControl:true,scrollWheelZoom:true}).setView(MELB,6);
+  initWidgets();   // budget, calendar, upcoming, drawers (these never fail)
+  initMap();       // google maps + shared pins (async)
+}
+
+/* ---- Google Maps + shared pins ---- */
+const CATS_MAP={
+  eat:{e:'🍽️',c:'#FF9E64',label:'Eat'}, stay:{e:'🏠',c:'#E98BA8',label:'Live'},
+  see:{e:'📷',c:'#6CA8C9',label:'Sightseeing'}, shop:{e:'🛍️',c:'#B79BD1',label:'Shopping'},
+  other:{e:'📌',c:'#8DB596',label:'Other'}
+};
+function mapMsg(html){const el=document.getElementById('map');if(el)el.innerHTML=`<div class="map-msg">${html}</div>`;}
+function loadMaps(key){
+  return new Promise((resolve,reject)=>{
+    if(window.google&&window.google.maps)return resolve();
+    window.__mapsReady=()=>resolve();
+    const s=document.createElement('script');
+    s.src=`https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(key)}&libraries=marker&v=weekly&loading=async&callback=__mapsReady`;
+    s.async=true;s.onerror=()=>reject(new Error('script error'));
+    document.head.appendChild(s);
+  });
+}
+async function initMap(){
+  let cfg={};
+  try{cfg=(await api('/api/config')).data;}catch{}
+  if(!cfg||!cfg.mapsKey){mapMsg('🗺️ Google Maps isn\'t configured yet.<small>Add a Google Maps API key and refresh.</small>');return;}
+  try{await loadMaps(cfg.mapsKey);}catch(e){mapMsg('🗺️ Map failed to load.<small>Check the API key / billing and refresh.</small>');return;}
+
+  const MELB={lat:-37.8136,lng:144.9631};
+  const map=new google.maps.Map(document.getElementById('map'),{
+    center:MELB,zoom:6,mapId:'DEMO_MAP_ID',
+    mapTypeControl:false,streetViewControl:false,fullscreenControl:true,clickableIcons:false
+  });
   window.__map=map;
-  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap contributors'}).addTo(map);
+  const AdvMarker=google.maps.marker.AdvancedMarkerElement;
+  const iw=new google.maps.InfoWindow();
 
-  // Melbourne start/end — race flag
-  const flagIcon=L.divIcon({className:'',html:'<div style="font-size:30px;line-height:1;filter:drop-shadow(0 2px 3px rgba(0,0,0,.4))">🏁</div>',iconSize:[30,30],iconAnchor:[6,28],popupAnchor:[8,-24]});
-  L.marker(MELB,{icon:flagIcon,zIndexOffset:1000}).addTo(map)
-    .bindPopup('<div class="pop"><div class="k">Start / End point</div><h4>Melbourne 🏁</h4></div>');
+  // Melbourne start/end flag
+  const flagEl=document.createElement('div');flagEl.className='gflag';flagEl.textContent='🏁';
+  const flagMk=new AdvMarker({map,position:MELB,content:flagEl,title:'Melbourne — start/end',zIndex:9999});
+  flagMk.addListener('click',()=>{iw.setContent('<div class="pop"><div class="k">Start / End point</div><h4>Melbourne 🏁</h4></div>');iw.open({map,anchor:flagMk});});
 
-  const CATS_MAP={
-    eat:{e:'🍽️',c:'#FF9E64',label:'Eat'}, stay:{e:'🏠',c:'#E98BA8',label:'Live'},
-    see:{e:'📷',c:'#6CA8C9',label:'Sightseeing'}, shop:{e:'🛍️',c:'#B79BD1',label:'Shopping'},
-    other:{e:'📌',c:'#8DB596',label:'Other'}
-  };
-  const PLACES_KEY='e2a_places_v1';
-  let places=JSON.parse(localStorage.getItem(PLACES_KEY)||'[]');
-  const savePlaces=()=>localStorage.setItem(PLACES_KEY,JSON.stringify(places));
   const markers={};
-  function mkIcon(cat){const m=CATS_MAP[cat]||CATS_MAP.other;
-    return L.divIcon({className:'',html:`<div class="mk" style="background:${m.c}"><span>${m.e}</span></div>`,iconSize:[30,30],iconAnchor:[15,28],popupAnchor:[0,-26]});}
-  function renderPlace(p){
-    const m=L.marker([p.lat,p.lng],{icon:mkIcon(p.cat)}).addTo(map);
-    const c=CATS_MAP[p.cat]||CATS_MAP.other;
-    m.bindPopup(`<div class="pop"><div class="k">${c.e} ${c.label}</div><h4>${p.name}</h4>
-      <button class="del" onclick="window.__delPlace('${p.id}')">Remove</button></div>`);
-    markers[p.id]=m;
+  function catEl(cat){const m=CATS_MAP[cat]||CATS_MAP.other;const d=document.createElement('div');
+    d.className='gmk';d.style.background=m.c;d.innerHTML=`<span>${m.e}</span>`;return d;}
+  function addMarker(p){
+    const mk=new AdvMarker({map,position:{lat:p.lat,lng:p.lng},content:catEl(p.cat),title:p.name});
+    mk.addListener('click',()=>{const c=CATS_MAP[p.cat]||CATS_MAP.other;
+      iw.setContent(`<div class="pop"><div class="k">${c.e} ${c.label}</div><h4>${escapeHtml(p.name)}</h4>
+        <div class="by">added by ${escapeHtml(p.created_by||'someone')}</div>
+        <button class="del" onclick="window.__delPlace('${p.id}')">Remove</button></div>`);
+      iw.open({map,anchor:mk});});
+    markers[p.id]=mk;
   }
-  places.forEach(renderPlace);
-  window.__delPlace=id=>{if(markers[id]){map.removeLayer(markers[id]);delete markers[id];}
-    places=places.filter(p=>p.id!==id);savePlaces();};
+  function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+
+  // load existing shared pins
+  const res=await api('/api/places',{headers:authHeaders()});
+  if(res.status===401){window.__forceLogout();return;}
+  (res.data.places||[]).forEach(addMarker);
+
+  window.__delPlace=async id=>{
+    const r=await api('/api/places?id='+encodeURIComponent(id),{method:'DELETE',headers:authHeaders()});
+    if(r.ok&&markers[id]){markers[id].map=null;delete markers[id];iw.close();}
+  };
 
   // add mode
   let addCat=null;
   const hint=document.getElementById('maphint');
+  function resetAdd(){addCat=null;document.querySelectorAll('.addbtn-m').forEach(x=>x.classList.remove('active'));hint.classList.remove('on');}
   document.querySelectorAll('.addbtn-m').forEach(b=>{
     b.addEventListener('click',()=>{
       const cat=b.dataset.cat;
-      if(addCat===cat){addCat=null;b.classList.remove('active');hint.classList.remove('on');return;}
-      addCat=cat;
-      document.querySelectorAll('.addbtn-m').forEach(x=>x.classList.remove('active'));
-      b.classList.add('active'); hint.textContent=`Click the map to drop a ${CATS_MAP[cat].label} pin`; hint.classList.add('on');
+      if(addCat===cat){resetAdd();return;}
+      addCat=cat;document.querySelectorAll('.addbtn-m').forEach(x=>x.classList.remove('active'));
+      b.classList.add('active');hint.textContent=`Click the map to drop a ${CATS_MAP[cat].label} pin`;hint.classList.add('on');
     });
   });
-  map.on('click',e=>{
+  map.addListener('click',async e=>{
     if(!addCat)return;
-    const label=CATS_MAP[addCat].label;
+    const label=CATS_MAP[addCat].label, cat=addCat;
     const name=prompt(`Name this ${label} spot:`,'');
-    if(name!==null && name.trim()!==''){
-      const p={id:'p'+Date.now(),cat:addCat,name:name.trim(),lat:e.latlng.lat,lng:e.latlng.lng};
-      places.push(p);savePlaces();renderPlace(p);markers[p.id].openPopup();
-    }
-    addCat=null;document.querySelectorAll('.addbtn-m').forEach(x=>x.classList.remove('active'));hint.classList.remove('on');
+    resetAdd();
+    if(name===null||name.trim()==='')return;
+    const body={cat,name:name.trim(),lat:e.latLng.lat(),lng:e.latLng.lng()};
+    const r=await api('/api/places',{method:'POST',headers:authHeaders(),body:JSON.stringify(body)});
+    if(r.status===401){window.__forceLogout();return;}
+    if(r.ok&&r.data.place){addMarker(r.data.place);markers[r.data.place.id] && google.maps.event.trigger(markers[r.data.place.id],'click');}
+    else alert(r.data.error||'Could not save place.');
   });
-  setTimeout(()=>map.invalidateSize(),200);
-  window.addEventListener('resize',()=>map.invalidateSize());
-  }catch(err){
-    console.warn('Map unavailable:',err.message);
-    const mapEl=document.getElementById('map');
-    if(mapEl)mapEl.innerHTML='<div style="display:grid;place-items:center;height:100%;text-align:center;color:var(--ink-soft);font-weight:700;padding:20px">🗺️ Map couldn\'t load.<br><span style="font-weight:600;font-size:12px">Check your connection and refresh.</span></div>';
-  }
+}
 
-  /* ---- Budget ---- */
+/* ---- Budget / Upcoming / Calendar / Drawers (demo widgets) ---- */
+function initWidgets(){
   const CATS=[
     {e:'✈️',name:'Flights',amt:2800,color:'var(--coral)'},
     {e:'🏨',name:'Accommodation',amt:2400,color:'var(--orange)'},
@@ -494,7 +525,6 @@ function initApp(){
       <span class="amt">$${c.amt.toLocaleString()} · ${pct}%</span></div>
       <div class="barwrap"><i style="width:${pct}%;background:${c.color}"></i></div></div>`;}).join('');
 
-  /* ---- Upcoming ---- */
   const UPCOMING=[
     {d:'10',m:'Mar',h:'Depart Melbourne 🏁',p:'Road trip begins',tag:'poi',t:'Travel'},
     {d:'11',m:'Mar',h:'Great Ocean Road',p:'12 Apostles',tag:'poi',t:'Sight'},
@@ -506,7 +536,6 @@ function initApp(){
     <div class="when"><div class="d">${u.d}</div><div class="m">${u.m}</div></div>
     <div class="body"><h4>${u.h}</h4><p>${u.p}</p></div><span class="tag ${u.tag}">${u.t}</span></div>`).join('');
 
-  /* ---- Calendar ---- */
   const DOW=['S','M','T','W','T','F','S'];
   const MON=['January','February','March','April','May','June','July','August','September','October','November','December'];
   const TRIP_START=new Date(2026,2,10),TRIP_END=new Date(2026,2,24),ACTS={2026:{2:[11,13,16,19,22]}};
@@ -529,10 +558,9 @@ function initApp(){
   document.getElementById('calNext').onclick=()=>{calM++;if(calM>11){calM=0;calY++;}renderCal();};
   renderCal();
 
-  /* ---- Drawers ---- */
   function emptyState(ic,title,desc){
     return `<div class="empty"><div class="e-ic">${ic}</div><h4>${title}</h4><p>${desc}</p>
-      <button class="addbtn" onclick="alert('Add form coming in the next build — this is the mock.')">+ Add item</button></div>`;
+      <button class="addbtn" onclick="alert('Editing for this section is coming next — the map pins are already live.')">+ Add item</button></div>`;
   }
   const FLIGHTS=[
     {air:'Singapore Airlines',no:'SQ227',from:'SIN',to:'MEL',dep:'01:25',arr:'11:20',st:'ontime',stl:'On time'},
@@ -558,8 +586,7 @@ function initApp(){
       </div>`;
   }
   window.__trackFlight=()=>{
-    const v=(document.getElementById('ftInput').value||'').trim().toUpperCase();
-    if(!v){return;}
+    const v=(document.getElementById('ftInput').value||'').trim().toUpperCase();if(!v)return;
     const list=document.getElementById('ftList');
     const air=v.startsWith('SQ')?'Singapore Airlines':v.startsWith('QR')?'Qatar Airways':'Airline';
     const statuses=[['ontime','On time'],['boarding','Boarding'],['delay','Delayed 20m']];
