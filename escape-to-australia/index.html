@@ -231,10 +231,37 @@
 
   @media (max-width:1050px){
     body{padding:12px}
-    .grid{grid-template-columns:1fr;grid-template-rows:none;height:auto;gap:14px}
-    .sidebar{grid-row:auto}.map-card,.budget-card,.cal-card,.up-card{grid-column:auto}
-    #map{min-height:340px}.nav{flex-direction:row;flex-wrap:wrap}.nav button{width:auto;flex:1 1 44%}
-    .acc-row{flex-direction:column}.vote-panel{width:auto;position:static}
+    .topbar{gap:10px;margin-bottom:12px}
+    .brand .logo{width:40px;height:40px;font-size:20px}
+    .brand h1{font-size:18px}
+    .brand p{font-size:11.5px}
+    .trip-chips{gap:8px}
+    .chip{padding:7px 11px;font-size:12px}
+    /* Stack with flexbox so desktop grid-column/grid-row placements are ignored */
+    .grid{display:flex;flex-direction:column;height:auto;gap:14px}
+    .grid>.card{grid-column:auto;grid-row:auto;width:100%;overflow:visible}
+    .map-card{overflow:hidden}
+    .card-b{overflow:visible}
+    .sidebar{order:-1}
+    .side-head{display:flex;align-items:center;gap:12px;padding:12px 14px}
+    .side-head .av{width:46px;height:46px;aspect-ratio:auto;margin:0;font-size:24px;flex-shrink:0}
+    .nav{flex-direction:row;flex-wrap:wrap;gap:8px;padding:0 12px 12px}
+    .nav button{width:auto;flex:1 1 44%;justify-content:center}
+    .side-foot{display:none}
+    .map-wrap{height:60vh;min-height:300px;display:block}
+    #map{flex:none;width:100%;height:100%;min-height:300px;border-radius:0}
+    .addbar{width:100%}
+    .bud-top{flex-direction:column}
+    .bud-total,.bud-meta{min-width:0}
+    .acc-row{flex-direction:column}
+    .vote-panel{width:auto;position:static}
+    .drawer{width:100vw}
+    .cal-card .card-b{overflow-x:auto}
+  }
+  @media (max-width:560px){
+    .nav button{flex:1 1 100%}
+    .frm .fr{grid-template-columns:1fr}
+    .brand h1{font-size:16px}
   }
 </style>
 </head>
