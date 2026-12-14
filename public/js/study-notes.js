@@ -761,7 +761,7 @@ ${svgVenn('employees', 'departments', 'left', 'LEFT JOIN — all of the left tab
 </div>
 <div class="plain"><b>Two common bugs:</b> (1) a one-to-many join <i>duplicates</i> rows, so COUNT/SUM can double-count — use <code>COUNT(DISTINCT ...)</code>. (2) putting a condition on a LEFT-joined table in WHERE secretly turns it back into an inner join — put it in the <code>ON</code> instead.</div>
 <div class="kp"><b>✅ Remember</b><ul><li>INNER = matches only; LEFT = keep all of the left, NULLs where no match.</li><li>"Rows with no match" = LEFT JOIN + <code>IS NULL</code>.</li></ul></div>` },
-      { id: 'advanced', title: '6 · Subqueries, CTEs & window functions', body: `
+      { id: 'advanced', title: '6 · Subqueries, CTEs & window functions (a first look)', body: `
 <p><b>Subquery</b> — a query inside a query, e.g. "who earns above average?":</p>
 <pre>SELECT name FROM employees
 WHERE salary > (SELECT AVG(salary) FROM employees);</pre>
@@ -791,6 +791,252 @@ FROM employees;</pre>
 </div><figcaption>GROUP BY gives one row per group; a window function keeps all rows and just adds the calculation.</figcaption></div>
 <p>To find "top 3 per group", compute the rank in a CTE first, then filter it in the outer query (you can't filter a window result directly in WHERE).</p>
 <div class="kp"><b>✅ Remember</b><ul><li>CTE (<code>WITH</code>) names a step; window functions rank/total while keeping all rows.</li><li>RANK leaves gaps after ties, DENSE_RANK doesn't.</li></ul></div>` },
+      { id: 'subqueries', title: '7 · Subqueries in depth', body: `
+<p>A <b>subquery</b> is a query inside another query. It can live in three places, and knowing which to use solves most "how do I…" problems.</p>
+${svgFlow([
+  { t: 'in WHERE', s: 'a value (or list) to filter against', c: 'blue' },
+  { t: 'in FROM', s: 'a derived table — a temporary result you query again', c: 'box' },
+  { t: 'in SELECT', s: 'a scalar — one value per output row', c: 'green' },
+], 'right', 'The same idea in three positions: filter, table, or single value.')}
+<p><b>Scalar subquery</b> — returns exactly one value, e.g. "above the overall average":</p>
+<pre>-- (company)
+SELECT name, salary FROM employees
+WHERE salary &gt; (SELECT AVG(salary) FROM employees);</pre>
+<p><b>IN / EXISTS</b> — test membership. EXISTS stops at the first match, so it is often faster:</p>
+<pre>-- departments that actually have employees
+SELECT name FROM departments
+WHERE id IN (SELECT department_id FROM employees);
+
+SELECT name FROM departments d
+WHERE EXISTS (SELECT 1 FROM employees e WHERE e.department_id = d.id);</pre>
+<p><b>Correlated subquery</b> — the inner query mentions the outer row, so it re-runs for each row. "Earns more than their <i>own</i> department's average":</p>
+<pre>SELECT e.name, e.salary
+FROM employees e
+WHERE e.salary &gt; (
+  SELECT AVG(x.salary) FROM employees x
+  WHERE x.department_id = e.department_id   -- links to the outer row
+);</pre>
+<p><b>Derived table</b> — a subquery in FROM you can filter again:</p>
+<pre>SELECT dept, avg_pay FROM (
+  SELECT department_id AS dept, AVG(salary) AS avg_pay
+  FROM employees GROUP BY department_id
+) WHERE avg_pay &gt; 100000;</pre>
+<div class="trap"><b>⚠️ Trap.</b> <code>NOT IN (…)</code> returns <i>no rows</i> if the list contains a NULL. Prefer <code>NOT EXISTS</code> for "has no match". Correlated subqueries are readable but can be slow — a JOIN or window function is often clearer and faster.</div>
+<div class="kp"><b>✅ Remember</b><ul>
+<li>WHERE = filter, FROM = derived table, SELECT = one scalar value.</li>
+<li>Correlated = re-runs per outer row; use <code>NOT EXISTS</code>, not <code>NOT IN</code>, when NULLs are possible.</li></ul></div>` },
+      { id: 'ctes', title: '8 · CTEs — the WITH statement', body: `
+<p>A <b>CTE</b> ("common table expression") is a named helper query written with <b>WITH</b>. It turns one scary nested query into a readable list of steps — each step can use the ones above it.</p>
+<div class="plain"><b>Like naming your workings.</b> Instead of one huge formula, you write "let A = …, let B = (use A) …, final = (use B)". Same result, far easier to read and debug.</div>
+<pre>-- (company) departments with 2+ people, biggest average pay first
+WITH per_dept AS (
+  SELECT department_id, AVG(salary) AS avg_pay, COUNT(*) AS n
+  FROM employees GROUP BY department_id
+),
+big AS (
+  SELECT * FROM per_dept WHERE n &gt;= 2
+)
+SELECT d.name, big.avg_pay, big.n
+FROM big JOIN departments d ON d.id = big.department_id
+ORDER BY big.avg_pay DESC;</pre>
+<p>A <b>recursive CTE</b> repeats a step until it stops — perfect for generating a sequence (e.g. a row per day, to fill gaps in a calendar) or walking a hierarchy:</p>
+<pre>WITH RECURSIVE days(d) AS (
+  SELECT '2024-01-01'                 -- 1) the seed (start row)
+  UNION ALL
+  SELECT date(d, '+1 day')           -- 2) make the next row from the last
+  FROM days WHERE d &lt; '2024-01-07'    -- 3) stop condition
+)
+SELECT d FROM days;                   -- 2024-01-01 … 2024-01-07</pre>
+<div class="kp"><b>✅ Remember</b><ul>
+<li>CTEs read top-to-bottom like steps; later steps can use earlier ones.</li>
+<li>Recursive CTE = <b>seed</b> + <code>UNION ALL</code> + a <b>stop condition</b>.</li></ul></div>` },
+      { id: 'windows', title: '9 · Window functions & partitioning', body: `
+<p>A <b>window function</b> does a calculation across a set of related rows <b>without collapsing them</b> — unlike GROUP BY, you keep every row and just gain a new column. The magic word is <code>OVER (…)</code>.</p>
+<pre>func() OVER ( PARTITION BY group_col   -- restart per group (optional)
+              ORDER BY sort_col )       -- order within the window</pre>
+<div class="plain"><b>PARTITION BY = "do it separately for each group".</b> Like GROUP BY, but the detail rows stay. ORDER BY inside OVER sets the order the calculation walks (needed for ranking and running totals).</div>
+<p>The three ranking functions differ only in how they treat <b>ties</b>:</p>
+<div class="viz-fig"><table class="viz-table"><caption>Salaries 120, 100, 100, 90 — ranked high → low</caption>
+<tr><th>salary</th><th class="hl">ROW_NUMBER</th><th class="hl">RANK</th><th class="hl">DENSE_RANK</th></tr>
+<tr><td>120</td><td class="hl">1</td><td class="hl">1</td><td class="hl">1</td></tr>
+<tr><td>100</td><td class="hl">2</td><td class="hl">2</td><td class="hl">2</td></tr>
+<tr><td>100</td><td class="hl">3</td><td class="hl">2</td><td class="hl">2</td></tr>
+<tr><td>90</td><td class="hl">4</td><td class="hl">4</td><td class="hl">3</td></tr>
+</table><figcaption>ROW_NUMBER is always unique. RANK ties then <b>skips</b> (…2,2,4). DENSE_RANK ties then <b>doesn't skip</b> (…2,2,3).</figcaption></div>
+<pre>-- (company) rank people inside their own department
+SELECT name, department_id, salary,
+  ROW_NUMBER() OVER (PARTITION BY department_id ORDER BY salary DESC) AS rn,
+  RANK()       OVER (PARTITION BY department_id ORDER BY salary DESC) AS rnk,
+  DENSE_RANK() OVER (PARTITION BY department_id ORDER BY salary DESC) AS dense
+FROM employees;</pre>
+<p><b>Top-N per group</b> — the classic. You can't filter a window result in WHERE (it is computed in SELECT, after WHERE), so rank in a CTE first, then filter:</p>
+<pre>WITH ranked AS (
+  SELECT name, department_id, salary,
+    ROW_NUMBER() OVER (PARTITION BY department_id ORDER BY salary DESC) AS rn
+  FROM employees
+)
+SELECT * FROM ranked WHERE rn &lt;= 2;   -- top 2 per department</pre>
+<div class="trap"><b>⚠️ Trap.</b> ROW_NUMBER breaks ties <i>arbitrarily</i> — add a tiebreaker to ORDER BY (e.g. <code>ORDER BY salary DESC, id</code>) for a stable result. Use RANK/DENSE_RANK when you want ties to share a place.</div>
+<div class="kp"><b>✅ Remember</b><ul>
+<li>PARTITION BY groups without collapsing; ORDER BY sets the ranking order.</li>
+<li>ROW_NUMBER unique · RANK skips after ties · DENSE_RANK doesn't skip.</li>
+<li>Filter a rank in a CTE, never directly in WHERE.</li></ul></div>` },
+      { id: 'runningtotals', title: '10 · LAG, LEAD & running totals', body: `
+<p>With <code>ORDER BY</code> inside <code>OVER</code>, window functions can look at <b>neighbouring rows</b> and build <b>running (cumulative) totals</b>.</p>
+<ul>
+<li><code>LAG(col, n)</code> — the value <b>n rows back</b> (default 1). <code>LEAD(col, n)</code> — n rows ahead. Great for "change since last period".</li>
+<li><code>SUM(col) OVER (ORDER BY …)</code> — a <b>running total</b> that grows row by row.</li>
+<li>A <b>moving window</b> uses a frame: <code>ROWS BETWEEN 2 PRECEDING AND CURRENT ROW</code> for a 3-row moving average.</li>
+</ul>
+<pre>-- (app) monthly revenue, running total, and month-over-month change
+WITH m AS (
+  SELECT strftime('%Y-%m', paid_on) AS month, SUM(amount) AS revenue
+  FROM payments GROUP BY month
+)
+SELECT month, revenue,
+  SUM(revenue) OVER (ORDER BY month) AS running_total,
+  revenue - LAG(revenue) OVER (ORDER BY month) AS change_vs_prev
+FROM m ORDER BY month;</pre>
+<pre>-- 3-month moving average of revenue
+SELECT month, revenue,
+  AVG(revenue) OVER (ORDER BY month ROWS BETWEEN 2 PRECEDING AND CURRENT ROW) AS moving_avg
+FROM m;</pre>
+<div class="trap"><b>⚠️ Trap.</b> With <code>ORDER BY</code> but <i>no</i> explicit frame, the default frame is <code>RANGE … CURRENT ROW</code>, so tied rows share one cumulative value. For a strict per-row running total, say <code>ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW</code>.</div>
+<div class="kp"><b>✅ Remember</b><ul>
+<li>LAG/LEAD peek at previous/next rows (change-over-time).</li>
+<li><code>SUM() OVER (ORDER BY …)</code> = running total; <code>ROWS BETWEEN</code> = moving window.</li></ul></div>` },
+      { id: 'dates', title: '11 · Working with dates', body: `
+<p>In SQLite, dates are just <b>text</b> in <code>YYYY-MM-DD</code> form. Four functions do almost everything:</p>
+<ul>
+<li><code>date(x, modifier…)</code> — add/subtract, snap to boundaries: <code>date(d,'+7 days')</code>, <code>date(d,'start of month')</code>.</li>
+<li><code>strftime(fmt, x)</code> — format or <b>truncate</b>: <code>%Y</code> year, <code>%Y-%m</code> month, <code>%Y-%W</code> week, <code>%w</code> weekday.</li>
+<li><code>julianday(x)</code> — a number you can subtract to get a <b>difference in days</b>.</li>
+</ul>
+<pre>SELECT date('now');                               -- today
+SELECT strftime('%Y-%m', order_date) AS month,    -- (shop) orders per month
+       COUNT(*) FROM orders GROUP BY month;
+SELECT julianday('2024-01-10') - julianday('2024-01-01');  -- 9.0 days
+SELECT date('2024-01-15', 'start of month');      -- 2024-01-01</pre>
+<div class="plain"><b>Truncating = "chop to the start of the period".</b> To group by month you don't need a special function — just format the date down to the month with <code>strftime('%Y-%m', d)</code> and GROUP BY that.</div>
+<div class="trap"><b>⚠️ Trap.</b> Because dates are text, only the <code>YYYY-MM-DD</code> order sorts correctly, and comparisons are string comparisons. For "within January" prefer a <b>half-open range</b>: <code>d &gt;= '2024-01-01' AND d &lt; '2024-02-01'</code> (avoids missing the last day).</div>
+<div class="kp"><b>✅ Remember</b><ul>
+<li><code>strftime</code> formats/truncates · <code>julianday</code> diffs in days · <code>date()</code> adds modifiers.</li>
+<li>Group by month = GROUP BY <code>strftime('%Y-%m', d)</code>.</li></ul></div>` },
+      { id: 'multijoin', title: '12 · Complex multi-table joins', body: `
+<p>Real questions touch several tables. Chain the joins, choose INNER vs LEFT <i>per table</i>, and give every table a short alias.</p>
+<pre>-- (company) who works on what, and how many hours (many-to-many via a bridge table)
+SELECT e.name, p.name AS project, ep.hours
+FROM employees e
+JOIN employee_projects ep ON ep.employee_id = e.id   -- the bridge / junction table
+JOIN projects p          ON p.id = ep.project_id;</pre>
+<p><b>Fan-out</b> is the big trap: joining a "one" row to its "many" rows <i>duplicates</i> the one side, so a later SUM/COUNT double-counts. Fix it by aggregating the "many" side <b>first</b> (in a CTE), then joining:</p>
+<pre>-- (shop) total spend per customer — aggregate line items BEFORE joining customers
+WITH order_totals AS (
+  SELECT o.customer_id, SUM(oi.quantity * oi.unit_price) AS total
+  FROM orders o JOIN order_items oi ON oi.order_id = o.id
+  GROUP BY o.customer_id
+)
+SELECT c.name, COALESCE(t.total, 0) AS spend
+FROM customers c LEFT JOIN order_totals t ON t.customer_id = c.id
+ORDER BY spend DESC;</pre>
+<p>A <b>self-join</b> joins a table to itself with two aliases — e.g. who referred whom:</p>
+<pre>SELECT c.name AS customer, r.name AS referred_by
+FROM customers c LEFT JOIN customers r ON c.referred_by = r.id;</pre>
+<div class="trap"><b>⚠️ Trap.</b> If a SUM looks too big, you probably fanned out — pre-aggregate the many-side or use <code>COUNT(DISTINCT …)</code>. A condition on a LEFT-joined table in WHERE silently makes it an INNER join; keep it in the <code>ON</code>.</div>
+<div class="kp"><b>✅ Remember</b><ul>
+<li>Pre-aggregate the "many" side to avoid double counting.</li>
+<li>Self-join = one table, two aliases; bridge table links many-to-many.</li></ul></div>` },
+      { id: 'analytics', title: '13 · Retention, cohort & funnel analysis', body: `
+<p>These three "product analytics" questions come up constantly. All three use the <b>app</b> dataset (<code>users</code>, <code>logins</code>, <code>payments</code>). The golden rule: count <b>DISTINCT users</b>, never raw events.</p>
+<p><b>Retention</b> — did users come <i>back</i>? "Day-1 retention" = of everyone who signed up, how many logged in the next day:</p>
+<pre>-- (app) Day-1 retention
+SELECT
+  COUNT(*)                         AS cohort_size,
+  COUNT(DISTINCT l.user_id)        AS retained_d1,
+  ROUND(100.0 * COUNT(DISTINCT l.user_id) / COUNT(*), 1) AS d1_pct
+FROM users u
+LEFT JOIN logins l
+  ON l.user_id = u.id
+ AND l.login_date = date(u.signup_date, '+1 day');   -- came back exactly 1 day later</pre>
+<p><b>Cohort analysis</b> — bucket users by <i>when they joined</i>, then track each bucket over time. "Days since signup" is the key column:</p>
+<pre>-- (app) signup-day cohorts × days-since-signup
+WITH act AS (SELECT DISTINCT user_id, login_date FROM logins)
+SELECT u.signup_date AS cohort,
+  CAST(julianday(a.login_date) - julianday(u.signup_date) AS INT) AS day_num,
+  COUNT(DISTINCT a.user_id) AS active
+FROM users u JOIN act a ON a.user_id = u.id
+GROUP BY cohort, day_num
+ORDER BY cohort, day_num;</pre>
+<div class="viz-fig"><table class="viz-table"><caption>How to read a cohort grid (rows = signup day, columns = day number)</caption>
+<tr><th>cohort</th><th>day 0</th><th>day 1</th><th>day 2</th><th>day 3</th></tr>
+<tr><td>Jan-01</td><td class="hl">2</td><td>2</td><td>2</td><td>1</td></tr>
+<tr><td>Jan-02</td><td class="hl">2</td><td>2</td><td>1</td><td class="dim">—</td></tr>
+</table><figcaption>"Of the Jan-01 cohort, 2 were active on day 0, still 2 on day 1, down to 1 by day 3." Retention is this grid read left-to-right.</figcaption></div>
+<p><b>Funnel analysis</b> — how many users survive each step of a journey. Each step is a shrinking DISTINCT count:</p>
+${svgFlow([
+  { t: 'Signed up', s: 'all users', c: 'box' },
+  { t: 'Logged in', s: 'activated', c: 'blue' },
+  { t: 'Paid', s: 'converted', c: 'green' },
+], 'right', 'A funnel only ever shrinks — count DISTINCT users who reach each step.')}
+<pre>-- (app) signup → active → paid funnel
+SELECT
+  (SELECT COUNT(*)                FROM users)    AS step1_signed_up,
+  (SELECT COUNT(DISTINCT user_id) FROM logins)   AS step2_logged_in,
+  (SELECT COUNT(DISTINCT user_id) FROM payments) AS step3_paid;</pre>
+<div class="trap"><b>⚠️ Trap.</b> A user who logs in 5 times is still <b>one</b> retained/active user — always <code>COUNT(DISTINCT user_id)</code>. And a funnel step should only count users who also passed the <i>earlier</i> steps; define the order and the time window before you write SQL.</div>
+<div class="kp"><b>✅ Remember</b><ul>
+<li><b>Retention</b> = came back after N days · <b>cohort</b> = bucket by signup, track over time · <b>funnel</b> = DISTINCT users surviving each step.</li>
+<li>Count DISTINCT users, not events; use <code>date(signup,'+N day')</code> and <code>julianday</code> diffs for the time axis.</li></ul></div>` },
+      { id: 'optimise', title: '14 · Making queries fast (indexes & EXPLAIN)', body: `
+<p>When a query is slow, the first question is "is the database <b>scanning the whole table</b> or <b>jumping straight to the rows</b>?" <code>EXPLAIN QUERY PLAN</code> tells you — run it in the 🧪 Test Lab:</p>
+<pre>EXPLAIN QUERY PLAN
+SELECT * FROM logins WHERE user_id = 1;     -- "SCAN logins"  = reads every row
+
+CREATE INDEX idx_logins_user ON logins(user_id);
+EXPLAIN QUERY PLAN
+SELECT * FROM logins WHERE user_id = 1;     -- "SEARCH logins USING INDEX" = fast lookup</pre>
+<div class="plain"><b>An index is like a book's index.</b> Without one you flip every page (a <b>scan</b>); with one you jump to the right page (a <b>search</b>). Index the columns you <b>filter on</b> and <b>join on</b>.</div>
+<p>Keep predicates <b>sargable</b> — don't wrap the indexed column in a function, or the index can't be used:</p>
+<pre>-- ✗ slow: function on the column defeats the index
+WHERE strftime('%Y', order_date) = '2024'
+-- ✓ fast: compare the raw column to a range
+WHERE order_date &gt;= '2024-01-01' AND order_date &lt; '2025-01-01'</pre>
+<p>Other easy wins: select only the columns you need (not <code>SELECT *</code>), filter <i>before</i> you join where you can, and don't paper over a bad join with <code>DISTINCT</code>.</p>
+<div class="trap"><b>⚠️ Trap.</b> Indexes speed reads but slow writes and use space — index the high-value filter/join keys, not every column. More rows out than you expect usually means a fan-out join, not a missing index.</div>
+<div class="kp"><b>✅ Remember</b><ul>
+<li><code>EXPLAIN QUERY PLAN</code> → SCAN (bad) vs SEARCH … USING INDEX (good).</li>
+<li>Index filter/join keys; keep predicates sargable (no function on the column); avoid <code>SELECT *</code>.</li></ul></div>` },
+      { id: 'approach', title: '15 · Explaining your approach + timed practice', body: `
+<p>In an interview, <i>how you think out loud</i> matters as much as the final query. Use a simple 5-step framework and narrate it:</p>
+${svgFlow([
+  { t: '1 · Restate & confirm the grain', s: 'one output row per …what?', c: 'box' },
+  { t: '2 · Tables & keys', s: 'which tables, joined on what', c: 'blue' },
+  { t: '3 · Sketch steps as CTEs', s: 'name each step with WITH', c: 'blue' },
+  { t: '4 · Pick the tool', s: 'GROUP BY vs window vs subquery', c: 'amber' },
+  { t: '5 · Edge cases', s: 'NULLs, duplicates, ties, empty groups', c: 'green' },
+], 'down', 'Say each step aloud before and while you type — it shows structured thinking.')}
+<p><b>Worked think-aloud</b> — "top 2 earners per department, keeping ties":</p>
+<pre>-- Grain: one row per (department, employee). Keep ties -> DENSE_RANK.
+-- Tables: employees only. Tool: window function, filtered in a CTE.
+WITH ranked AS (
+  SELECT e.name, e.department_id, e.salary,
+    DENSE_RANK() OVER (PARTITION BY e.department_id ORDER BY e.salary DESC) AS r
+  FROM employees e
+)
+SELECT department_id, name, salary
+FROM ranked
+WHERE r &lt;= 2                       -- "top 2"; ties share a rank, so both are kept
+ORDER BY department_id, salary DESC;</pre>
+<div class="plain"><b>Say the grain first.</b> Half of SQL bugs come from the wrong grain ("I wanted one row per customer but got one per order"). Confirm it out loud, then build.</div>
+<p><b>Timed practice.</b> Reading isn't enough — you need reps under a clock:</p>
+<ul>
+<li><b>Practice</b> has a soft timer (⚙ Settings → pace) so you can feel the pressure without being cut off.</li>
+<li><b>Game Mode → Arcade Run / Dojo Region</b> puts every question on the clock with your relaxed → brisk setting — try to narrate the 5 steps as you type.</li>
+<li>Replay a question you missed and aim to cut your time in half the second attempt.</li>
+</ul>
+<div class="kp"><b>✅ Remember</b><ul>
+<li>Confirm the grain → tables/keys → CTE steps → right tool → edge cases (NULL/dup/tie/empty).</li>
+<li>Practise under the timer; narrate your plan — a clear approach beats a lucky query.</li></ul></div>` },
     ],
   };
 
