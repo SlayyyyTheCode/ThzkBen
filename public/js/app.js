@@ -26,6 +26,21 @@
   TRACKS.forEach((t) => { t.byId = new Map(t.items.map((q) => [q.id, q])); });
   const TRACK = Object.fromEntries(TRACKS.map((t) => [t.key, t]));
 
+  // Shuffle the questions each session, but keep them within their difficulty tier
+  // (Easy block, then Medium, …). Projects keep their original order after the questions.
+  (function shuffleQuestions() {
+    const swap = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); const t = a[i]; a[i] = a[j]; a[j] = t; } return a; };
+    const proj = (q) => Array.isArray(q.tasks);
+    TRACKS.forEach((t) => {
+      const qs = t.items.filter((q) => !proj(q)), ps = t.items.filter(proj);
+      if (!qs.length) return; // nothing to shuffle (e.g. project-only tracks)
+      const ordered = [];
+      QUESTION_LEVELS.forEach((l) => swap(qs.filter((q) => q.difficulty === l)).forEach((q) => ordered.push(q)));
+      qs.filter((q) => !QUESTION_LEVELS.includes(q.difficulty)).forEach((q) => ordered.push(q)); // any stragglers
+      t.items = ordered.concat(ps);
+    });
+  })();
+
   const isProj = (q) => Array.isArray(q.tasks);
   const pace = () => Number(settings.pace);
 

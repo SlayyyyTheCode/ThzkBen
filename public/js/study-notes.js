@@ -694,9 +694,16 @@ SELECT * FROM employees;              -- * means "every column"</pre>
 WHERE salary > 100000          -- only these rows
 ORDER BY salary DESC           -- highest first
 LIMIT 5;                       -- top 5 only</pre>
+<p>Add <b>DISTINCT</b> right after SELECT to drop duplicate rows — useful when a value repeats across many rows:</p>
+<pre>-- (shop)
+SELECT DISTINCT country FROM customers;        -- each country listed once
+SELECT DISTINCT city, country FROM customers;  -- unique city + country pairs
+SELECT COUNT(DISTINCT country) FROM customers; -- how many different countries</pre>
+<div class="plain"><b>Like removing duplicate lines.</b> DISTINCT looks at the <i>whole</i> selected row — two rows count as "the same" only when every selected column matches. So <code>DISTINCT city, country</code> keeps a row for each unique pair, not each unique city.</div>
 <div class="kp"><b>✅ Remember</b><ul>
 <li>SELECT columns FROM table; <code>*</code> = all columns.</li>
-<li>WHERE filters rows, ORDER BY sorts, LIMIT keeps the first N.</li></ul></div>` },
+<li>WHERE filters rows, ORDER BY sorts, LIMIT keeps the first N.</li>
+<li><code>DISTINCT</code> removes duplicate rows; <code>COUNT(DISTINCT col)</code> counts unique values.</li></ul></div>` },
       { id: 'order', title: '2 · The hidden order (why some things fail)', body: `
 <p>You <i>write</i> SELECT first, but the database <i>runs</i> the parts in a different order. Knowing this explains most beginner errors:</p>
 <pre>1. FROM / JOIN   -- gather the rows
