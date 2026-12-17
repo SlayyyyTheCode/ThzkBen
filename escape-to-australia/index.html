@@ -23,6 +23,8 @@
     background:linear-gradient(135deg,#FFF7F0 0%,#FFF0E4 55%,#FFE9DA 100%);min-height:100vh;padding:18px}
   h1,h2,h3,.brand{font-family:'Fredoka','Nunito',sans-serif}
   button{font-family:inherit}
+  button,a,.nav button,.addbtn-m,.chip{touch-action:manipulation;-webkit-tap-highlight-color:rgba(255,158,100,.25)}
+  body.drawer-open{overflow:hidden}
 
   .topbar{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:16px;flex-wrap:wrap}
   .brand{display:flex;align-items:center;gap:12px}
@@ -173,7 +175,7 @@
   .drawer-h h2{font-size:19px;font-weight:700}
   .drawer-h p{font-size:12.5px;color:var(--ink-soft);font-weight:600}
   .drawer-h .x{margin-left:auto;border:none;background:var(--panel);width:34px;height:34px;border-radius:10px;cursor:pointer;font-size:17px;color:var(--ink);box-shadow:var(--shadow-sm)}
-  .drawer-b{padding:18px 22px 28px;overflow:auto;flex:1}
+  .drawer-b{padding:18px 22px 28px;overflow-y:auto;overflow-x:hidden;flex:1;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
 
   .empty{text-align:center;padding:30px 16px;display:flex;flex-direction:column;align-items:center;gap:8px}
   .empty .e-ic{font-size:40px;opacity:.75}.empty h4{font-size:15px;font-weight:700}
@@ -284,13 +286,19 @@
     .bud-total,.bud-meta{min-width:0}
     .acc-row{flex-direction:column}
     .vote-panel{width:auto;position:static}
-    .drawer{width:100vw}
+    .drawer{width:100vw;height:100dvh}
+    .drawer-h{position:sticky;top:0;background:var(--cream);z-index:2}
+    .drawer-h .x{width:40px;height:40px;font-size:19px}
+    .drawer-b{padding:16px 16px 40px}
     .cal-card .card-b{overflow-x:auto}
+    .nav button{padding:13px 14px;font-size:14.5px}
   }
   @media (max-width:560px){
     .nav button{flex:1 1 100%}
     .frm .fr{grid-template-columns:1fr}
     .brand h1{font-size:16px}
+    .reco-tabs{flex-wrap:wrap}
+    .reco-tabs button{flex:1 1 30%}
   }
 </style>
 </head>
@@ -562,7 +570,18 @@ function fmtRange(a,b){const A=parseD(a),B=parseD(b);if(!A||!B)return '—';
   return `${MON[A.getMonth()]} ${A.getDate()} – ${MON[B.getMonth()]} ${B.getDate()}, ${B.getFullYear()}`;}
 
 /* ===== APP ===== */
-function initApp(){initMap();renderBudget();initBudgetEdit();initDates();renderCalendar();renderUpcoming();refreshCounts();initNav();updateTripChip();}
+function initApp(){
+  const safe=(fn,n)=>{try{fn();}catch(e){console.error('init '+n+' failed:',e);}};
+  safe(initNav,'nav');            // wire sidebar first so tabs always open
+  safe(initDates,'dates');        // must run before renderCalendar (sets month)
+  safe(renderBudget,'budget');
+  safe(initBudgetEdit,'budgetEdit');
+  safe(renderCalendar,'calendar');
+  safe(renderUpcoming,'upcoming');
+  safe(refreshCounts,'counts');
+  safe(updateTripChip,'tripChip');
+  safe(initMap,'map');            // heaviest / external – do last
+}
 
 function updateTripChip(){document.getElementById('tripChip').textContent=fmtRange(DB.trip.start,DB.trip.end);}
 function refreshCounts(){document.getElementById('c-itinerary').textContent=DB.itinerary.length;
@@ -895,10 +914,15 @@ function afterChange(){renderDrawer();refreshCounts();renderUpcoming();renderCal
 /* NAV / drawer open-close */
 function initNav(){
   const scrim=document.getElementById('scrim'),drawer=document.getElementById('drawer');
-  function open(key){currentDrawer=key;const m=DRAWER_META[key];
+  function open(key){currentDrawer=key;const m=DRAWER_META[key]||{ico:'📄',title:'',sub:''};
     document.getElementById('drawerIco').textContent=m.ico;document.getElementById('drawerTitle').textContent=m.title;
-    document.getElementById('drawerSub').textContent=m.sub;renderDrawer();scrim.classList.add('on');drawer.classList.add('on');}
-  function close(){scrim.classList.remove('on');drawer.classList.remove('on');currentDrawer=null;
+    document.getElementById('drawerSub').textContent=m.sub;
+    // show the drawer FIRST, then render — so a view error can never block opening
+    scrim.classList.add('on');drawer.classList.add('on');document.body.classList.add('drawer-open');
+    document.getElementById('drawerBody').scrollTop=0;
+    try{renderDrawer();}catch(e){console.error('drawer render failed:',e);
+      document.getElementById('drawerBody').innerHTML='<div class="empty"><div class="e-ic">⚠️</div><h4>Could not load this section</h4><p>Please try again or refresh the page.</p></div>';}}
+  function close(){scrim.classList.remove('on');drawer.classList.remove('on');document.body.classList.remove('drawer-open');currentDrawer=null;
     document.querySelectorAll('#nav button').forEach(b=>b.classList.remove('active'));}
   document.getElementById('nav').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
     document.querySelectorAll('#nav button').forEach(x=>x.classList.remove('active'));b.classList.add('active');open(b.dataset.key);});
