@@ -213,6 +213,21 @@
   .reco-why ul{margin:0;padding:0;list-style:none}
   .reco-why li{font-size:12.5px;color:var(--ink);font-weight:600;margin-bottom:6px;line-height:1.45;padding-left:18px;position:relative}
   .reco-why li::before{content:"✓";position:absolute;left:0;color:var(--green);font-weight:800}
+
+  .log-sec{font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.4px;color:var(--ink-soft);margin:16px 0 10px}
+  .log-sec:first-of-type{margin-top:0}
+  .log-user{display:flex;align-items:center;gap:11px;background:var(--panel);border:1px solid var(--line);border-radius:13px;padding:11px 13px;margin-bottom:9px;box-shadow:var(--shadow-sm)}
+  .log-user .av2{width:38px;height:38px;border-radius:11px;background:linear-gradient(135deg,var(--orange-tint),var(--peach));display:grid;place-items:center;font-size:16px;font-weight:800;color:var(--coral);flex-shrink:0;text-transform:uppercase}
+  .log-user .nm{font-size:14px;font-weight:700}
+  .log-user .mt{font-size:11.5px;color:var(--ink-soft);font-weight:600;margin-top:1px}
+  .log-user .onl{margin-left:auto;font-size:10px;font-weight:800;padding:3px 9px;border-radius:999px;background:#E7F2EA;color:var(--green)}
+  .log-user .onl.you{background:var(--orange-tint);color:var(--coral)}
+  .log-feed{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:4px 14px;box-shadow:var(--shadow-sm)}
+  .log-ev{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px dashed var(--line);font-size:12.5px;font-weight:600;color:var(--ink-soft)}
+  .log-ev:last-child{border:none}
+  .log-ev .ec{font-size:16px}
+  .log-ev .en{font-weight:800;color:var(--ink)}
+  .log-ev .et{margin-left:auto;font-size:11px;color:var(--ink-soft);font-weight:700;text-align:right;white-space:nowrap}
   .mock-note{position:fixed;left:18px;bottom:16px;z-index:50;background:var(--panel);border:1px solid var(--line);color:var(--ink-soft);
     font-size:11.5px;font-weight:700;padding:7px 12px;border-radius:999px;box-shadow:var(--shadow-sm);display:flex;align-items:center;gap:6px}
   .mock-note .dotlive{width:8px;height:8px;border-radius:50%;background:var(--orange)}
@@ -333,6 +348,7 @@
         <button data-key="cars"><span class="ni">🚗</span> Types of Car <span class="cnt" id="c-cars">0</span></button>
         <button data-key="files"><span class="ni">📁</span> Files</button>
         <button data-key="flights"><span class="ni">✈️</span> Flight Tracker</button>
+        <button data-key="log"><span class="ni">📜</span> Access Log <span class="cnt" id="c-log">0</span></button>
       </nav>
       <div class="side-foot"><div class="wx"><span class="t">❄️ 13°</span> Melbourne</div>
         <small>July = winter down under · pack warm</small></div>
@@ -493,9 +509,14 @@ const persist=k=>save('e2a_'+(k==='accom'?'accom':k),DB[k]);
 const uid=p=>p+Date.now().toString(36)+Math.floor(Math.random()*1e3);
 
 /* ===== AUTH (client-side demo) ===== */
-const USERS_KEY='e2a_users_v1',SESSION_KEY='e2a_session_v1';
+const USERS_KEY='e2a_users_v1',SESSION_KEY='e2a_session_v1',LOG_KEY='e2a_log_v1';
 const getUsers=()=>store(USERS_KEY,{});
 let CURRENT_USER='';
+function logAccess(name,key,action){const log=store(LOG_KEY,[]);
+  log.push({name,key,action,ts:Date.now()});
+  if(log.length>300)log.splice(0,log.length-300);
+  save(LOG_KEY,log);
+  const c=document.getElementById('c-log');if(c)c.textContent=Object.keys(getUsers()).length;}
 const authEl=document.getElementById('auth'),appEl=document.getElementById('app');
 document.getElementById('tabReg').onclick=()=>switchTab('reg');
 document.getElementById('tabLogin').onclick=()=>switchTab('login');
@@ -516,20 +537,22 @@ document.getElementById('regForm').addEventListener('submit',e=>{e.preventDefaul
   if(pin!==pin2)return msg.textContent='Passwords do not match.';
   const users=getUsers(),key=name.toLowerCase();
   if(users[key])return msg.textContent='That name is already registered — log in instead.';
-  users[key]={name,pin};save(USERS_KEY,users);save(SESSION_KEY,key);enterApp(name);});
+  users[key]={name,pin};save(USERS_KEY,users);save(SESSION_KEY,key);logAccess(name,key,'Registered');enterApp(name);});
 document.getElementById('loginForm').addEventListener('submit',e=>{e.preventDefault();
   const name=document.getElementById('logName').value.trim(),pin=document.getElementById('logPin').value,msg=document.getElementById('logMsg');
   const users=getUsers(),key=name.toLowerCase();
   if(!users[key])return msg.textContent='No account with that name. Register first.';
   if(users[key].pin!==pin)return msg.textContent='Wrong 6-digit password. Try again.';
-  save(SESSION_KEY,key);enterApp(users[key].name);});
-document.getElementById('logoutBtn').onclick=()=>{localStorage.removeItem(SESSION_KEY);location.reload();};
+  save(SESSION_KEY,key);logAccess(users[key].name,key,'Logged in');enterApp(users[key].name);});
+document.getElementById('logoutBtn').onclick=()=>{const k=store(SESSION_KEY,null);if(CURRENT_USER)logAccess(CURRENT_USER,k,'Logged out');localStorage.removeItem(SESSION_KEY);location.reload();};
 function enterApp(name){CURRENT_USER=name;authEl.classList.add('hidden');appEl.classList.remove('hidden');
   document.getElementById('userName').textContent=name;
   if(!window.__init){window.__init=true;initApp();}
   setTimeout(()=>{if(window.__map)window.__map.invalidateSize();},150);}
 (function boot(){const s=store(SESSION_KEY,null),users=getUsers();
-  if(s&&users[s])enterApp(users[s].name);else switchTab(Object.keys(users).length?'login':'reg');})();
+  const c=document.getElementById('c-log');if(c)c.textContent=Object.keys(users).length;
+  if(s&&users[s]){logAccess(users[s].name,s,'Resumed session');enterApp(users[s].name);}
+  else switchTab(Object.keys(users).length?'login':'reg');})();
 
 /* ===== date helpers ===== */
 const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
@@ -543,7 +566,8 @@ function initApp(){initMap();renderBudget();initBudgetEdit();initDates();renderC
 
 function updateTripChip(){document.getElementById('tripChip').textContent=fmtRange(DB.trip.start,DB.trip.end);}
 function refreshCounts(){document.getElementById('c-itinerary').textContent=DB.itinerary.length;
-  document.getElementById('c-accom').textContent=DB.accom.length;document.getElementById('c-cars').textContent=DB.cars.length;}
+  document.getElementById('c-accom').textContent=DB.accom.length;document.getElementById('c-cars').textContent=DB.cars.length;
+  document.getElementById('c-log').textContent=Object.keys(getUsers()).length;}
 
 /* ---- MAP ---- */
 const CATS_MAP={eat:{e:'🍽️',c:'#FF9E64',label:'Eat'},stay:{e:'🏠',c:'#E98BA8',label:'Live'},
@@ -663,7 +687,8 @@ const DRAWER_META={
   accommodation:{ico:'🏨',title:'Accommodation',sub:'Compare & vote (max 2 votes each)'},
   cars:{ico:'🚗',title:'Types of Car',sub:'Rental options'},
   files:{ico:'📁',title:'Files',sub:'Shared documents'},
-  flights:{ico:'✈️',title:'Flight Tracker',sub:'SIA · Qatar · Booking.com'}
+  flights:{ico:'✈️',title:'Flight Tracker',sub:'SIA · Qatar · Booking.com'},
+  log:{ico:'📜',title:'Access Log',sub:'Who has access & recent activity'}
 };
 function driveBar(label){return `<div class="drive-bar"><span class="t">${label}</span>
   <a class="btn-ghost btn-sm" href="${DRIVE_URL}" target="_blank" rel="noopener">Open Drive ↗</a>
@@ -678,6 +703,7 @@ function renderDrawer(){
   else if(key==='cars')body.innerHTML=viewCars();
   else if(key==='files')body.innerHTML=viewFiles();
   else if(key==='flights')body.innerHTML=viewFlights();
+  else if(key==='log')body.innerHTML=viewLog();
 }
 
 /* RECOMMENDED TRIPS */
@@ -807,6 +833,36 @@ function viewFiles(){
     <p>Passports, bookings, vouchers &amp; the packing list live in the crew's Google Drive folder.</p>
     <a class="btn" href="${DRIVE_URL}" target="_blank" rel="noopener" style="margin-top:12px;text-decoration:none">📂 Open Google Drive folder ↗</a></div>
     <div class="count-note" style="text-align:center;margin-top:8px">Opens in a new tab.</div>`;
+}
+
+/* ACCESS LOG */
+const LOG_ICONS={'Registered':'🆕','Logged in':'🔓','Logged out':'🔒','Resumed session':'🔄'};
+function fmtTs(ts){const d=new Date(ts),diff=Date.now()-ts;
+  const abs=`${MON[d.getMonth()]} ${d.getDate()}, ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
+  let rel;if(diff<60000)rel='just now';else if(diff<3600000)rel=Math.floor(diff/60000)+'m ago';
+  else if(diff<86400000)rel=Math.floor(diff/3600000)+'h ago';else rel=Math.floor(diff/86400000)+'d ago';
+  return {abs,rel};}
+function viewLog(){
+  const users=getUsers(),log=store(LOG_KEY,[]),sess=store(SESSION_KEY,null);
+  const names=Object.keys(users);
+  const cards=names.map(key=>{const u=users[key];const evs=log.filter(e=>e.key===key);
+    const reg=evs.find(e=>e.action==='Registered');
+    const seen=[...evs].reverse().find(e=>e.action!=='Logged out');
+    const last=evs.length?evs[evs.length-1]:null;
+    const youTag=key===CURRENT_USER.toLowerCase()?'<span class="onl you">● You</span>':(key===sess?'<span class="onl">● Active</span>':'');
+    const regTxt=reg?`Joined ${fmtTs(reg.ts).abs}`:'Joined before logging started';
+    const lastTxt=last?`Last activity: ${last.action.toLowerCase()} · ${fmtTs(last.ts).rel}`:'No activity recorded yet';
+    return `<div class="log-user"><div class="av2">${esc(u.name.charAt(0))}</div>
+      <div><div class="nm">${esc(u.name)}</div><div class="mt">${regTxt} · ${lastTxt}</div></div>${youTag}</div>`;}).join('');
+  const feed=[...log].reverse().slice(0,60).map(e=>{const t=fmtTs(e.ts);
+    return `<div class="log-ev"><span class="ec">${LOG_ICONS[e.action]||'•'}</span>
+      <span><span class="en">${esc(e.name)}</span> ${esc(e.action.toLowerCase())}</span>
+      <span class="et">${t.rel}<br><span style="opacity:.75">${t.abs}</span></span></div>`;}).join('');
+  return `<div class="ft-note">👥 Everyone who has registered on this device can access the trip workspace. This log records registrations, log-ins and log-outs. <b>It is per-browser for now</b> — once the shared Supabase backend is connected it becomes a single global access log across all devices.</div>
+    <div class="log-sec">People with access (${names.length})</div>
+    ${cards||'<div class="empty"><div class="e-ic">👤</div><h4>No accounts yet</h4><p>Registrations will appear here.</p></div>'}
+    <div class="log-sec">Recent activity</div>
+    ${feed?`<div class="log-feed">${feed}</div>`:'<div class="count-note">No activity recorded yet.</div>'}`;
 }
 
 /* FLIGHTS (editable) */
