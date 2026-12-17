@@ -199,6 +199,20 @@
   .src h5{font-size:13.5px;font-weight:700}.src p{font-size:11.5px;color:var(--ink-soft);font-weight:600;margin-top:1px}
   .src .go{margin-left:auto;font-size:12px;font-weight:800;color:var(--coral)}
 
+  .reco-tabs{display:flex;gap:8px;margin-bottom:14px}
+  .reco-tabs button{flex:1;border:1px solid var(--line);background:var(--cream);border-radius:11px;padding:9px 6px;font-weight:800;font-size:12.5px;color:var(--ink);cursor:pointer}
+  .reco-tabs button.active{background:linear-gradient(135deg,var(--orange),var(--orange-soft));color:#fff;border-color:transparent;box-shadow:var(--shadow-sm)}
+  .reco-route{background:var(--orange-tint);border-radius:12px;padding:10px 12px;font-size:12.5px;font-weight:700;color:var(--coral);margin-bottom:14px;line-height:1.5}
+  .reco-day{display:flex;gap:11px;padding:9px 0;border-bottom:1px dashed var(--line)}
+  .reco-day:last-child{border:none}
+  .reco-day .db{min-width:34px;height:34px;border-radius:9px;background:linear-gradient(135deg,var(--orange),var(--orange-soft));color:#fff;display:grid;place-items:center;font-weight:800;font-family:'Fredoka';flex-shrink:0}
+  .reco-day .rm{font-size:12.5px;font-weight:800;color:var(--ink)}
+  .reco-day .ac{font-size:12px;color:var(--ink-soft);font-weight:600;margin-top:2px;line-height:1.4}
+  .reco-why{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:13px 14px;margin-top:14px;box-shadow:var(--shadow-sm)}
+  .reco-why h5{font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.3px;color:var(--ink-soft);margin-bottom:8px}
+  .reco-why ul{margin:0;padding:0;list-style:none}
+  .reco-why li{font-size:12.5px;color:var(--ink);font-weight:600;margin-bottom:6px;line-height:1.45;padding-left:18px;position:relative}
+  .reco-why li::before{content:"✓";position:absolute;left:0;color:var(--green);font-weight:800}
   .mock-note{position:fixed;left:18px;bottom:16px;z-index:50;background:var(--panel);border:1px solid var(--line);color:var(--ink-soft);
     font-size:11.5px;font-weight:700;padding:7px 12px;border-radius:999px;box-shadow:var(--shadow-sm);display:flex;align-items:center;gap:6px}
   .mock-note .dotlive{width:8px;height:8px;border-radius:50%;background:var(--orange)}
@@ -313,6 +327,7 @@
     <aside class="card sidebar">
       <div class="side-head"><div class="av">🌏</div><h3>Trip Workspace</h3><p>Plan · Book · Explore</p></div>
       <nav class="nav" id="nav">
+        <button data-key="recommended"><span class="ni">🧭</span> Recommended Trips <span class="cnt">3</span></button>
         <button data-key="itinerary"><span class="ni">🗺️</span> Itinerary <span class="cnt" id="c-itinerary">0</span></button>
         <button data-key="accommodation"><span class="ni">🏨</span> Accommodation <span class="cnt" id="c-accom">0</span></button>
         <button data-key="cars"><span class="ni">🚗</span> Types of Car <span class="cnt" id="c-cars">0</span></button>
@@ -386,6 +401,57 @@
 const DRIVE_URL='https://drive.google.com/drive/folders/1zrDoGH6WSDBiYb492FEmqoc7bmUHkNBS?usp=drive_link';
 const FX_AUD_SGD=0.86; // approx static rate; AUD -> SGD
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+/* ===== Recommended trip sets ===== */
+const RECO=[
+  {id:'A',emoji:'🏖️',title:'Set A · Melbourne & Great Ocean Road',
+   route:'Melbourne CBD → Great Ocean Road → Apollo Bay → Melbourne → Phillip Island → Melbourne',
+   days:[
+     {day:1,roadmap:'Melbourne',activity:'Arrival, check-in, CBD exploration and dinner'},
+     {day:2,roadmap:'Melbourne',activity:'Shopping Day 1: Bourke Street, Emporium, Melbourne Central'},
+     {day:3,roadmap:'Melbourne',activity:'Shopping Day 2: Chadstone Shopping Centre'},
+     {day:4,roadmap:'Melbourne',activity:'Shopping Day 3: DFO South Wharf, cafes and restaurants'},
+     {day:5,roadmap:'Geelong → Lorne',activity:'Start scenic drive, Torquay, coastal cafes and Lorne'},
+     {day:6,roadmap:'Apollo Bay',activity:'Great Ocean Road, Kennett River, rainforest and coastal scenery'},
+     {day:7,roadmap:'Port Campbell → Melbourne',activity:'Twelve Apostles, Loch Ard Gorge, return to Melbourne'},
+     {day:8,roadmap:'Phillip Island',activity:'Wildlife, coastal sightseeing and Penguin Parade'},
+     {day:9,roadmap:'Melbourne',activity:'Brighton Beach, St Kilda, Queen Victoria Market and final dinner'},
+     {day:10,roadmap:'Melbourne',activity:'Breakfast and departure'}],
+   why:['Three proper shopping days without rushing.','Great Ocean Road is one of Australia\u2019s iconic road trips.','A mixture of city experiences and natural scenery.','Phillip Island offers something different for the child.']},
+  {id:'B',emoji:'🎢',title:'Set B · Gold Coast & Tamborine',
+   route:'Brisbane → Surfers Paradise → Burleigh Heads → Tamborine Mountain → Brisbane',
+   days:[
+     {day:1,roadmap:'Brisbane → Gold Coast',activity:'Arrival, pick up rental cars, drive to Gold Coast'},
+     {day:2,roadmap:'Gold Coast',activity:'Shopping Day 1: Pacific Fair'},
+     {day:3,roadmap:'Gold Coast',activity:'Shopping Day 2: Harbour Town Premium Outlets'},
+     {day:4,roadmap:'Gold Coast',activity:'Shopping Day 3: Robina Town Centre'},
+     {day:5,roadmap:'Gold Coast',activity:'Warner Bros. Movie World'},
+     {day:6,roadmap:'Gold Coast',activity:'Sea World or Currumbin Wildlife Sanctuary'},
+     {day:7,roadmap:'Gold Coast',activity:'Burleigh Heads, Tallebudgera Creek and beachfront cafes'},
+     {day:8,roadmap:'Tamborine Mountain',activity:'Rainforest, waterfalls, boutique shops and local restaurants'},
+     {day:9,roadmap:'Brisbane',activity:'South Bank, Queen Street Mall and Brisbane dining'},
+     {day:10,roadmap:'Brisbane',activity:'Breakfast and departure'}],
+   why:['More comfortable winter temperatures.','Family-friendly theme parks.','Three different shopping destinations.','Relatively short drives between major Gold Coast attractions.','Plenty of opportunities for beachfront dining and cafes.'],
+   note:'Adapted from the Queensland tourism board\u2019s official 10-day South East Queensland road trip, concentrated on the Gold Coast to cut unnecessary travelling.'},
+  {id:'C',emoji:'🌉',title:'Set C · Sydney & Blue Mountains',
+   route:'Sydney CBD → Bondi → Blue Mountains → Sydney CBD',
+   days:[
+     {day:1,roadmap:'Sydney',activity:'Arrival, check-in, Darling Harbour'},
+     {day:2,roadmap:'Sydney',activity:'Shopping Day 1: Pitt Street Mall and QVB'},
+     {day:3,roadmap:'Sydney',activity:'Shopping Day 2: Westfield Sydney and luxury boutiques'},
+     {day:4,roadmap:'Sydney',activity:'Shopping Day 3: Birkenhead Point Outlet'},
+     {day:5,roadmap:'Sydney',activity:'Opera House, Harbour Bridge and Royal Botanic Garden'},
+     {day:6,roadmap:'Bondi',activity:'Bondi Beach, coastal walk and cafes'},
+     {day:7,roadmap:'Blue Mountains',activity:'Scenic World, Three Sisters and Echo Point'},
+     {day:8,roadmap:'Blue Mountains → Sydney',activity:'Leura village, cafes and return to Sydney'},
+     {day:9,roadmap:'Sydney',activity:'Taronga Zoo, ferry ride and final dinner'},
+     {day:10,roadmap:'Sydney',activity:'Breakfast and departure'}],
+   why:['Excellent city shopping experience.','Iconic Australian landmarks.','Blue Mountains provides a contrasting nature experience.','Strong variety of restaurants, cafes and coastal scenery.'],
+   note:'Sydney Harbour is well reviewed locally (4.8/5 from 21,000+ reviews); the Opera House 4.7/5 from 25,000+ reviews. These are attraction ratings, not overall holiday satisfaction scores.'}
+];
+let recoSet='A';
+function addDays(s,n){const d=parseD(s)||new Date();d.setDate(d.getDate()+n);
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;}
 
 /* ===== store (localStorage) ===== */
 const store=(k,def)=>{try{const v=localStorage.getItem(k);return v==null?def:JSON.parse(v);}catch{return def;}};
@@ -592,6 +658,7 @@ function renderUpcoming(){
 /* ===== DRAWERS ===== */
 let currentDrawer=null;
 const DRAWER_META={
+  recommended:{ico:'🧭',title:'Recommended Trips',sub:'3 ready-made 10-day plans'},
   itinerary:{ico:'🗺️',title:'Itinerary',sub:'Day-by-day plan'},
   accommodation:{ico:'🏨',title:'Accommodation',sub:'Compare & vote (max 2 votes each)'},
   cars:{ico:'🚗',title:'Types of Car',sub:'Rental options'},
@@ -605,12 +672,40 @@ window.__drivePull=()=>alert('Google Drive auto-import isn\'t wired yet (needs D
 
 function renderDrawer(){
   const key=currentDrawer;const body=document.getElementById('drawerBody');
-  if(key==='itinerary')body.innerHTML=viewItinerary();
+  if(key==='recommended')body.innerHTML=viewReco();
+  else if(key==='itinerary')body.innerHTML=viewItinerary();
   else if(key==='accommodation')body.innerHTML=viewAccom();
   else if(key==='cars')body.innerHTML=viewCars();
   else if(key==='files')body.innerHTML=viewFiles();
   else if(key==='flights')body.innerHTML=viewFlights();
 }
+
+/* RECOMMENDED TRIPS */
+function viewReco(){
+  const set=RECO.find(s=>s.id===recoSet)||RECO[0];
+  const tabs=RECO.map(s=>`<button class="${s.id===set.id?'active':''}" onclick="window.__pickReco('${s.id}')">${s.emoji} Set ${s.id}</button>`).join('');
+  const days=set.days.map(d=>`<div class="reco-day"><div class="db">${d.day}</div>
+    <div><div class="rm">${esc(d.roadmap)}</div><div class="ac">${esc(d.activity)}</div></div></div>`).join('');
+  const why=set.why.map(w=>`<li>${esc(w)}</li>`).join('');
+  return `<div class="reco-tabs">${tabs}</div>
+    <h3 style="font-size:16px;font-weight:700;margin-bottom:6px">${esc(set.title)}</h3>
+    <div class="reco-route">🧭 ${esc(set.route)}</div>
+    <div class="count-note" style="margin-bottom:6px">10-day plan · tap a day to picture it</div>
+    <div>${days}</div>
+    <div class="reco-why"><h5>Why this works</h5><ul>${why}</ul>
+      ${set.note?`<div style="font-size:11px;color:var(--ink-soft);font-weight:600;margin-top:9px;line-height:1.5;border-top:1px dashed var(--line);padding-top:8px">ℹ️ ${esc(set.note)}</div>`:''}</div>
+    <button class="btn" style="margin-top:14px;width:100%" onclick="window.__applyReco('${set.id}')">📥 Load Set ${set.id} into my Itinerary &amp; Calendar</button>`;
+}
+window.__pickReco=id=>{recoSet=id;renderDrawer();};
+window.__applyReco=id=>{const set=RECO.find(s=>s.id===id);if(!set)return;
+  if(!confirm(`Load "${set.title}" into your Itinerary? This replaces your current itinerary items and sets the trip dates to 10 days from your start date.`))return;
+  const start=DB.trip.start||'2028-07-04';
+  DB.itinerary=set.days.map((d,i)=>({id:uid('i'),date:addDays(start,i),activity:d.activity,nextDay:(set.days[i+1]?set.days[i+1].activity:''),start:'',end:'',area:d.roadmap,duration:'',mustSee:false}));
+  DB.trip.end=addDays(start,set.days.length-1);
+  persist('itinerary');persist('trip');
+  const te=document.getElementById('tripEnd');if(te)te.value=DB.trip.end;
+  afterChange();updateTripChip();
+  alert(set.title+' loaded ✓  — check the Itinerary tab, Upcoming Plan and Calendar.');};
 
 /* ITINERARY */
 function viewItinerary(){
