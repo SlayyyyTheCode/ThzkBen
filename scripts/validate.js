@@ -13,6 +13,7 @@ const initSqlJs = require(pub('vendor/sqljs/sql-wasm.js'));
 const SCHEMAS = require(pub('js/schemas.js'));
 const QUESTIONS = require(pub('js/questions.js'));
 const PROJECTS = require(pub('js/projects.js'));
+const SQL_WRITE = require(pub('js/sql-write-questions.js'));
 const PY_QUESTIONS = require(pub('js/py-questions.js'));
 const PY_PROJECTS = require(pub('js/py-projects.js'));
 const DEVOPS = require(pub('js/devops-projects.js'));
@@ -63,6 +64,32 @@ async function validateSql() {
     } catch (e) { fail(`SQL ${u.label}: ${e.message}`); } finally { db.close(); }
   }
   console.log(`SQL      ${QUESTIONS.length} questions + ${PROJECTS.length} projects (${units.length} graded items)`, counts(QUESTIONS));
+}
+
+async function validateSqlWrite() {
+  checkIds('SQL-Write', SQL_WRITE);
+  const SQL = await initSqlJs({ locateFile: (f) => pub('vendor/sqljs/' + f) });
+  for (const q of SQL_WRITE) {
+    if (!q.title || !q.prompt || !q.hint) { fail(`SQL-Write #${q.id}: needs title, prompt, hint`); continue; }
+    if (!q.solution || !q.check) { fail(`SQL-Write #${q.id}: needs solution and check`); continue; }
+    if (!LEVELS.includes(q.difficulty)) fail(`SQL-Write #${q.id}: bad difficulty ${q.difficulty}`);
+    if (!SCHEMAS[q.schema]) { fail(`SQL-Write #${q.id}: unknown schema ${q.schema}`); continue; }
+    const graded = (setup) => {
+      const db = new SQL.Database();
+      try {
+        db.exec(SCHEMAS[q.schema].sql);
+        const res = db.exec(setup + '\n;\n' + q.check);
+        for (let i = res.length - 1; i >= 0; i--) if (res[i].columns && res[i].columns.length) return res[i];
+        return null;
+      } finally { db.close(); }
+    };
+    try {
+      const expected = graded(q.solution);
+      if (!expected || !expected.values.length) { fail(`SQL-Write #${q.id}: solution+check returned no rows`); continue; }
+      if (!compare(expected, expected, q.ordered).pass) fail(`SQL-Write #${q.id}: self-compare failed`);
+    } catch (e) { fail(`SQL-Write #${q.id}: ${e.message}`); }
+  }
+  console.log(`SQL-Write ${SQL_WRITE.length} write/modeling tasks (all solutions pass their state check)`, counts(SQL_WRITE));
 }
 
 async function validatePython() {
@@ -143,6 +170,7 @@ function validateQuiz(name, items, expected) {
 
 (async () => {
   await validateSql();
+  await validateSqlWrite();
   await validatePython();
   validateDevops();
   validateQuiz('Security', SEC_QUESTIONS, 30);

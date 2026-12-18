@@ -14,6 +14,8 @@
   const TRACKS = [
     { key: 'sql', label: 'SQL', icon: '🗄️', engine: 'sql', items: window.QUESTIONS.concat(window.PROJECTS), base: CODE_MIN, storeKey: 'sqldojo.v1',
       blurb: 'Real SQLite in your browser · 100 questions + 20 mini-projects' },
+    { key: 'sqlwrite', label: 'SQL Writes & Modeling', icon: '✍️', engine: 'sql', items: window.SQL_WRITE, base: CODE_MIN, storeKey: 'dojo.sqlwrite.v1',
+      blurb: '22 hands-on tasks · INSERT/UPDATE/DELETE, UPSERT, transactions, constraints, schema design & indexing — graded on the resulting data' },
     { key: 'python', label: 'Python', icon: '🐍', engine: 'python', items: window.PY_QUESTIONS.concat(window.PY_PROJECTS), base: CODE_MIN, storeKey: 'dojo.python.v1',
       blurb: 'Real Python 3 (Pyodide) in your browser · standard library only · 100 questions + 20 mini-projects' },
     { key: 'devops', label: 'Docker & Terraform', icon: '🐳', engine: 'config', items: window.DEVOPS_PROJECTS, base: {}, storeKey: 'dojo.devops.v1',
@@ -378,6 +380,11 @@
 
   function engineDescription(q, u) {
     if (T.engine === 'sql') {
+      if (u.check) {
+        return `<div class="section-label">How this is graded</div>
+          <p class="muted small">Write the statements that make the change. They run on a <b>fresh copy</b> of the data, then this is compared against the reference answer — <b>${esc(u.checkLabel || 'the resulting data')}</b></p>
+          <p class="muted small"><b>Run</b> shows your resulting state; the 🧪 Test Lab keeps your changes so you can experiment. Row order is ignored.</p>`;
+      }
       return `<div class="section-label">Expected columns (in this order)</div>
         <div class="cols">${u.columns.map((c) => `<code>${esc(c)}</code>`).join('')}</div>
         <p class="muted small">Column names are not graded, only values${u.ordered ? ' <b>and row order</b>' : ' (row order is ignored)'}. Numbers are compared to 2 decimal places.</p>`;
@@ -782,10 +789,12 @@
     showOutTab('result');
     try {
       if (T.engine === 'sql') {
-        const sql = (cm.somethingSelected() ? cm.getSelection() : code).trim();
+        const sel = cm.somethingSelected();
+        let sql = (sel ? cm.getSelection() : code).trim();
         if (!stripSqlComments(sql)) return toast('Editor is empty — write a query first.');
+        if (u.check && !sel) sql = sql + '\n;\n' + u.check;   // show the resulting state after your changes
         const [r] = await sqlRunner.run(q.schema, [sql]);
-        showSqlResult(r, cm.somethingSelected() ? ' (selection)' : '');
+        showSqlResult(r, sel ? ' (selection)' : (u.check ? ' (resulting state)' : ''));
       } else if (T.engine === 'python') {
         $('#out-result').innerHTML = `<div class="placeholder">${pyRunner.ready ? 'Running…' : '⏳ Starting Python (first run only)…'}</div>`;
         const r = await pyRunner.run(code, pyTests(u).slice(0, 3), !!u.unordered, 3);
@@ -881,14 +890,16 @@
     setBusy(true);
     try {
       if (T.engine === 'sql') {
-        if (!stripSqlComments(code)) return toast('Editor is empty — write a query first.');
-        const [mine, expected] = await sqlRunner.run(q.schema, [code, u.solution]);
+        if (!stripSqlComments(code)) return toast('Editor is empty — write your SQL first.');
+        const SEP = '\n;\n';
+        const pair = u.check ? [code + SEP + u.check, u.solution + SEP + u.check] : [code, u.solution];
+        const [mine, expected] = await sqlRunner.run(q.schema, pair);
         showOutTab('result');
         showSqlResult(mine);
         if (current !== q || taskIdx(q) !== idx) return;
         lastExpected = expected;
-        if (!mine.ok) verdict = { pass: false, reason: 'Your query has an error (see below).' };
-        else if (!mine.columns.length) verdict = { pass: false, reason: 'Your last statement did not return any rows. The final statement must be a SELECT.' };
+        if (!mine.ok) verdict = { pass: false, reason: u.check ? 'Your statements raised an error (see below).' : 'Your query has an error (see below).' };
+        else if (!mine.columns.length) verdict = { pass: false, reason: u.check ? 'The check came back empty — did your changes run? Make sure you created the right table / rows.' : 'Your last statement did not return any rows. The final statement must be a SELECT.' };
         else verdict = Grader.compare(expected, mine, u.ordered);
         verdict.expected = true;
       } else if (T.engine === 'python') {

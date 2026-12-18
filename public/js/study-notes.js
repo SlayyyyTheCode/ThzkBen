@@ -1047,6 +1047,112 @@ ORDER BY department_id, salary DESC;</pre>
     ],
   };
 
+  /* ============================ SQL WRITES & MODELING ============================ */
+  S.sqlwrite = {
+    intro: 'Going beyond reading data: change it safely, design tables that defend their own rules, model data across several tables, and make queries fast. Every example runs in the ✍️ SQL Writes & Modeling track or the 🧪 Test Lab on a live copy of the data.',
+    topics: [
+      { id: 'dml', title: '1 · Changing data (INSERT, UPDATE, DELETE)', body: `
+<p>Three statements change rows. The golden rule: <b>UPDATE and DELETE almost always need a WHERE</b> — without one they hit <i>every</i> row.</p>
+<pre>INSERT INTO products (name, category, price, stock)   -- name the columns; id auto-fills
+VALUES ('USB-C Cable', 'Electronics', 12.50, 100);
+
+UPDATE products SET price = 34.99 WHERE name = 'Wireless Mouse';   -- WHERE picks the row(s)
+
+DELETE FROM customers WHERE name = 'James Wilson';</pre>
+<div class="plain"><b>Measure twice, cut once.</b> Run a <code>SELECT</code> with the <i>same</i> WHERE first to see exactly which rows you're about to change — then swap SELECT for UPDATE/DELETE.</div>
+<p>You can insert the result of a query with <b>INSERT … SELECT</b> (great for copying or migrating):</p>
+<pre>INSERT INTO featured (product_id, name, price)
+SELECT id, name, price FROM products WHERE category = 'Electronics';</pre>
+<div class="trap"><b>⚠️ Trap.</b> A multi-row INSERT is one statement: <code>VALUES (…), (…), (…)</code>. And a bare <code>UPDATE t SET c = …</code> with no WHERE rewrites the whole table — there is no undo outside a transaction.</div>
+<div class="kp"><b>✅ Remember</b><ul>
+<li>INSERT names columns and lets the id auto-fill; <code>INSERT … SELECT</code> copies rows.</li>
+<li>UPDATE/DELETE need a WHERE; preview it with a matching SELECT first.</li></ul></div>` },
+      { id: 'tx', title: '2 · UPSERT & transactions', body: `
+<p><b>UPSERT</b> = insert, but if the key already exists, update instead. In SQLite it's <code>ON CONFLICT … DO UPDATE</code>, where <code>excluded</code> is "the value that tried to insert":</p>
+<pre>INSERT INTO inventory (product_id, qty) VALUES (1, 10)
+ON CONFLICT(product_id) DO UPDATE SET qty = qty + excluded.qty;   -- accumulate instead of fail</pre>
+<p>A <b>transaction</b> groups statements so they're <b>all-or-nothing</b>. <code>COMMIT</code> saves everything; <code>ROLLBACK</code> throws it all away:</p>
+${svgFlow([
+  { t: 'BEGIN', s: 'start — changes are provisional', c: 'blue' },
+  { t: 'INSERT / UPDATE …', s: 'do several related writes', c: 'box' },
+  { t: 'COMMIT  ✓   (or ROLLBACK ✗)', s: 'save all at once — or undo all at once', c: 'green' },
+], 'down', 'Everything between BEGIN and COMMIT lands together, or not at all.')}
+<pre>BEGIN;
+INSERT INTO orders (customer_id, order_date, status) VALUES (1, '2024-03-01', 'paid');
+INSERT INTO order_items (order_id, product_id, quantity, unit_price)
+VALUES (last_insert_rowid(), 2, 1, 29.99);   -- links to the order just created
+COMMIT;</pre>
+<div class="trap"><b>⚠️ Trap.</b> Without a transaction, a two-step change (money out of A, into B) can half-apply if the second step fails. Wrap related writes in <code>BEGIN … COMMIT</code> so they can't tear.</div>
+<div class="kp"><b>✅ Remember</b><ul>
+<li>UPSERT = <code>INSERT … ON CONFLICT(key) DO UPDATE SET … excluded.col</code>.</li>
+<li>Transactions are all-or-nothing: COMMIT saves, ROLLBACK undoes; <code>last_insert_rowid()</code> gives the id just inserted.</li></ul></div>` },
+      { id: 'constraints', title: '3 · Designing a table (constraints)', body: `
+<p>Constraints are rules the database enforces <i>for</i> you — bad data is rejected at the door, not discovered later.</p>
+<pre>CREATE TABLE accounts (
+  id       INTEGER PRIMARY KEY,                 -- unique id, auto-increments
+  email    TEXT NOT NULL UNIQUE,                -- required, and no duplicates
+  balance  REAL NOT NULL DEFAULT 0 CHECK (balance >= 0),  -- default + a rule
+  owner_id INTEGER REFERENCES customers(id)     -- foreign key: must point at a real customer
+);</pre>
+<div class="viz-fig"><table class="viz-table"><caption>The everyday constraints</caption>
+<tr><th>Constraint</th><th>Promises</th></tr>
+<tr><td><b>PRIMARY KEY</b></td><td>unique, not null — the row's identity</td></tr>
+<tr><td><b>NOT NULL</b></td><td>a value is required</td></tr>
+<tr><td><b>UNIQUE</b></td><td>no two rows share this value</td></tr>
+<tr><td><b>CHECK (…)</b></td><td>a custom rule must hold (e.g. <code>rating BETWEEN 1 AND 5</code>)</td></tr>
+<tr><td><b>DEFAULT x</b></td><td>fills in x when you omit the column</td></tr>
+<tr><td><b>FOREIGN KEY</b></td><td>must match a row in another table</td></tr>
+</table><figcaption>Add them in <code>CREATE TABLE</code>; add a column later with <code>ALTER TABLE t ADD COLUMN …</code>.</figcaption></div>
+<div class="trap"><b>⚠️ Trap.</b> SQLite records foreign keys but only <i>enforces</i> them when you run <code>PRAGMA foreign_keys = ON;</code> first. A UNIQUE constraint is really a unique index underneath.</div>
+<div class="kp"><b>✅ Remember</b><ul>
+<li>PK = identity, NOT NULL = required, UNIQUE = no dupes, CHECK = custom rule, DEFAULT = fallback, FK = must match another table.</li>
+<li>Design the rules into the table; let the database reject bad data.</li></ul></div>` },
+      { id: 'modeling', title: '4 · Modeling & normalization', body: `
+<p><b>Normalization</b> means storing each fact once, in the right place, and linking tables by id. It kills the three classic bugs of duplicated data: update anomalies, insert anomalies, delete anomalies.</p>
+<div class="plain"><b>In plain words:</b> if you find yourself copying the same text into many rows (a category name, a city on every order), pull it into its own table and reference it by id.</div>
+<div class="viz-fig"><div class="viz-step">
+<table class="viz-table"><caption>Denormalized — category text repeats</caption>
+<tr><th>product</th><th>category</th></tr>
+<tr><td>Laptop</td><td>Electronics</td></tr>
+<tr><td>Mouse</td><td>Electronics</td></tr>
+</table>
+<span class="viz-arrow">→</span>
+<table class="viz-table"><caption>Normalized — one row per category, linked by id</caption>
+<tr><th>product</th><th>category_id</th></tr>
+<tr><td>Laptop</td><td>1</td></tr>
+<tr><td>Mouse</td><td>1</td></tr>
+</table>
+</div><figcaption>Rename a category in one place instead of across thousands of rows.</figcaption></div>
+<ul>
+<li><b>1NF</b> — one value per cell (no comma-separated lists).</li>
+<li><b>2NF / 3NF</b> — every column depends on the <i>whole</i> key and <i>only</i> the key; move the rest into their own tables.</li>
+<li><b>Many-to-many</b> needs a <b>junction table</b> (e.g. <code>product_tags(product_id, tag)</code> with a composite key).</li>
+</ul>
+<pre>-- migrate a repeated field into a dimension + mapping
+CREATE TABLE categories (id INTEGER PRIMARY KEY, name TEXT UNIQUE);
+INSERT INTO categories (name) SELECT DISTINCT category FROM products;
+CREATE TABLE product_category (product_id INTEGER, category_id INTEGER);
+INSERT INTO product_category (product_id, category_id)
+SELECT p.id, c.id FROM products p JOIN categories c ON c.name = p.category;</pre>
+<div class="kp"><b>✅ Remember</b><ul>
+<li>Store each fact once; link by id. Repeating text → its own table.</li>
+<li>Many-to-many → a junction table; migrate data with <code>INSERT … SELECT</code>.</li></ul></div>` },
+      { id: 'indexing', title: '5 · Indexing & performance', body: `
+<p>An <b>index</b> is like a book's index — instead of reading every page (a <b>scan</b>), the database jumps straight to the rows (a <b>search</b>). <code>EXPLAIN QUERY PLAN</code> shows which you're getting:</p>
+<pre>EXPLAIN QUERY PLAN SELECT * FROM orders WHERE customer_id = 1;   -- "SCAN orders"  (slow)
+
+CREATE INDEX idx_orders_customer ON orders(customer_id);
+EXPLAIN QUERY PLAN SELECT * FROM orders WHERE customer_id = 1;   -- "SEARCH … USING INDEX"  (fast)</pre>
+<p>Index the columns you <b>filter on</b> (WHERE) and <b>join on</b>. For a filter-then-sort query, a <b>composite index</b> in the right order serves both — equality column first, then the sort column:</p>
+<pre>CREATE INDEX idx_readings_dev_ts ON readings(device_id, ts);   -- WHERE device_id = ? ORDER BY ts
+CREATE UNIQUE INDEX idx_products_name ON products(name);       -- also enforces no duplicate names</pre>
+<div class="trap"><b>⚠️ Trap.</b> Keep predicates <b>sargable</b> — a function on the column defeats the index: <code>WHERE strftime('%Y', d) = '2024'</code> can't use one, but <code>WHERE d &gt;= '2024-01-01' AND d &lt; '2025-01-01'</code> can. Indexes also cost space and slow writes, so index the keys that matter, not every column.</div>
+<div class="kp"><b>✅ Remember</b><ul>
+<li><code>EXPLAIN QUERY PLAN</code> → SCAN (bad) vs SEARCH … USING INDEX (good).</li>
+<li>Index filter/join keys; composite order = equality column first; a unique index also guards integrity.</li></ul></div>` },
+    ],
+  };
+
   /* ============================ PYTHON ============================ */
   S.python = {
     intro: 'New to coding? Start here. Python is just a way of giving a computer instructions, one line at a time — and it reads almost like English. Every idea below comes with a real-life example first. One golden rule for the exercises: make your function <b>give back</b> its answer with <code>return</code> (not <code>print</code>) — the checker can only see what you hand back. Try everything in the 🧪 Test Lab.',
