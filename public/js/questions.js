@@ -612,6 +612,44 @@
     hint: 'One CTE for order totals, one for per-customer R/F/M, then the three NTILE windows in the final SELECT.',
     solution: "WITH ot AS (\n  SELECT o.id, o.customer_id, o.order_date, SUM(oi.quantity * oi.unit_price) AS amount\n  FROM orders o JOIN order_items oi ON oi.order_id = o.id\n  WHERE o.status <> 'cancelled'\n  GROUP BY o.id\n), rfm AS (\n  SELECT c.id, c.name,\n    CAST(julianday('2024-06-01') - julianday(MAX(ot.order_date)) AS INTEGER) AS recency_days,\n    COUNT(*) AS frequency,\n    ROUND(SUM(ot.amount), 2) AS monetary\n  FROM customers c JOIN ot ON ot.customer_id = c.id\n  GROUP BY c.id, c.name\n)\nSELECT name, recency_days, frequency, monetary,\n  NTILE(3) OVER (ORDER BY recency_days DESC, id) AS r_score,\n  NTILE(3) OVER (ORDER BY frequency, id) AS f_score,\n  NTILE(3) OVER (ORDER BY monetary, id) AS m_score\nFROM rfm;" });
 
+
+  /* ---- scenario pack: Meta / Netflix / MongoDB-style analytics interview questions ---- */
+  add({ id: 121, title: 'Activation Funnel', difficulty: 'Hard', schema: 'app', tags: ['funnel', 'COUNT DISTINCT', 'CTE'],
+    prompt: "The growth team wants the classic activation funnel. Return one row per step with <code>step</code>, <code>users</code> (distinct users who reached it) and <code>pct_of_signups</code> (share of all signups, 2 decimals). Steps: <code>signed_up</code> = every user; <code>activated</code> = users with at least one login; <code>paying</code> = users with at least one payment.",
+    columns: ['step', 'users', 'pct_of_signups'],
+    hint: "Total users once in a CTE, then <code>COUNT(DISTINCT user_id)</code> over logins and payments; divide each by the total.",
+    solution: "WITH s AS (SELECT COUNT(*) AS n FROM users)\nSELECT 'signed_up' AS step, (SELECT n FROM s) AS users, 100.0 AS pct_of_signups\nUNION ALL\nSELECT 'activated', COUNT(DISTINCT user_id), ROUND(100.0 * COUNT(DISTINCT user_id) / (SELECT n FROM s), 2) FROM logins\nUNION ALL\nSELECT 'paying', COUNT(DISTINCT user_id), ROUND(100.0 * COUNT(DISTINCT user_id) / (SELECT n FROM s), 2) FROM payments;" });
+
+  add({ id: 122, title: 'Monthly Churn', difficulty: 'Extreme', schema: 'app', tags: ['churn', 'NOT EXISTS', 'dates', 'CTE'],
+    prompt: "Monthly subscriber churn. A user is <b>churned</b> in month M if they made a payment in M but <b>no</b> payment in the following month (M+1). For each month whose following month is still within the data, return <code>month</code> ('YYYY-MM') and <code>churned_users</code> (distinct). Order by month.",
+    columns: ['month', 'churned_users'],
+    hint: "Get each user's distinct payment months, then keep a (user, month) if there's no payment row for them in the next month. <code>date(m || '-01', '+1 month')</code> gives the next month; only count months whose next month is within the data.",
+    solution: "WITH mp AS (SELECT DISTINCT user_id, strftime('%Y-%m', paid_on) AS m FROM payments),\nrng AS (SELECT MAX(m) AS maxm FROM mp)\nSELECT a.m AS month, COUNT(*) AS churned_users\nFROM mp a\nWHERE strftime('%Y-%m', date(a.m || '-01', '+1 month')) <= (SELECT maxm FROM rng)\n  AND NOT EXISTS (\n    SELECT 1 FROM mp b\n    WHERE b.user_id = a.user_id\n      AND b.m = strftime('%Y-%m', date(a.m || '-01', '+1 month'))\n  )\nGROUP BY a.m\nORDER BY a.m;" });
+
+  add({ id: 123, title: 'Top 2 Products Each Month', difficulty: 'Hard', schema: 'shop', tags: ['window functions', 'ROW_NUMBER', 'top-N per group'],
+    prompt: "For each calendar month (by <code>order_date</code>), list the <b>top 2 products by revenue</b> from non-cancelled orders. Revenue = sum of quantity × unit_price, rounded to 2 decimals; break ties by the lower product id. Return <code>month</code> ('YYYY-MM'), <code>product</code> name, <code>revenue</code> and <code>rnk</code> (1 or 2).",
+    columns: ['month', 'product', 'revenue', 'rnk'],
+    hint: "Revenue per (month, product) in a CTE, then <code>ROW_NUMBER() OVER (PARTITION BY month ORDER BY revenue DESC, product_id)</code>, and keep rnk ≤ 2.",
+    solution: "WITH rev AS (\n  SELECT strftime('%Y-%m', o.order_date) AS month, p.id AS pid, p.name AS product,\n         SUM(oi.quantity * oi.unit_price) AS revenue\n  FROM orders o\n  JOIN order_items oi ON oi.order_id = o.id\n  JOIN products p ON p.id = oi.product_id\n  WHERE o.status <> 'cancelled'\n  GROUP BY month, pid\n),\nranked AS (\n  SELECT month, product, ROUND(revenue, 2) AS revenue,\n    ROW_NUMBER() OVER (PARTITION BY month ORDER BY revenue DESC, pid) AS rnk\n  FROM rev\n)\nSELECT month, product, revenue, rnk FROM ranked WHERE rnk <= 2 ORDER BY month, rnk;" });
+
+  add({ id: 124, title: 'People You May Know', difficulty: 'Hard', schema: 'shop', tags: ['SELF JOIN', 'graph'],
+    prompt: "\"People you may know\": two customers invited by the <b>same</b> referrer are good suggestions for each other. For every such pair (same <code>referred_by</code>, listed once with the lower customer id as <code>person_a</code>), return the <code>referrer</code> name, <code>person_a</code> and <code>person_b</code> names.",
+    columns: ['referrer', 'person_a', 'person_b'],
+    hint: "Self-join customers on equal <code>referred_by</code> with <code>a.id &lt; b.id</code>, then join customers once more to get the referrer's name.",
+    solution: "SELECT r.name AS referrer, a.name AS person_a, b.name AS person_b\nFROM customers a\nJOIN customers b ON a.referred_by = b.referred_by AND a.id < b.id\nJOIN customers r ON r.id = a.referred_by\nWHERE a.referred_by IS NOT NULL\nORDER BY referrer, person_a, person_b;" });
+
+  add({ id: 125, title: 'New vs Returning Revenue', difficulty: 'Hard', schema: 'shop', tags: ['new vs returning', 'CASE', 'CTE'],
+    prompt: "Split monthly revenue into new vs returning customers. A customer is <b>new</b> in the month of their first-ever non-cancelled order, and <b>returning</b> in every later month. For each <code>month</code> ('YYYY-MM') return <code>new_revenue</code> and <code>returning_revenue</code> (sum of quantity × unit_price on non-cancelled orders, 2 decimals).",
+    columns: ['month', 'new_revenue', 'returning_revenue'],
+    hint: "Per order compute its month and amount; find each customer's first month with <code>MIN(month)</code>; then SUM with a CASE comparing the order's month to that first month.",
+    solution: "WITH ord AS (\n  SELECT o.id, o.customer_id, strftime('%Y-%m', o.order_date) AS month,\n    COALESCE((SELECT SUM(oi.quantity * oi.unit_price) FROM order_items oi WHERE oi.order_id = o.id), 0) AS amt\n  FROM orders o WHERE o.status <> 'cancelled'\n),\nfirstm AS (SELECT customer_id, MIN(month) AS fm FROM ord GROUP BY customer_id)\nSELECT o.month,\n  ROUND(SUM(CASE WHEN o.month = f.fm THEN o.amt ELSE 0 END), 2) AS new_revenue,\n  ROUND(SUM(CASE WHEN o.month > f.fm THEN o.amt ELSE 0 END), 2) AS returning_revenue\nFROM ord o JOIN firstm f ON f.customer_id = o.customer_id\nGROUP BY o.month ORDER BY o.month;" });
+
+  add({ id: 126, title: 'Sessionize the Sensor Stream', difficulty: 'Extreme', schema: 'iot', tags: ['sessionization', 'gaps and islands', 'LAG', 'dates'],
+    prompt: "Sessionize the event stream. Readings normally arrive hourly; a device begins a <b>new session</b> whenever more than 1 hour passes since its previous reading (a dropout). For each device, return its <code>name</code> and the number of <code>sessions</code>.",
+    columns: ['name', 'sessions'],
+    hint: "Gaps-and-islands with timestamps: <code>LAG(ts) OVER (PARTITION BY device_id ORDER BY ts)</code>, flag a new session when <code>(julianday(ts) − julianday(prev)) × 24</code> is more than 1, then SUM the flags per device.",
+    solution: "WITH ordered AS (\n  SELECT device_id, ts,\n    LAG(ts) OVER (PARTITION BY device_id ORDER BY ts) AS prev_ts\n  FROM readings\n),\nmarked AS (\n  SELECT device_id,\n    CASE WHEN prev_ts IS NULL OR (julianday(ts) - julianday(prev_ts)) * 24 > 1.0 THEN 1 ELSE 0 END AS is_new\n  FROM ordered\n)\nSELECT d.name, SUM(m.is_new) AS sessions\nFROM marked m JOIN devices d ON d.id = m.device_id\nGROUP BY d.id, d.name ORDER BY d.name;" });
+
   if (typeof module !== 'undefined' && module.exports) module.exports = Q;
   else root.QUESTIONS = Q;
 })(this);
