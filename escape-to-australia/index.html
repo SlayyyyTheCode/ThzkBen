@@ -211,6 +211,16 @@
   .reco-maplegend span{display:flex;align-items:center;gap:5px}
   .reco-maplegend .dline{width:20px;height:0;border-top:3px dotted #1E1E1E;display:inline-block}
   .reco-maplegend .dot{width:16px;height:16px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:var(--coral);border:2px solid #fff;display:inline-block}
+  .reco-legs{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:4px 14px 12px;margin-bottom:14px;box-shadow:var(--shadow-sm)}
+  .reco-legs-h{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 0;font-size:12.5px;font-weight:800;color:var(--ink);border-bottom:1px solid var(--line);flex-wrap:wrap}
+  .reco-legs-h span:last-child{color:var(--coral)}
+  .leg{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px dashed var(--line);font-size:12.5px}
+  .leg:last-of-type{border:none}
+  .leg-n{width:20px;height:20px;border-radius:7px;background:var(--orange-tint);color:var(--coral);font-weight:800;font-size:11px;display:grid;place-items:center;flex-shrink:0}
+  .leg-rt{flex:1;font-weight:700;color:var(--ink);min-width:0;line-height:1.35}
+  .leg-rt b{color:var(--orange);font-weight:800}
+  .leg-d{font-weight:800;color:var(--ink-soft);white-space:nowrap;font-size:11.5px}
+  .reco-legs-note{font-size:10.5px;color:var(--ink-soft);font-weight:600;margin-top:9px;line-height:1.5}
   .reco-day{display:flex;gap:11px;padding:9px 0;border-bottom:1px dashed var(--line)}
   .reco-day:last-child{border:none}
   .reco-day .db{min-width:34px;height:34px;border-radius:9px;background:linear-gradient(135deg,var(--orange),var(--orange-soft));color:#fff;display:grid;place-items:center;font-weight:800;font-family:'Fredoka';flex-shrink:0}
@@ -754,6 +764,27 @@ function renderDrawer(){
 }
 
 /* RECOMMENDED TRIPS */
+function haversineKm(a,b){const R=6371,toR=d=>d*Math.PI/180;
+  const dLat=toR(b.lat-a.lat),dLng=toR(b.lng-a.lng);
+  const s=Math.sin(dLat/2)**2+Math.cos(toR(a.lat))*Math.cos(toR(b.lat))*Math.sin(dLng/2)**2;
+  return 2*R*Math.asin(Math.sqrt(s));}
+function fmtDriveMin(m){if(m<60)return '~'+m+' min';const h=Math.floor(m/60),mm=m%60;return '~'+h+'h'+(mm?' '+mm+'m':'');}
+function recoLegs(stops){const ROAD=1.3;const legs=[];let totKm=0,totMin=0;
+  for(let i=0;i<stops.length-1;i++){
+    let km=haversineKm(stops[i],stops[i+1])*ROAD;
+    const sp=km<15?32:km<60?65:88;              // urban / regional / highway avg km/h
+    const min=Math.max(5,Math.round(km/sp*60));km=Math.round(km);
+    totKm+=km;totMin+=min;legs.push({from:stops[i].name,to:stops[i+1].name,km,min});}
+  return {legs,totKm,totMin};}
+function recoLegsHtml(set){const stops=set.stops||[];if(stops.length<2)return '';
+  const {legs,totKm,totMin}=recoLegs(stops);
+  const rows=legs.map((l,i)=>`<div class="leg"><span class="leg-n">${i+1}</span>
+    <span class="leg-rt">${esc(l.from)} <b>→</b> ${esc(l.to)}</span>
+    <span class="leg-d">${l.km} km · ${fmtDriveMin(l.min)}</span></div>`).join('');
+  return `<div class="reco-legs">
+    <div class="reco-legs-h"><span>🚗 Drive legs</span><span>${totKm} km · ${fmtDriveMin(totMin)} total</span></div>
+    ${rows}
+    <div class="reco-legs-note">ℹ️ Estimated driving time only (approx. road distance). Excludes stops, ferries, breaks &amp; traffic — treat as a rough guide.</div></div>`;}
 function viewReco(){
   const set=RECO.find(s=>s.id===recoSet)||RECO[0];
   const tabs=RECO.map(s=>`<button class="${s.id===set.id?'active':''}" onclick="window.__pickReco('${s.id}')">${s.emoji} Set ${s.id}</button>`).join('');
@@ -765,6 +796,7 @@ function viewReco(){
     <div class="reco-route">🧭 ${esc(set.route)}</div>
     <div id="recoMap" class="reco-map"></div>
     <div class="reco-maplegend"><span>🏁 Start / End</span><span><i class="dot"></i> Stops</span><span><i class="dline"></i> 10D9N route</span></div>
+    ${recoLegsHtml(set)}
     <div class="count-note" style="margin-bottom:6px">10-day plan · the map traces the drive · details below</div>
     <div>${days}</div>
     <div class="reco-why"><h5>Why this works</h5><ul>${why}</ul>
