@@ -14,6 +14,7 @@ const SCHEMAS = require(pub('js/schemas.js'));
 const QUESTIONS = require(pub('js/questions.js'));
 const PROJECTS = require(pub('js/projects.js'));
 const SQL_WRITE = require(pub('js/sql-write-questions.js'));
+const PLAYLISTS = require(pub('js/playlists.js'));
 const PY_QUESTIONS = require(pub('js/py-questions.js'));
 const PY_PROJECTS = require(pub('js/py-projects.js'));
 const DEVOPS = require(pub('js/devops-projects.js'));
@@ -130,6 +131,19 @@ function validateDevops() {
   console.log(`DevOps   ${DEVOPS.length} projects (${units.length} graded tasks, all simulate in the Test Lab)`, tools);
 }
 
+function validatePlaylists() {
+  const byId = new Map(QUESTIONS.map((q) => [q.id, q]));
+  for (const [key, pl] of Object.entries(PLAYLISTS)) {
+    if (!pl.ids || !pl.ids.length) { fail(`Playlist ${key}: no ids`); continue; }
+    const seen = new Set();
+    pl.ids.forEach((id) => {
+      if (seen.has(id)) fail(`Playlist ${key}: duplicate id ${id}`); seen.add(id);
+      if (pl.track === 'sql' && !byId.has(id)) fail(`Playlist ${key}: id ${id} not found in the SQL question bank`);
+    });
+    console.log(`Playlist  ${key} — ${pl.ids.length} questions, all resolve`);
+  }
+}
+
 function validateNotes() {
   const NOTES = require(pub('js/study-notes.js'));
   const tracks = ['sql', 'python', 'devops', 'security', 'ai'];
@@ -175,6 +189,7 @@ function validateQuiz(name, items, expected) {
   validateDevops();
   validateQuiz('Security', SEC_QUESTIONS, 30);
   validateQuiz('AI', AI_QUESTIONS, 49);
+  validatePlaylists();
   validateNotes();
   console.log(failures ? `\n${failures} problem(s) found` : '\nAll tracks OK');
   process.exit(failures ? 1 : 0);

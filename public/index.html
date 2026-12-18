@@ -20,6 +20,7 @@
     <button class="btn ghost" id="btnProjects" title="Jump to the mini-projects">🧩 <span class="lbl">Projects</span></button>
     <button class="btn ghost study" id="btnNotes" title="Study notes — read before the questions">📖 <span class="lbl">Study Notes</span></button>
     <button class="btn game" id="btnGame" title="Play Game Mode">🎮 <span class="lbl">Game</span></button>
+    <button class="btn ghost" id="btnInterview" title="FAANG SQL interview pack">🎯 <span class="lbl">Interview</span></button>
     <button class="btn ghost" id="btnCheat" title="Quick reference">📘 <span class="lbl">Cheat sheet</span></button>
     <button class="btn ghost" id="btnSwap" title="Swap question / editor sides">⇄ <span class="lbl">Swap</span></button>
     <button class="btn danger" id="btnReset" title="Reset progress so you can try again">↺ <span class="lbl">Reset</span></button>
@@ -148,6 +149,11 @@
     <div class="modal-body cheat" id="cheatBody"></div>
   </div></div>
 
+  <div class="modal hidden" id="modalInterview"><div class="modal-card wide">
+    <div class="modal-head"><h2>🎯 FAANG SQL Interview Pack</h2><button class="icon-btn" data-close>✕</button></div>
+    <div class="modal-body" id="interviewBody"></div>
+  </div></div>
+
   <div class="modal hidden" id="modalReset"><div class="modal-card">
     <div class="modal-head"><h2>↺ Reset progress</h2><button class="icon-btn" data-close>✕</button></div>
     <div class="modal-body settings">
@@ -219,6 +225,7 @@
   <script src="js/grader.js"></script>
   <script src="js/config-checker.js"></script>
   <script src="js/cheatsheet.js"></script>
+  <script src="js/playlists.js"></script>
   <script src="js/app.js"></script>
   <script src="js/game.js"></script>
 </body>

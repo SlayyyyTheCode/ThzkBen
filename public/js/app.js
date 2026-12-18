@@ -1060,6 +1060,36 @@
   ['#qSearch', '#fDiff', '#fStatus'].forEach((s) => $(s).addEventListener('input', renderList));
   $('#btnCheat').onclick = () => openModal('#modalCheat');
 
+  /* ------------------------------------------------ interview playlist */
+  function renderInterview() {
+    const pl = (window.PLAYLISTS || {}).faangSql; if (!pl) return;
+    const T2 = TRACK[pl.track], pstore = stores[pl.track];
+    const pstate = (id) => (pstore.q[id] || {});
+    const items = pl.ids.map((id) => T2.byId.get(id)).filter(Boolean);
+    const total = items.length, solved = items.filter((q) => pstate(q.id).status === 'solved').length;
+    const pct = total ? Math.round((solved / total) * 100) : 0;
+    let html = `<div class="pl-head">
+      <p class="pl-blurb">${esc(pl.blurb)}</p>
+      <div class="pl-prog"><div class="pl-prog-bar" style="width:${pct}%"></div></div>
+      <div class="pl-count"><b>${solved} / ${total}</b> solved · ${pct}%</div></div>`;
+    QUESTION_LEVELS.forEach((lvl) => {
+      const group = items.filter((q) => q.difficulty === lvl);
+      if (!group.length) return;
+      const gsolved = group.filter((q) => pstate(q.id).status === 'solved').length;
+      html += `<div class="pl-group"><span class="dot ${lvl}"></span>${lvl} <span class="pl-gcount">${gsolved}/${group.length}</span></div>`;
+      group.forEach((q) => {
+        const s = pstate(q.id), icon = s.status === 'solved' ? '✅' : s.status === 'attempted' ? '◐' : '';
+        html += `<button class="pl-item${s.status === 'solved' ? ' done' : ''}" data-id="${q.id}">
+          <span class="pl-num">#${q.id}</span>
+          <span class="pl-ttl">${esc(q.title)}<span class="pl-tags">${(q.tags || []).slice(0, 3).map((t) => esc(t)).join(' · ')}</span></span>
+          <span class="pl-st">${icon}</span></button>`;
+      });
+    });
+    $('#interviewBody').innerHTML = html;
+    $$('#interviewBody .pl-item').forEach((b) => b.onclick = () => { $('#modalInterview').classList.add('hidden'); switchTrack('sql', Number(b.dataset.id)); });
+  }
+  $('#btnInterview').onclick = () => { renderInterview(); openModal('#modalInterview'); };
+
   /* ---- Study Notes ---- */
   let notesTrack = null;
   function openNotes(key) { notesTrack = key || T.key; renderNotes(); openModal('#modalNotes'); try { localStorage.setItem('dojo.notes.read.' + notesTrack, '1'); } catch (_) { /* ignore */ } }
