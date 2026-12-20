@@ -17,7 +17,7 @@
   --left-w: 42%; --editor-h: 55%;
 }
 * { box-sizing: border-box; }
-html, body { margin: 0; height: 100%; color: var(--text);
+html, body { margin: 0; height: 100%; color: var(--text); overflow-x: hidden;
   font: 14px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
 body { background: var(--bg-grad); background-attachment: fixed; }
 code, kbd, pre { font-family: var(--mono); }
@@ -450,3 +450,32 @@ table.viz-table td.dim { color: #b6afc9; }
 .pl-ttl { flex: 1; font-weight: 700; color: #2b3240; display: flex; flex-direction: column; gap: 2px; }
 .pl-tags { font-weight: 500; font-size: 11.5px; color: #8a93a3; }
 .pl-st { font-size: 15px; min-width: 18px; text-align: center; }
+
+/* ---------- phones (fit-to-screen) ---------- */
+@media (max-width: 640px) {
+  /* keep the top bar on one row but let it scroll, so every action stays reachable */
+  .topbar { gap: 8px; padding: 0 10px; overflow-x: auto; overflow-y: hidden; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+  .topbar::-webkit-scrollbar { display: none; }
+  .topbar .spacer { display: none; }
+  .topbar .brand { font-size: 16px; }
+  .topbar .btn, .topbar .icon-btn, #btnDrawer {
+    flex: none; min-width: 40px; min-height: 40px;
+    display: inline-flex; align-items: center; justify-content: center; padding: 8px 10px;
+  }
+  .track-tabs { flex: none; }
+
+  /* stacked panes: give the editor a bit more room; let toolbars wrap instead of overflow */
+  #questionPane { height: 42%; }
+  .toolbar, .lab-bar { flex-wrap: wrap; row-gap: 6px; }
+  .q-title-row h1 { font-size: 18px; }
+  .q-head { padding: 14px 16px 10px; }
+
+  /* modals fill the phone screen */
+  .modal { padding: 8px; }
+  .modal-card { width: 94vw; max-width: 94vw; max-height: 90vh; }
+  .modal-card.wide, .modal-card.notes { width: 96vw; max-width: 96vw; }
+
+  /* comfortable tap targets for the in-question tabs and list rows */
+  .tabs button { padding: 12px 10px; }
+  .q-list li.item { padding-top: 10px; padding-bottom: 10px; }
+}
