@@ -28,20 +28,20 @@
   TRACKS.forEach((t) => { t.byId = new Map(t.items.map((q) => [q.id, q])); });
   const TRACK = Object.fromEntries(TRACKS.map((t) => [t.key, t]));
 
-  // Shuffle the questions each session, but keep them within their difficulty tier
+  // Shuffle a track's questions, but keep them within their difficulty tier
   // (Easy block, then Medium, …). Projects keep their original order after the questions.
-  (function shuffleQuestions() {
-    const swap = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); const t = a[i]; a[i] = a[j]; a[j] = t; } return a; };
+  // Runs once per session, and again after a Reset so the order is fresh each time.
+  function shuffleTrack(t) {
+    const swap = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); const tmp = a[i]; a[i] = a[j]; a[j] = tmp; } return a; };
     const proj = (q) => Array.isArray(q.tasks);
-    TRACKS.forEach((t) => {
-      const qs = t.items.filter((q) => !proj(q)), ps = t.items.filter(proj);
-      if (!qs.length) return; // nothing to shuffle (e.g. project-only tracks)
-      const ordered = [];
-      QUESTION_LEVELS.forEach((l) => swap(qs.filter((q) => q.difficulty === l)).forEach((q) => ordered.push(q)));
-      qs.filter((q) => !QUESTION_LEVELS.includes(q.difficulty)).forEach((q) => ordered.push(q)); // any stragglers
-      t.items = ordered.concat(ps);
-    });
-  })();
+    const qs = t.items.filter((q) => !proj(q)), ps = t.items.filter(proj);
+    if (!qs.length) return; // nothing to shuffle (e.g. project-only tracks)
+    const ordered = [];
+    QUESTION_LEVELS.forEach((l) => swap(qs.filter((q) => q.difficulty === l)).forEach((q) => ordered.push(q)));
+    qs.filter((q) => !QUESTION_LEVELS.includes(q.difficulty)).forEach((q) => ordered.push(q)); // any stragglers
+    t.items = ordered.concat(ps);
+  }
+  TRACKS.forEach(shuffleTrack);
 
   const isProj = (q) => Array.isArray(q.tasks);
   const pace = () => Number(settings.pace);
@@ -1006,10 +1006,11 @@
       if (keepCode && old) { const st = qstate(q.id); st.code = old.code; st.codes = old.codes || {}; }
     }
     save(true);
+    shuffleTrack(T);   // re-shuffle questions (within their difficulty tier) on every reset
     $('#modalReset').classList.add('hidden');
     renderStats();
     goTo(current.id);
-    toast(`↺ Reset ${targets.length} item${targets.length === 1 ? '' : 's'}. Fresh start!`);
+    toast(`↺ Reset ${targets.length} item${targets.length === 1 ? '' : 's'} and reshuffled. Fresh start!`);
   }
 
   /* ------------------------------------------------------------------ UI wiring */
