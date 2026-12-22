@@ -611,8 +611,6 @@
     ['#editorWrap', '#gutterH', '#output', '#btnRun', '#btnResetCode'].forEach((s) => $(s).classList.toggle('hidden', quiz));
     $('#quizPanel').classList.toggle('hidden', !quiz);
     $('#btnRun').textContent = T.engine === 'config' ? '✔ Check' : T.engine === 'python' ? '▶ Run examples' : '▶ Run';
-    $('#cheatTitle').textContent = { sql: 'SQL cheat sheet (SQLite dialect)', python: 'Python cheat sheet', devops: 'Docker & Terraform cheat sheet', security: 'Service auth & TLS glossary', ai: 'AI, ML & architecture glossary' }[T.key];
-    $('#cheatBody').innerHTML = (window.CHEATSHEETS || {})[T.key] || '';
     cm.setOption('indentUnit', T.engine === 'python' ? 4 : 2);
     labCm.setOption('indentUnit', T.engine === 'python' ? 4 : 2);
     $('#labTabBtn').classList.toggle('hidden', quiz);
@@ -1059,7 +1057,19 @@
   $('#btnDrawerClose').onclick = closeDrawer;
   $('#scrim').onclick = closeDrawer;
   ['#qSearch', '#fDiff', '#fStatus'].forEach((s) => $(s).addEventListener('input', renderList));
-  $('#btnCheat').onclick = () => openModal('#modalCheat');
+  /* ------------------------------------------------ cheat sheet (all tracks, tabbed) */
+  const CHEAT_TITLES = { sql: 'SQL cheat sheet (SQLite dialect)', python: 'Python cheat sheet', devops: 'Docker & Terraform cheat sheet', security: 'Service auth & TLS glossary', ai: 'AI, ML & architecture glossary' };
+  let cheatTrack = 'sql';
+  function renderCheat() {
+    const CS = window.CHEATSHEETS || {};
+    $('#cheatTitle').textContent = CHEAT_TITLES[cheatTrack] || 'Cheat sheet';
+    $('#cheatTracks').innerHTML = TRACKS.filter((t) => CS[t.key]).map((t) =>
+      `<button class="ntrack ${t.key === cheatTrack ? 'active' : ''}" data-ct="${t.key}">${t.icon} ${esc(t.label)}</button>`).join('');
+    $('#cheatBody').innerHTML = CS[cheatTrack] || '';
+    $$('#cheatTracks .ntrack').forEach((b) => b.onclick = () => { cheatTrack = b.dataset.ct; renderCheat(); $('#cheatBody').scrollTop = 0; });
+  }
+  function openCheat() { cheatTrack = (window.CHEATSHEETS || {})[T.key] ? T.key : 'sql'; renderCheat(); openModal('#modalCheat'); }
+  $('#btnCheat').onclick = openCheat;
 
   /* ------------------------------------------------ interview playlist */
   function renderInterview() {
