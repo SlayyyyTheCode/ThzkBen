@@ -22,6 +22,9 @@
   const TRACKS = [
     { key: 'sql', label: 'SQL', icon: '🗄️' },
     { key: 'python', label: 'Python', icon: '🐍' },
+    { key: 'devops', label: 'Docker & Terraform', icon: '🐳' },
+    { key: 'security', label: 'Service Auth & TLS', icon: '🔐' },
+    { key: 'ai', label: 'AI & Architecture', icon: '🤖' },
   ];
 
   // ---- small authoring helpers ----
@@ -563,22 +566,317 @@
         ],
       },
     ],
+    devops: [
+      {
+        id: 'dk-intro', track: 'devops', title: 'Docker & Terraform — what & why', concept: 'containers · infrastructure as code', tryId: 1,
+        intro: 'Two tools that do different jobs: Docker ships your app, Terraform builds the servers it runs on.',
+        steps: [
+          { say: '<p><b>Docker</b> packages your app together with everything it needs — runtime, libraries, config — into one <b>container</b> that runs the same on any machine.</p>',
+            scene: framesScene('Package once, run anywhere', 'right', [
+              { t: 'your code + deps', s: 'app + libraries', c: 'k0' }, { t: 'image', s: 'a frozen snapshot', c: 'k1' }, { t: 'container', s: 'runs anywhere', c: 'k2' },
+            ]) },
+          { say: '<p><b>Terraform</b> describes your <b>infrastructure as code</b> — "I want an S3 bucket and a server" — and then creates or updates the real cloud resources to match.</p>',
+            scene: framesScene('Declare the infrastructure you want', 'right', [
+              { t: '.tf files', s: 'desired state', c: 'k0' }, { t: 'Terraform', s: 'reconciles', c: 'k1' }, { t: 'cloud resources', s: 'made real', c: 'k2' },
+            ]) },
+          { say: '<p>So they pair up: one builds and ships the <b>app</b>, the other builds the <b>place</b> it runs. You’ll often Docker-ise an app, then Terraform the cloud to host it.</p>',
+            scene: boxesScene('Different jobs, same pipeline', [
+              { label: 'Docker', items: [['packages', 'the app', 'k0']] }, { label: 'Terraform', items: [['provisions', 'the servers', 'k1']] },
+            ]) },
+          { say: '<p><b>Recap.</b> Docker = containers (consistent app packaging). Terraform = infrastructure as code (repeatable cloud setup). Try a Docker project next.</p>',
+            scene: framesScene('App vs infrastructure', 'right', [{ t: 'Docker 🐳', s: 'the box', c: 'k0' }, { t: 'Terraform 🏗️', s: 'the building', c: 'k1' }]) },
+        ],
+      },
+      {
+        id: 'dk-image', track: 'devops', title: 'Dockerfile & image layers', concept: 'build recipe · cache layers', tryId: 2,
+        intro: 'A Dockerfile is a recipe; each line adds a cached layer, so the order matters.',
+        steps: [
+          { say: '<p>A <b>Dockerfile</b> is a recipe. Each instruction adds a <b>layer</b> on top of the last: start from a base, copy files, install, then say how to run.</p>',
+            code: { lang: 'sql', lines: ['FROM python:3.12-slim   # base layer', 'COPY requirements.txt .', 'RUN pip install -r requirements.txt', 'COPY . .', 'CMD ["python", "app.py"]'], hi: [0] },
+            scene: framesScene('Each instruction = one layer', 'down', [
+              { t: 'FROM base', s: 'the starting image', c: 'k0' }, { t: 'COPY + RUN', s: 'add your deps/code', c: 'k1' }, { t: 'CMD', s: 'how to start', c: 'k2' },
+            ]) },
+          { say: '<p>Layers are <b>cached</b>. If a layer and everything above it hasn’t changed, Docker reuses it — rebuilds are fast.</p>',
+            scene: boxesScene('Unchanged layers are reused.', [
+              { label: 'cached (reused)', items: [['FROM', '✓', 'ok'], ['install deps', '✓', 'ok']] },
+              { label: 'rebuilt', items: [['your code', '↻', 'hl']] },
+            ]) },
+          { say: '<p>So put slow, rarely-changing steps <b>first</b>. Copy <code>requirements.txt</code> and install <i>before</i> copying your code — then a code change doesn’t reinstall everything.</p>',
+            code: { lang: 'sql', lines: ['COPY requirements.txt .   # changes rarely', 'RUN pip install ...       # cached!', 'COPY . .                  # changes often → last'], hi: [0, 1, 2] },
+            scene: framesScene('Order for cache wins', 'down', [
+              { t: 'deps first', s: 'cached across builds', c: 'k1' }, { t: 'code last', s: 'only this rebuilds', c: 'k2' },
+            ]) },
+          { say: '<p><b>Recap.</b> Dockerfile = layered recipe · each line is a cached layer · order dependencies before code · <code>CMD</code> (exec form) runs on start. Keep images small with a slim base and multi-stage builds.</p>',
+            scene: framesScene('Fast, small images', 'right', [{ t: 'slim base', s: 'smaller', c: 'k0' }, { t: 'cache order', s: 'faster', c: 'k1' }, { t: 'CMD', s: 'start', c: 'k2' }]) },
+        ],
+      },
+      {
+        id: 'dk-compose', track: 'devops', title: 'Containers talking (Compose)', concept: 'multi-container apps · networks · volumes', tryId: 4,
+        intro: 'Real apps are several containers; Compose starts them together and lets them talk by name.',
+        steps: [
+          { say: '<p>A real app is usually <b>several</b> containers — a web service, a database, maybe a cache. <b>Docker Compose</b> starts them all together from one file.</p>',
+            scene: boxesScene('One app, several services.', [
+              { label: 'services', items: [['web', 'your app', 'k0'], ['db', 'postgres', 'k1'], ['cache', 'redis', 'k2']] },
+            ]) },
+          { say: '<p>Compose puts them on one private <b>network</b>. A service reaches another by its <b>name</b>, not an IP — the web container connects to <code>db:5432</code>.</p>',
+            scene: framesScene('Reach a service by its name', 'right', [
+              { t: 'web', s: 'connects to…', c: 'k0' }, { t: '"db:5432"', s: 'resolved by name', c: 'k1' },
+            ]) },
+          { say: '<p>⚠️ Data inside a container is <b>temporary</b> — replace the container and it’s gone. A <b>volume</b> stores the database’s data outside the container so it survives.</p>',
+            scene: boxesScene('Volumes keep data safe.', [
+              { label: 'db container', items: [['replaceable', '↻', 'hl']] }, { label: 'db-data volume', items: [['persists', '✓', 'ok']] },
+            ]) },
+          { say: '<p><b>Recap.</b> Compose runs multi-container apps · services talk by <b>name</b> on a shared network · use a <b>volume</b> for anything that must persist. Try the Compose project.</p>',
+            scene: framesScene('The Compose mental model', 'right', [{ t: 'services', s: 'containers', c: 'k0' }, { t: 'network', s: 'talk by name', c: 'k1' }, { t: 'volumes', s: 'keep data', c: 'k2' }]) },
+        ],
+      },
+      {
+        id: 'tf-flow', track: 'devops', title: 'Terraform: plan & apply', concept: 'desired state → plan → apply', tryId: 11,
+        intro: 'You declare what you want; Terraform works out the difference and makes it real.',
+        steps: [
+          { say: '<p>You write the <b>desired state</b> in <code>.tf</code> files — "an S3 bucket named X". You describe the <i>what</i>, not the steps.</p>',
+            code: { lang: 'sql', lines: ['resource "aws_s3_bucket" "data" {', '  bucket = "my-app-data"', '}'], hi: [0] },
+            scene: framesScene('Declare what should exist', 'right', [{ t: '.tf config', s: 'desired state', c: 'k0' }]) },
+          { say: '<p><code>terraform plan</code> is a <b>dry run</b>: it compares your config to the recorded state and shows exactly what it will <b>add</b>, <b>change</b> or <b>destroy</b>.</p>',
+            scene: boxesScene('Plan previews the diff — nothing changes yet.', [
+              { label: 'plan', items: [['+ create', 'S3 bucket', 'ok'], ['~ change', '0', 'dim'], ['- destroy', '0', 'dim']] },
+            ]) },
+          { say: '<p><code>terraform apply</code> makes it real, then records it in the <b>state file</b>. Next time, Terraform only changes the <i>difference</i> — safe and repeatable.</p>',
+            scene: framesScene('Apply reconciles reality', 'right', [
+              { t: 'apply', s: 'make it real', c: 'k1' }, { t: 'cloud', s: 'bucket exists', c: 'k2' }, { t: 'state file', s: 'remembers it', c: 'k0' },
+            ]) },
+          { say: '<p><b>Recap.</b> write → <code>plan</code> (preview) → <code>apply</code> (do it) · the <b>state file</b> is the source of truth · re-running only changes the diff. Try the S3 bucket project.</p>',
+            scene: framesScene('The Terraform loop', 'right', [{ t: 'write', s: '.tf', c: 'k0' }, { t: 'plan', s: 'preview', c: 'k1' }, { t: 'apply', s: 'reconcile', c: 'k2' }]) },
+        ],
+      },
+      {
+        id: 'tf-patterns', track: 'devops', title: 'Terraform done right', concept: 'variables · modules · remote state', tryId: 16,
+        intro: 'What turns a toy config into production: variables, modules, and shared remote state.',
+        steps: [
+          { say: '<p><b>Variables</b> make a config reusable — pass in the region or instance size instead of hardcoding, so one module serves dev, staging and prod.</p>',
+            code: { lang: 'sql', lines: ['variable "region" { default = "us-east-1" }', 'provider "aws" { region = var.region }'], hi: [0, 1] },
+            scene: boxesScene('Parameterise what changes.', [{ label: 'inputs', items: [['region', 'us-east-1', 'k0'], ['size', 't3.small', 'k1']] }]) },
+          { say: '<p>A <b>module</b> bundles a set of resources you reuse — like a function for infrastructure. Call it with different inputs to stamp out copies.</p>',
+            scene: framesScene('Reuse a bundle of resources', 'right', [{ t: 'module "vpc"', s: 'reusable', c: 'k0' }, { t: 'call with inputs', s: 'dev / prod', c: 'k1' }]) },
+          { say: '<p>⚠️ Keep <b>state remote</b> (e.g. in S3) with <b>locking</b>. Local state on your laptop is risky; remote + a lock stops two teammates applying at once and corrupting it.</p>',
+            scene: boxesScene('Shared, locked state = safe teamwork.', [
+              { label: 'local state', items: [['on a laptop', 'risky', 'no']] }, { label: 'remote + lock', items: [['S3 + lock', 'safe', 'ok']] },
+            ]) },
+          { say: '<p><b>Recap.</b> variables = reuse · modules = package resources · <b>remote state + locking</b> = safe teams · least-privilege IAM for the apply role. Try the remote-state project.</p>',
+            scene: framesScene('Production Terraform', 'right', [{ t: 'variables', s: 'reuse', c: 'k0' }, { t: 'modules', s: 'package', c: 'k1' }, { t: 'remote state', s: 'collaborate', c: 'k2' }]) },
+        ],
+      },
+    ],
+    security: [
+      {
+        id: 'sec-tls', track: 'security', title: 'TLS & HTTPS', concept: 'encrypt data in transit', tryId: 1,
+        intro: 'The S in HTTPS: an encrypted channel so no one on the path can read or tamper with your data.',
+        steps: [
+          { say: '<p>Plain <b>HTTP</b> sends everything in the clear. Anyone on the network path — a café router, an ISP — can read passwords and data.</p>',
+            scene: framesScene('HTTP: readable by anyone between', 'right', [{ t: 'client', s: 'login…', c: 'k0' }, { t: '👀 the path', s: 'reads it all', c: 'k3' }, { t: 'server', s: '', c: 'k1' }]) },
+          { say: '<p><b>TLS</b> (the “S” in HTTPS) sets up an <b>encrypted channel</b> through a handshake. After that, the path sees only scrambled bytes.</p>',
+            scene: framesScene('HTTPS: encrypted end to end', 'right', [{ t: 'client', s: '🔒', c: 'k0' }, { t: 'path', s: 'sees ciphertext', c: 'dim' }, { t: 'server', s: '🔒', c: 'k1' }]) },
+          { say: '<p>TLS gives you <b>three</b> guarantees at once — remember them, they’re a common question:</p>',
+            scene: framesScene('What TLS protects', 'right', [
+              { t: 'Confidentiality', s: 'encryption', c: 'k0' }, { t: 'Integrity', s: 'tamper-proof', c: 'k1' }, { t: 'Authentication', s: 'right server', c: 'k2' },
+            ]) },
+          { say: '<p><b>Recap.</b> HTTPS = HTTP over TLS · encrypts <i>in transit</i> (not at rest) · default port <b>443</b> · gives confidentiality, integrity and server authentication. Try the TLS question.</p>',
+            scene: boxesScene('In transit vs at rest', [{ label: 'TLS protects', items: [['the wire', 'in transit', 'ok']] }, { label: 'TLS does NOT', items: [['stored data', 'at rest', 'no']] }]) },
+        ],
+      },
+      {
+        id: 'sec-certs', track: 'security', title: 'Certificates & trust', concept: 'who signs · who verifies', tryId: 5,
+        intro: 'How your client knows the server really is who it claims — certificates signed by a trusted CA.',
+        steps: [
+          { say: '<p>How do you know the server is really <code>bank.com</code> and not an impostor? It presents a <b>certificate</b> — an ID card binding a public key to that domain name.</p>',
+            scene: boxesScene('A certificate is a signed ID card.', [{ label: 'certificate', items: [['domain', 'bank.com', 'k0'], ['public key', '…', 'k1'], ['expires', '2026', 'k2']] }]) },
+          { say: '<p>A <b>Certificate Authority (CA)</b> that your device already trusts <b>signs</b> that certificate. The CA vouches: "yes, this key belongs to bank.com".</p>',
+            scene: framesScene('A trusted CA signs the cert', 'right', [{ t: 'CA (trusted)', s: 'signs', c: 'k0' }, { t: 'server cert', s: 'for bank.com', c: 'k1' }]) },
+          { say: '<p>Your client then <b>verifies</b>: the signature chains up to a trusted CA, the name matches the site, and it hasn’t expired. Any fail → warning.</p>',
+            scene: framesScene('The client checks three things', 'right', [{ t: 'chain → CA', s: 'trusted?', c: 'k0' }, { t: 'name match', s: 'bank.com?', c: 'k1' }, { t: 'not expired', s: 'valid?', c: 'k2' }]) },
+          { say: '<p><b>Recap.</b> cert = signed identity · a trusted <b>CA</b> signs it · the client verifies chain + name + expiry · an expired or wrong-name cert is rejected. Try the CA question.</p>',
+            scene: framesScene('Trust, verified', 'right', [{ t: 'CA signs', s: '', c: 'k0' }, { t: 'client verifies', s: '', c: 'k1' }]) },
+        ],
+      },
+      {
+        id: 'sec-mtls', track: 'security', title: 'mTLS — both sides prove it', concept: 'mutual authentication', tryId: 3,
+        intro: 'Normal TLS authenticates the server. mTLS authenticates the client too — ideal service-to-service.',
+        steps: [
+          { say: '<p>In normal TLS, only the <b>server</b> proves who it is. The client stays anonymous — fine for a public website.</p>',
+            scene: framesScene('TLS: server proves identity', 'right', [{ t: 'client', s: 'anonymous', c: 'dim' }, { t: '→', s: '', c: '' }, { t: 'server', s: 'shows cert', c: 'k1' }]) },
+          { say: '<p><b>mTLS</b> (mutual TLS): the <b>client also</b> presents a certificate. Both sides verify each other before any data flows — perfect for service-to-service calls.</p>',
+            scene: framesScene('mTLS: both sides show a cert', 'right', [{ t: 'service A', s: 'client cert', c: 'k0' }, { t: '↔ verify ↔', s: '', c: '' }, { t: 'service B', s: 'server cert', c: 'k1' }]) },
+          { say: '<p>Each workload gets its <b>own identity</b> (its own cert). A call arriving without a valid client cert is simply <b>rejected</b> — no password to steal.</p>',
+            scene: boxesScene('Identity per service.', [{ label: 'valid client cert', items: [['allowed', '✓', 'ok']] }, { label: 'no / bad cert', items: [['rejected', '✗', 'no']] }]) },
+          { say: '<p><b>Recap.</b> TLS authenticates the server; <b>mTLS authenticates both</b> · each service holds its own cert · great for zero-trust internal traffic. Try the mTLS question.</p>',
+            scene: framesScene('One-way vs mutual', 'right', [{ t: 'TLS', s: 'server only', c: 'k1' }, { t: 'mTLS', s: 'both sides', c: 'k0' }]) },
+        ],
+      },
+      {
+        id: 'sec-tokens', track: 'security', title: 'Tokens: JWT & OAuth', concept: 'prove identity on every request', tryId: 11,
+        intro: 'After authenticating once, a caller carries a token on every request instead of a password.',
+        steps: [
+          { say: '<p>After authenticating once, the caller gets a <b>token</b> and sends it on <b>every</b> request in a header: <code>Authorization: Bearer &lt;token&gt;</code>.</p>',
+            scene: framesScene('Carry a token, not a password', 'right', [{ t: 'auth once', s: 'get token', c: 'k0' }, { t: 'each request', s: 'Bearer token', c: 'k1' }, { t: 'API', s: 'checks it', c: 'k2' }]) },
+          { say: '<p>A <b>JWT</b> is a <i>signed</i> token: <code>header.payload.signature</code>. The server verifies the signature and reads the <b>claims</b> — who you are, your scopes, and when it expires.</p>',
+            scene: boxesScene('A JWT carries verifiable claims.', [{ label: 'payload (claims)', items: [['sub', 'service-a', 'k0'], ['scope', 'read', 'k1'], ['exp', '10:45', 'k2']] }]) },
+          { say: '<p><b>OAuth client-credentials</b> is the service-to-service flow: a service asks an auth server for a token, then calls the API with it. No human, no shared password.</p>',
+            scene: framesScene('Machine-to-machine OAuth', 'right', [{ t: 'service', s: 'client id/secret', c: 'k0' }, { t: 'auth server', s: 'issues token', c: 'k1' }, { t: 'API', s: 'accepts token', c: 'k2' }]) },
+          { say: '<p>⚠️ Always <b>verify</b> a token before trusting it: check the <b>signature</b>, the <b>expiry</b>, and the <b>audience</b>. A valid-looking token isn’t valid until you’ve checked it. Try the OAuth question.</p>',
+            scene: framesScene('Never trust an unchecked token', 'right', [{ t: 'signature', s: 'real?', c: 'k0' }, { t: 'expiry', s: 'still valid?', c: 'k1' }, { t: 'audience', s: 'for me?', c: 'k2' }]) },
+        ],
+      },
+      {
+        id: 'sec-zero', track: 'security', title: 'Zero trust & least privilege', concept: 'verify every call · minimal access', tryId: 4,
+        intro: 'Stop trusting the network. Verify every request and grant each service only what it needs.',
+        steps: [
+          { say: '<p>The old model trusted anything <b>inside</b> the network. The problem: one breach and the attacker can reach <i>everything</i>.</p>',
+            scene: boxesScene('Flat trust = one breach spreads.', [{ label: 'inside = trusted', items: [['one breach', 'reaches all', 'no']] }]) },
+          { say: '<p><b>Zero trust</b> flips it: <b>authenticate and authorize every call</b>, inside or out. No request is trusted just because of where it came from.</p>',
+            scene: framesScene('Verify every single call', 'right', [{ t: 'every request', s: 'who are you?', c: 'k0' }, { t: 'authN + authZ', s: 'prove + allow', c: 'k1' }, { t: 'then serve', s: '', c: 'k2' }]) },
+          { say: '<p><b>Least privilege</b>: each service gets <b>only</b> the permissions it needs — nothing more. If it’s compromised, the blast radius is tiny.</p>',
+            scene: boxesScene('Grant the minimum.', [{ label: 'service A', items: [['read orders', '✓', 'ok'], ['delete users', '✗', 'no']] }]) },
+          { say: '<p><b>Recap.</b> zero trust = verify every call regardless of network · least privilege = minimum permissions per service · short-lived credentials over static keys. Try the API-keys question.</p>',
+            scene: framesScene('Modern security posture', 'right', [{ t: 'zero trust', s: 'verify all', c: 'k0' }, { t: 'least privilege', s: 'minimal access', c: 'k1' }]) },
+        ],
+      },
+    ],
+    ai: [
+      {
+        id: 'ai-ml', track: 'ai', title: 'What is machine learning?', concept: 'learn patterns from examples', tryId: 1,
+        intro: 'Instead of hand-writing rules, you show a model examples and it learns the pattern.',
+        steps: [
+          { say: '<p>Traditional code is hand-written rules. <b>Machine learning</b> flips it: you show a model many <b>examples</b> and it learns the pattern itself.</p>',
+            scene: framesScene('Learn from data, not rules', 'right', [{ t: 'examples', s: 'lots of data', c: 'k0' }, { t: 'train', s: 'find the pattern', c: 'k1' }, { t: 'model', s: 'the result', c: 'k2' }]) },
+          { say: '<p><b>Supervised</b> learning uses <b>labelled</b> examples — each input comes with its known answer. The model learns to map input → label.</p>',
+            scene: boxesScene('Inputs paired with known answers.', [{ label: 'training data', items: [['🐶 photo', '"dog"', 'k0'], ['🐱 photo', '"cat"', 'k1']] }]) },
+          { say: '<p>Then it <b>predicts</b> on new, unseen inputs. A good model <i>generalises</i> — it works on data it never saw in training.</p>',
+            scene: framesScene('Predict on new input', 'right', [{ t: 'new photo', s: 'unseen', c: 'k0' }, { t: 'model', s: '', c: 'k1' }, { t: '"dog" 92%', s: 'prediction', c: 'k2' }]) },
+          { say: '<p><b>Recap.</b> ML learns patterns from data · <b>supervised</b> = labelled examples · the goal is to <b>generalise</b> to new inputs (unsupervised learning finds structure with no labels). Try the ML question.</p>',
+            scene: framesScene('The ML loop', 'right', [{ t: 'data', s: '', c: 'k0' }, { t: 'train', s: '', c: 'k1' }, { t: 'predict', s: '', c: 'k2' }]) },
+        ],
+      },
+      {
+        id: 'ai-overfit', track: 'ai', title: 'Overfitting & data splits', concept: 'generalise, don’t memorise', tryId: 2,
+        intro: 'A model that memorises the training data looks perfect but fails on new data.',
+        steps: [
+          { say: '<p><b>Overfitting</b>: the model <i>memorises</i> the training data instead of learning the pattern. It scores near-perfect on what it saw, then flops on anything new.</p>',
+            scene: boxesScene('Great on seen data, bad on new.', [{ label: 'training', items: [['accuracy', '99%', 'ok']] }, { label: 'new data', items: [['accuracy', '60%', 'no']] }]) },
+          { say: '<p>To catch it, <b>split</b> the data: train on one part, tune on a <b>validation</b> part, and judge once on a <b>test</b> part the model has never seen.</p>',
+            scene: framesScene('Three splits, three jobs', 'right', [{ t: 'train', s: 'learn', c: 'k0' }, { t: 'validation', s: 'tune', c: 'k1' }, { t: 'test', s: 'final judge', c: 'k2' }]) },
+          { say: '<p>⚠️ <b>Accuracy can lie.</b> If 99% of emails are “not spam”, a model that always says “not spam” is 99% accurate but useless. Use <b>precision</b> and <b>recall</b> instead.</p>',
+            scene: boxesScene('On imbalanced data, accuracy misleads.', [{ label: 'always "not spam"', items: [['accuracy', '99%', 'hl'], ['spam caught', '0', 'no']] }]) },
+          { say: '<p><b>Recap.</b> overfitting = memorising · fix with train/validation/test splits (judge on unseen data) · use precision/recall on imbalanced data. Try the overfitting question.</p>',
+            scene: framesScene('Honest evaluation', 'right', [{ t: 'split the data', s: '', c: 'k0' }, { t: 'test unseen', s: '', c: 'k1' }, { t: 'right metric', s: '', c: 'k2' }]) },
+        ],
+      },
+      {
+        id: 'ai-llm', track: 'ai', title: 'LLMs: tokens & context', concept: 'how language models read & generate', tryId: 12,
+        intro: 'An LLM reads text as tokens and predicts the next one, within a limited context window.',
+        steps: [
+          { say: '<p>An <b>LLM</b> doesn’t read letters or whole words — it reads <b>tokens</b>, which are word pieces. "unbelievable" might be three tokens.</p>',
+            scene: boxesScene('Text is chopped into tokens.', [{ label: '"unbelievable"', items: [['1', 'un', 'k0'], ['2', 'believ', 'k1'], ['3', 'able', 'k2']] }]) },
+          { say: '<p>It generates by predicting the <b>next token</b>, over and over, each time feeding its own output back in. That’s all “writing” is for an LLM.</p>',
+            scene: framesScene('Predict the next token, repeat', 'right', [{ t: '“The cat”', s: 'so far', c: 'k0' }, { t: 'predict', s: '→ “sat”', c: 'k1' }, { t: 'repeat', s: '…', c: 'k2' }]) },
+          { say: '<p>The <b>context window</b> is how many tokens it can “see” at once — your prompt plus its answer. Go over it and the <b>oldest</b> text falls out of view.</p>',
+            scene: boxesScene('A fixed-size window of attention.', [{ label: 'context window', items: [['fits', 'recent tokens', 'ok'], ['overflow', 'oldest dropped', 'no']] }]) },
+          { say: '<p><b>Recap.</b> LLMs read <b>tokens</b> (word pieces) · generate by predicting the next token · the <b>context window</b> is a hard token budget · <b>temperature</b> controls randomness (0 = focused, high = creative). Try the context-window question.</p>',
+            scene: framesScene('Key LLM dials', 'right', [{ t: 'tokens', s: 'the units', c: 'k0' }, { t: 'context', s: 'how much it sees', c: 'k1' }, { t: 'temperature', s: 'randomness', c: 'k2' }]) },
+        ],
+      },
+      {
+        id: 'ai-embed', track: 'ai', title: 'Embeddings & vector search', concept: 'meaning as numbers', tryId: 5,
+        intro: 'Turn text into vectors so you can search by meaning, not keywords.',
+        steps: [
+          { say: '<p>An <b>embedding</b> turns a piece of text into a <b>vector</b> — a list of numbers that captures its meaning.</p>',
+            scene: boxesScene('Text → a vector of numbers.', [{ label: '"happy dog"', items: [['vector', '[0.8, -0.2, 0.5, …]', 'k0']] }]) },
+          { say: '<p>Similar meanings land <b>close together</b> in that number space. "happy dog" and "joyful puppy" sit near each other, even with no shared words.</p>',
+            scene: framesScene('Closeness = similar meaning', 'right', [{ t: '“happy dog”', s: '', c: 'k0' }, { t: '↔ near ↔', s: '', c: '' }, { t: '“joyful puppy”', s: '', c: 'k1' }]) },
+          { say: '<p>So you search by <b>nearest vectors</b>, not keywords. A <b>vector database</b> stores millions of embeddings and finds the closest ones fast.</p>',
+            scene: framesScene('Semantic search', 'right', [{ t: 'query → vector', s: '', c: 'k0' }, { t: 'vector DB', s: 'nearest neighbours', c: 'k1' }, { t: 'top matches', s: 'by meaning', c: 'k2' }]) },
+          { say: '<p><b>Recap.</b> embeddings = meaning as a vector · similar meaning → nearby vectors · a <b>vector database</b> powers fast semantic search. This is the engine behind RAG. Try the embeddings question.</p>',
+            scene: framesScene('Meaning-based retrieval', 'right', [{ t: 'embed', s: 'to vectors', c: 'k0' }, { t: 'compare', s: 'distance', c: 'k1' }, { t: 'retrieve', s: 'nearest', c: 'k2' }]) },
+        ],
+      },
+      {
+        id: 'ai-rag', track: 'ai', title: 'RAG: give the model an open book', concept: 'retrieve → augment → generate', tryId: 9,
+        intro: 'RAG feeds the model your own fresh documents so it answers grounded in facts, not guesses.',
+        steps: [
+          { say: '<p>An LLM only knows what it was trained on — not your private docs or today’s news — so it may <b>hallucinate</b> confidently wrong answers.</p>',
+            scene: boxesScene('The gap RAG fills.', [{ label: 'LLM alone', items: [['your data?', 'no', 'no'], ['fresh facts?', 'no', 'no']] }]) },
+          { say: '<p><b>R — Retrieve.</b> First, find the most relevant chunks from your documents using embeddings / vector search.</p>',
+            scene: framesScene('Step 1: retrieve the right context', 'right', [{ t: 'question', s: '', c: 'k0' }, { t: 'vector search', s: 'your docs', c: 'k1' }, { t: 'top chunks', s: 'relevant', c: 'k2' }]) },
+          { say: '<p><b>A — Augment, G — Generate.</b> Paste those chunks into the prompt as <b>context</b>, then the model answers <i>grounded</i> in them — and can cite its sources.</p>',
+            scene: framesScene('Retrieve → Augment → Generate', 'right', [{ t: 'chunks', s: 'as context', c: 'k0' }, { t: 'prompt + context', s: 'augment', c: 'k1' }, { t: 'grounded answer', s: 'with citations', c: 'k2' }]) },
+          { say: '<p><b>Recap.</b> RAG = <b>Retrieve</b> relevant chunks (vector search) → <b>Augment</b> the prompt with them → <b>Generate</b> a grounded answer. It cuts hallucination and adds fresh, private knowledge. Try the RAG question.</p>',
+            scene: framesScene('Why RAG wins', 'right', [{ t: 'grounded', s: 'less hallucination', c: 'k0' }, { t: 'fresh', s: 'your data', c: 'k1' }, { t: 'cited', s: 'traceable', c: 'k2' }]) },
+        ],
+      },
+    ],
   };
 
   /* ================================================================= state */
   const KEY = 'dojo.learn.v1';
-  let store = (() => { try { return JSON.parse(localStorage.getItem(KEY)) || { done: {} }; } catch (_) { return { done: {} }; } })();
+  let store = (() => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (_) { return {}; } })();
+  store.done = store.done || {};
+  if (typeof store.voice !== 'boolean') store.voice = true;         // narrate aloud by default
+  if (![0.8, 1, 1.3, 1.6].includes(store.speed)) store.speed = 1;   // tutorial speed
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(store)); } catch (_) { /* ignore */ } };
   const markDone = (id) => { if (!store.done[id]) { store.done[id] = true; save(); } };
 
-  let lesson = null, step = 0, autoTimer = null, lastTrack = 'sql';
+  let lesson = null, step = 0, autoTimer = null, lastTrack = 'sql', autoplay = false, navToken = 0;
+
+  /* ---- narration (Web Speech, prefers a female voice) + pacing ---- */
+  const synth = (typeof window !== 'undefined' && window.speechSynthesis) ? window.speechSynthesis : null;
+  let voices = [], voice = null;
+  function loadVoices() {
+    if (!synth) return;
+    voices = synth.getVoices() || [];
+    const en = voices.filter((v) => /^en[-_]?/i.test(v.lang || ''));
+    const fem = /(female|woman|samantha|victoria|zira|susan|karen|moira|tessa|fiona|serena|allison|ava|joanna|salli|kendra|kimberly|\bamy\b|\bemma\b|nicky|aria|jenny|sonia|libby|google uk english female|google us english)/i;
+    voice = en.find((v) => fem.test(v.name)) || en.find((v) => /google us english/i.test(v.name)) || en[0] || voices[0] || null;
+  }
+  if (synth) { loadVoices(); try { synth.onvoiceschanged = loadVoices; } catch (_) { /* ignore */ } }
+  const plain = (html) => String(html).replace(/<[^>]+>/g, ' ').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim();
+  function synthCancel() { if (synth) { try { synth.cancel(); } catch (_) { /* ignore */ } } }
+  function speak(text, onEnd) {
+    if (!synth || !store.voice || !text) return false;
+    try {
+      synth.cancel();
+      const u = new SpeechSynthesisUtterance(text);
+      if (voice) { u.voice = voice; u.lang = voice.lang || 'en-US'; } else u.lang = 'en-US';
+      u.rate = Math.min(1.6, Math.max(0.6, Number(store.speed) || 1));
+      u.pitch = 1.07;
+      if (onEnd) u.onend = onEnd;
+      synth.speak(u);
+      return true;
+    } catch (_) { return false; }
+  }
+  const clearTimers = () => { if (autoTimer) { clearTimeout(autoTimer); autoTimer = null; } };
+  function estMs(text, spoke) { const sp = Number(store.speed) || 1; return Math.round((spoke ? Math.max(3200, text.length * 62) : 3800) / sp); }
+  function narrate(token) {
+    const text = plain(lesson.steps[step].say);
+    const spoke = speak(text, () => { if (token === navToken && autoplay) autoNext(token); });
+    if (autoplay) { clearTimers(); autoTimer = setTimeout(() => { if (token === navToken) autoNext(token); }, estMs(text, spoke)); }
+  }
+  function autoNext(token) {
+    if (token !== navToken || !autoplay) return;
+    if (step >= lesson.steps.length - 1) { stopAuto(); return; }
+    go(1);
+  }
+  function setPlayBtn() { const b = $('#lvPlay'); if (b) { b.textContent = autoplay ? '⏸ Pause' : '▶ Auto-play'; b.classList.toggle('on', autoplay); } }
+  function toggleAuto() {
+    autoplay = !autoplay; setPlayBtn(); clearTimers();
+    if (autoplay) { const token = navToken; autoTimer = setTimeout(() => { if (token === navToken) autoNext(token); }, estMs(plain(lesson.steps[step].say), synth && synth.speaking)); }
+  }
+  function stopAuto() { autoplay = false; clearTimers(); setPlayBtn(); }
 
   /* ================================================================= shell */
   function open() { $('#learnRoot').classList.remove('hidden'); document.body.classList.add('learn-open'); renderHome(); }
-  function close() { stopAuto(); $('#learnRoot').classList.add('hidden'); document.body.classList.remove('learn-open'); lesson = null; }
+  function close() { stopAuto(); synthCancel(); $('#learnRoot').classList.add('hidden'); document.body.classList.remove('learn-open'); lesson = null; }
 
   function renderHome() {
-    stopAuto(); lesson = null;
+    stopAuto(); synthCancel(); lesson = null;
     const total = TRACKS.reduce((n, t) => n + LESSONS[t.key].length, 0);
     const done = Object.keys(store.done).length;
     $('#learnRoot').innerHTML = `
@@ -616,7 +914,7 @@
 
   /* ================================================================= player */
   function renderStep() {
-    stopAuto();
+    clearTimers(); synthCancel(); const token = ++navToken;
     const s = lesson.steps[step], n = lesson.steps.length;
     const last = step === n - 1;
     if (last) markDone(lesson.id);
@@ -643,6 +941,12 @@
             ? `<button class="lv-btn primary" id="lvTry">✍️ Try a question →</button>`
             : `<button class="lv-btn primary" id="lvNext">Next →</button>`}
         </div>
+        <div class="lv-opts">
+          <button class="lv-opt ${store.voice ? 'on' : ''}" id="lvVoice" title="Narration (female voice)">${store.voice ? '🔊 Voice' : '🔇 Muted'}</button>
+          <span class="lv-speed">Speed
+            ${[[0.8, '0.8×'], [1, '1×'], [1.3, '1.3×'], [1.6, '1.6×']].map(([v, l]) => `<button class="lv-sp ${store.speed === v ? 'on' : ''}" data-v="${v}">${l}</button>`).join('')}
+          </span>
+        </div>
       </div>`;
     $('#lvClose').onclick = close;
     $('#lvBack').onclick = renderHome;
@@ -651,7 +955,11 @@
     $('#lvPlay').onclick = toggleAuto;
     const tr = $('#lvTry'); if (tr) tr.onclick = tryPractice;
     $$('#learnRoot .lv-dot').forEach((d) => d.onclick = () => { step = Number(d.dataset.i); renderStep(); });
+    $('#lvVoice').onclick = () => { store.voice = !store.voice; save(); const b = $('#lvVoice'); b.textContent = store.voice ? '🔊 Voice' : '🔇 Muted'; b.classList.toggle('on', store.voice); if (store.voice) narrate(navToken); else synthCancel(); };
+    $$('#learnRoot .lv-sp').forEach((b) => b.onclick = () => { store.speed = Number(b.dataset.v); save(); $$('#learnRoot .lv-sp').forEach((x) => x.classList.toggle('on', x === b)); if (store.voice) narrate(navToken); });
+    setPlayBtn();
     renderScene(s.scene);
+    narrate(token);
   }
 
   function go(d) {
@@ -665,14 +973,6 @@
     close();
     if (window.DojoPractice) window.DojoPractice(track, id);
   }
-
-  function toggleAuto() { if (autoTimer) stopAuto(); else startAuto(); }
-  function startAuto() {
-    stopAuto();
-    const btn = $('#lvPlay'); if (btn) { btn.textContent = '⏸ Pause'; btn.classList.add('on'); }
-    autoTimer = setInterval(() => { if (step >= lesson.steps.length - 1) { stopAuto(); return; } go(1); }, 4200);
-  }
-  function stopAuto() { if (autoTimer) { clearInterval(autoTimer); autoTimer = null; } const btn = $('#lvPlay'); if (btn) { btn.textContent = '▶ Auto-play'; btn.classList.remove('on'); } }
 
   /* ================================================================= code + scenes */
   function renderCode(code) {

@@ -146,7 +146,10 @@ function validatePlaylists() {
 }
 
 function validateLessons() {
-  const banks = { sql: new Set(QUESTIONS.map((q) => q.id)), python: new Set(PY_QUESTIONS.map((q) => q.id)) };
+  const banks = {
+    sql: new Set(QUESTIONS.map((q) => q.id)), python: new Set(PY_QUESTIONS.map((q) => q.id)),
+    devops: new Set(DEVOPS.map((p) => p.id)), security: new Set(SEC_QUESTIONS.map((q) => q.id)), ai: new Set(AI_QUESTIONS.map((q) => q.id)),
+  };
   const kinds = new Set(['tables', 'boxes', 'frames']);
   const seen = new Set();
   let count = 0;

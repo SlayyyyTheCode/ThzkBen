@@ -110,3 +110,13 @@ td.k2, .lv-vbox.k2 { background: #fff0d8; color: #9a6a10; } td.k3, .lv-vbox.k3 {
   .lv-stage { min-height: 200px; }
   .lv-cards { grid-template-columns: 1fr; }
 }
+
+/* ---- voice + speed controls ---- */
+.lv-opts { display: flex; align-items: center; justify-content: center; gap: 14px; flex-wrap: wrap; margin-top: 12px; font-size: 13px; color: #726c92; }
+.lv-opt { border: 1px solid #ddd6ee; background: #fff; color: #5a5478; border-radius: 99px; padding: 6px 13px; cursor: pointer; font: inherit; font-weight: 600; }
+.lv-opt:hover { background: #f3f0fb; }
+.lv-opt.on { border-color: #b9a9ff; color: #6a4bc0; background: #efeaff; }
+.lv-speed { display: inline-flex; align-items: center; gap: 6px; color: #8a84a8; }
+.lv-sp { border: 1px solid #ddd6ee; background: #fff; color: #5a5478; border-radius: 99px; padding: 5px 10px; cursor: pointer; font: inherit; font-size: 12.5px; }
+.lv-sp:hover { background: #f3f0fb; }
+.lv-sp.on { background: linear-gradient(135deg, #8b7cf6, #b06cf0); color: #fff; border-color: transparent; font-weight: 700; }
