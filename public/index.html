@@ -10,6 +10,7 @@
   <link rel="stylesheet" href="vendor/codemirror/addon/show-hint.css">
   <link rel="stylesheet" href="css/app.css">
   <link rel="stylesheet" href="css/game.css">
+  <link rel="stylesheet" href="css/interactive.css">
 </head>
 <body data-engine="sql">
   <header class="topbar">
@@ -19,6 +20,7 @@
     <div class="spacer"></div>
     <button class="btn ghost" id="btnProjects" title="Jump to the mini-projects">🧩 <span class="lbl">Projects</span></button>
     <button class="btn ghost study" id="btnNotes" title="Study notes — read before the questions">📖 <span class="lbl">Study Notes</span></button>
+    <button class="btn ghost" id="btnLearn" title="Interactive Study — animated lessons">🎓 <span class="lbl">Learn</span></button>
     <button class="btn game" id="btnGame" title="Play Game Mode">🎮 <span class="lbl">Game</span></button>
     <button class="btn ghost" id="btnInterview" title="FAANG SQL interview pack">🎯 <span class="lbl">Interview</span></button>
     <button class="btn ghost" id="btnCheat" title="Quick reference">📘 <span class="lbl">Cheat sheet</span></button>
@@ -196,6 +198,7 @@
 
   <!-- Game Mode overlay (filled by game.js) -->
   <div id="gameRoot" class="hidden"></div>
+  <div id="learnRoot" class="hidden"></div>
 
   <script src="vendor/codemirror/codemirror.js"></script>
   <script src="vendor/codemirror/addon/simple.js"></script>
@@ -228,5 +231,6 @@
   <script src="js/playlists.js"></script>
   <script src="js/app.js"></script>
   <script src="js/game.js"></script>
+  <script src="js/interactive.js"></script>
 </body>
 </html>

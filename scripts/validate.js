@@ -15,6 +15,7 @@ const QUESTIONS = require(pub('js/questions.js'));
 const PROJECTS = require(pub('js/projects.js'));
 const SQL_WRITE = require(pub('js/sql-write-questions.js'));
 const PLAYLISTS = require(pub('js/playlists.js'));
+const LESSONS = require(pub('js/interactive.js'));
 const PY_QUESTIONS = require(pub('js/py-questions.js'));
 const PY_PROJECTS = require(pub('js/py-projects.js'));
 const DEVOPS = require(pub('js/devops-projects.js'));
@@ -144,6 +145,29 @@ function validatePlaylists() {
   }
 }
 
+function validateLessons() {
+  const banks = { sql: new Set(QUESTIONS.map((q) => q.id)), python: new Set(PY_QUESTIONS.map((q) => q.id)) };
+  const kinds = new Set(['tables', 'boxes', 'frames']);
+  const seen = new Set();
+  let count = 0;
+  for (const track of Object.keys(LESSONS)) {
+    for (const L of LESSONS[track]) {
+      count++;
+      if (!L.id || !L.title || !L.concept) fail(`Lesson ${track}/${L.id}: needs id, title, concept`);
+      if (seen.has(L.id)) fail(`Lesson: duplicate id ${L.id}`); seen.add(L.id);
+      if (L.track !== track) fail(`Lesson ${L.id}: track field "${L.track}" != "${track}"`);
+      if (!Array.isArray(L.steps) || L.steps.length < 2) fail(`Lesson ${L.id}: needs >= 2 steps`);
+      (L.steps || []).forEach((s, i) => {
+        if (!s.say) fail(`Lesson ${L.id} step ${i}: missing narration`);
+        if (!s.scene || !kinds.has(s.scene.kind)) fail(`Lesson ${L.id} step ${i}: bad scene kind`);
+        if (s.code && (!Array.isArray(s.code.lines) || !s.code.lines.length)) fail(`Lesson ${L.id} step ${i}: code needs lines`);
+      });
+      if (banks[track] && !banks[track].has(L.tryId)) fail(`Lesson ${L.id}: tryId ${L.tryId} not in the ${track} question bank`);
+    }
+  }
+  console.log(`Lessons  ${count} interactive lessons (all scenes valid, every "try" question resolves)`);
+}
+
 function validateNotes() {
   const NOTES = require(pub('js/study-notes.js'));
   const tracks = ['sql', 'python', 'devops', 'security', 'ai'];
@@ -190,6 +214,7 @@ function validateQuiz(name, items, expected) {
   validateQuiz('Security', SEC_QUESTIONS, 30);
   validateQuiz('AI', AI_QUESTIONS, 49);
   validatePlaylists();
+  validateLessons();
   validateNotes();
   console.log(failures ? `\n${failures} problem(s) found` : '\nAll tracks OK');
   process.exit(failures ? 1 : 0);
