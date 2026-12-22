@@ -833,11 +833,33 @@
     if (!synth) return;
     voices = synth.getVoices() || [];
     const en = voices.filter((v) => /^en[-_]?/i.test(v.lang || ''));
-    const fem = /(female|woman|samantha|victoria|zira|susan|karen|moira|tessa|fiona|serena|allison|ava|joanna|salli|kendra|kimberly|\bamy\b|\bemma\b|nicky|aria|jenny|sonia|libby|google uk english female|google us english)/i;
-    voice = en.find((v) => fem.test(v.name)) || en.find((v) => /google us english/i.test(v.name)) || en[0] || voices[0] || null;
+    const list = en.length ? en : voices;
+    const femName = /(female|woman|samantha|victoria|zira|susan|karen|moira|tessa|fiona|serena|allison|\bava\b|joanna|salli|kendra|kimberly|\bamy\b|\bemma\b|nicky|aria|jenny|sonia|libby|\bzoe\b|\bnora\b|\beva\b|google uk english female|google us english|siri)/i;
+    const maleName = /(\bmale\b|\bman\b|david|mark|george|james|daniel|\bfred\b|\balex\b|\bguy\b|\bryan\b|\bbrian\b|\btom\b|google uk english male|arthur|oliver)/i;
+    const natural = /(natural|neural|online|premium|enhanced|siri|google)/i;  // network/neural voices sound far less robotic
+    const robotic = /(espeak|pico|compact|\bmbrola\b|festival)/i;
+    const score = (v) => {
+      let s = 0; const n = v.name || '';
+      if (femName.test(n)) s += 6; if (maleName.test(n)) s -= 10;
+      if (natural.test(n)) s += 6;           // "(Natural)" / Online / Google / Siri
+      if (v.localService === false) s += 5;  // network = smoother, less robotic
+      if (robotic.test(n)) s -= 6;
+      if (/^en[-_]?us/i.test(v.lang || '')) s += 1; else if (/^en[-_]?gb/i.test(v.lang || '')) s += 1;
+      return s;
+    };
+    const prev = voice;
+    voice = list.slice().sort((a, b) => score(b) - score(a))[0] || null;
+    // if a lesson is open and we just upgraded to a better voice, re-read the step
+    if (voice && prev !== voice && lesson && store.voice && typeof document !== 'undefined' && !$('#learnRoot').classList.contains('hidden')) narrate(navToken);
   }
   if (synth) { loadVoices(); try { synth.onvoiceschanged = loadVoices; } catch (_) { /* ignore */ } }
-  const plain = (html) => String(html).replace(/<[^>]+>/g, ' ').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim();
+  // Turn narration HTML into clean, speech-friendly text (no tags, symbols or emoji said aloud).
+  const plain = (html) => String(html)
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/&lt;|&gt;/g, ' ').replace(/&amp;/g, ' and ')
+    .replace(/[·•]/g, ', ').replace(/×/g, ' times ')
+    .replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{2190}-\u{21FF}\u{2B00}-\u{2BFF}\u{FE0F}\u{2022}\u{25A0}-\u{25FF}\u{2190}-\u{21FF}]/gu, ' ')
+    .replace(/\s+([,.;:!?])/g, '$1').replace(/\s+/g, ' ').trim();
   function synthCancel() { if (synth) { try { synth.cancel(); } catch (_) { /* ignore */ } } }
   function speak(text, onEnd) {
     if (!synth || !store.voice || !text) return false;
@@ -845,8 +867,8 @@
       synth.cancel();
       const u = new SpeechSynthesisUtterance(text);
       if (voice) { u.voice = voice; u.lang = voice.lang || 'en-US'; } else u.lang = 'en-US';
-      u.rate = Math.min(1.6, Math.max(0.6, Number(store.speed) || 1));
-      u.pitch = 1.07;
+      u.rate = Math.min(1.6, Math.max(0.6, (Number(store.speed) || 1) * 0.98)); // a touch slower reads more naturally
+      u.pitch = 1.0;
       if (onEnd) u.onend = onEnd;
       synth.speak(u);
       return true;
