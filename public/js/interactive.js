@@ -717,7 +717,7 @@
   let store = (() => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (_) { return {}; } })();
   store.done = store.done || {};
   if (typeof store.voice !== 'boolean') store.voice = true;         // narrate aloud by default
-  if (![0.8, 1, 1.3, 1.6].includes(store.speed)) store.speed = 1;   // tutorial speed
+  store.speed = Math.min(1.8, Math.max(0.6, Number(store.speed) || 1));   // tutorial speed (0.6–1.8×)
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(store)); } catch (_) { /* ignore */ } };
   const markDone = (id) => { if (!store.done[id]) { store.done[id] = true; save(); } };
 
@@ -764,7 +764,7 @@
       synth.cancel();
       const u = new SpeechSynthesisUtterance(text);
       if (voice) { u.voice = voice; u.lang = voice.lang || 'en-US'; } else u.lang = 'en-US';
-      u.rate = Math.min(1.6, Math.max(0.6, (Number(store.speed) || 1) * 0.98)); // a touch slower reads more naturally
+      u.rate = Math.min(1.8, Math.max(0.6, (Number(store.speed) || 1) * 0.98)); // a touch slower reads more naturally
       u.pitch = 1.0;
       if (onEnd) u.onend = onEnd;
       synth.speak(u);
@@ -862,8 +862,11 @@
         </div>
         <div class="lv-opts">
           <button class="lv-opt ${store.voice ? 'on' : ''}" id="lvVoice" title="Narration (female voice)">${store.voice ? '🔊 Voice' : '🔇 Muted'}</button>
-          <span class="lv-speed">Speed
-            ${[[0.8, '0.8×'], [1, '1×'], [1.3, '1.3×'], [1.6, '1.6×']].map(([v, l]) => `<button class="lv-sp ${store.speed === v ? 'on' : ''}" data-v="${v}">${l}</button>`).join('')}
+          <span class="lv-speed">
+            <span class="lv-sl-ic">🐢</span>
+            <input type="range" id="lvSpeed" min="0.6" max="1.8" step="0.1" value="${store.speed}" title="Narration & auto-play speed" aria-label="Tutorial speed">
+            <span class="lv-sl-ic">🐇</span>
+            <b id="lvSpeedVal">${store.speed.toFixed(1)}×</b>
           </span>
         </div>
       </div>`;
@@ -875,7 +878,9 @@
     const tr = $('#lvTry'); if (tr) tr.onclick = tryPractice;
     $$('#learnRoot .lv-dot').forEach((d) => d.onclick = () => { step = Number(d.dataset.i); renderStep(); });
     $('#lvVoice').onclick = () => { store.voice = !store.voice; save(); const b = $('#lvVoice'); b.textContent = store.voice ? '🔊 Voice' : '🔇 Muted'; b.classList.toggle('on', store.voice); if (store.voice) narrate(navToken); else synthCancel(); };
-    $$('#learnRoot .lv-sp').forEach((b) => b.onclick = () => { store.speed = Number(b.dataset.v); save(); $$('#learnRoot .lv-sp').forEach((x) => x.classList.toggle('on', x === b)); if (store.voice) narrate(navToken); });
+    const sp = $('#lvSpeed'), spVal = $('#lvSpeedVal');
+    sp.oninput = () => { store.speed = Number(sp.value); spVal.textContent = store.speed.toFixed(1) + '×'; save(); };   // live label + pacing
+    sp.onchange = () => { if (store.voice) narrate(navToken); };   // re-read at the new rate on release
     setPlayBtn();
     renderScene(s.scene);
     narrate(token);

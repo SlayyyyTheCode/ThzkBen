@@ -116,7 +116,9 @@ td.k2, .lv-vbox.k2 { background: #fff0d8; color: #9a6a10; } td.k3, .lv-vbox.k3 {
 .lv-opt { border: 1px solid #ddd6ee; background: #fff; color: #5a5478; border-radius: 99px; padding: 6px 13px; cursor: pointer; font: inherit; font-weight: 600; }
 .lv-opt:hover { background: #f3f0fb; }
 .lv-opt.on { border-color: #b9a9ff; color: #6a4bc0; background: #efeaff; }
-.lv-speed { display: inline-flex; align-items: center; gap: 6px; color: #8a84a8; }
-.lv-sp { border: 1px solid #ddd6ee; background: #fff; color: #5a5478; border-radius: 99px; padding: 5px 10px; cursor: pointer; font: inherit; font-size: 12.5px; }
-.lv-sp:hover { background: #f3f0fb; }
-.lv-sp.on { background: linear-gradient(135deg, #8b7cf6, #b06cf0); color: #fff; border-color: transparent; font-weight: 700; }
+.lv-speed { display: inline-flex; align-items: center; gap: 8px; color: #8a84a8; }
+.lv-sl-ic { font-size: 14px; }
+#lvSpeed { -webkit-appearance: none; appearance: none; width: 140px; height: 6px; border-radius: 99px; background: linear-gradient(90deg, #cbbcf6, #e7e1f6); outline: none; cursor: pointer; }
+#lvSpeed::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 18px; height: 18px; border-radius: 50%; background: linear-gradient(135deg, #8b7cf6, #b06cf0); border: 2px solid #fff; box-shadow: 0 1px 4px rgba(90,70,160,.4); cursor: pointer; }
+#lvSpeed::-moz-range-thumb { width: 16px; height: 16px; border-radius: 50%; background: #8b7cf6; border: 2px solid #fff; cursor: pointer; }
+#lvSpeedVal { color: #6a4bc0; font-variant-numeric: tabular-nums; min-width: 34px; text-align: right; }
