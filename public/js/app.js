@@ -1071,15 +1071,22 @@
   function openCheat() { cheatTrack = (window.CHEATSHEETS || {})[T.key] ? T.key : 'sql'; renderCheat(); openModal('#modalCheat'); }
   $('#btnCheat').onclick = openCheat;
 
-  /* ------------------------------------------------ interview playlist */
-  function renderInterview() {
-    const pl = (window.PLAYLISTS || {}).faangSql; if (!pl) return;
+  /* ------------------------------------------------ interview playlists (tabbed) */
+  let interviewPl = 'faangSql';
+  function renderInterview(key) {
+    const PL = window.PLAYLISTS || {};
+    const keys = Object.keys(PL); if (!keys.length) return;
+    if (key && PL[key]) interviewPl = key;
+    if (!PL[interviewPl]) interviewPl = keys[0];
+    const pl = PL[interviewPl];
     const T2 = TRACK[pl.track], pstore = stores[pl.track];
     const pstate = (id) => (pstore.q[id] || {});
     const items = pl.ids.map((id) => T2.byId.get(id)).filter(Boolean);
     const total = items.length, solved = items.filter((q) => pstate(q.id).status === 'solved').length;
     const pct = total ? Math.round((solved / total) * 100) : 0;
-    let html = `<div class="pl-head">
+    let html = `<div class="notes-tracks">${keys.map((k) =>
+      `<button class="ntrack ${k === interviewPl ? 'active' : ''}" data-pl="${k}">${TRACK[PL[k].track] ? TRACK[PL[k].track].icon : ''} ${esc(PL[k].title.replace(/ Pack.*$| Interview Pack$/, ''))}</button>`).join('')}</div>
+      <div class="pl-head">
       <p class="pl-blurb">${esc(pl.blurb)}</p>
       <div class="pl-prog"><div class="pl-prog-bar" style="width:${pct}%"></div></div>
       <div class="pl-count"><b>${solved} / ${total}</b> solved · ${pct}%</div></div>`;
@@ -1097,7 +1104,8 @@
       });
     });
     $('#interviewBody').innerHTML = html;
-    $$('#interviewBody .pl-item').forEach((b) => b.onclick = () => { $('#modalInterview').classList.add('hidden'); switchTrack('sql', Number(b.dataset.id)); });
+    $$('#interviewBody .ntrack').forEach((b) => b.onclick = () => { renderInterview(b.dataset.pl); $('#interviewBody').scrollTop = 0; });
+    $$('#interviewBody .pl-item').forEach((b) => b.onclick = () => { $('#modalInterview').classList.add('hidden'); switchTrack(pl.track, Number(b.dataset.id)); });
   }
   $('#btnInterview').onclick = () => { renderInterview(); openModal('#modalInterview'); };
 

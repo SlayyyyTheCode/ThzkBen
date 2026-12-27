@@ -133,13 +133,14 @@ function validateDevops() {
 }
 
 function validatePlaylists() {
-  const byId = new Map(QUESTIONS.map((q) => [q.id, q]));
+  const banks = { sql: new Set(QUESTIONS.map((q) => q.id)), python: new Set(PY_QUESTIONS.map((q) => q.id)) };
   for (const [key, pl] of Object.entries(PLAYLISTS)) {
     if (!pl.ids || !pl.ids.length) { fail(`Playlist ${key}: no ids`); continue; }
+    const bank = banks[pl.track];
     const seen = new Set();
     pl.ids.forEach((id) => {
       if (seen.has(id)) fail(`Playlist ${key}: duplicate id ${id}`); seen.add(id);
-      if (pl.track === 'sql' && !byId.has(id)) fail(`Playlist ${key}: id ${id} not found in the SQL question bank`);
+      if (bank && !bank.has(id)) fail(`Playlist ${key}: id ${id} not found in the ${pl.track} question bank`);
     });
     console.log(`Playlist  ${key} — ${pl.ids.length} questions, all resolve`);
   }
