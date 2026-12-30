@@ -24,6 +24,8 @@
       blurb: '30 concept questions · service-to-service authentication and transport security' },
     { key: 'ai', label: 'AI & Architecture', icon: '🤖', engine: 'quiz', items: window.AI_QUESTIONS, base: QUIZ_MIN, storeKey: 'dojo.ai.v1',
       blurb: '49 concept questions · ML, LLMs, LangChain/LangGraph, RAG patterns, system & cloud architecture (with diagrams)' },
+    { key: 'redhat', label: 'Red Hat / OpenShift & Ansible', icon: '🎩', engine: 'quiz', items: window.RH_QUESTIONS, base: QUIZ_MIN, storeKey: 'dojo.redhat.v1',
+      blurb: 'Concept questions for the Red Hat CSE / Solution Architect interview · OpenShift, Ansible Automation Platform, OpenShift AI (KServe/vLLM), GitOps, observability, GPU & secure/air-gapped design' },
   ];
   TRACKS.forEach((t) => { t.byId = new Map(t.items.map((q) => [q.id, q])); });
   const TRACK = Object.fromEntries(TRACKS.map((t) => [t.key, t]));
