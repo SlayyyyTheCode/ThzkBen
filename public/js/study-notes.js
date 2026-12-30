@@ -1406,6 +1406,241 @@ output "arn" { value = aws_s3_bucket.data.arn }   # a result to show</pre>
     ],
   };
 
+  /* ===================================================================== */
+  /* RED HAT / OPENSHIFT & ANSIBLE — Customer Success Engineer interview prep */
+  /* ===================================================================== */
+  S.redhat = {
+    intro: 'A field guide for the Red Hat <b>Customer Success Engineer / Solution Architect</b> technical interview. It teaches the products the JD names — OpenShift (enterprise Kubernetes), Ansible Automation Platform, OpenShift AI (model serving with KServe/vLLM), GitOps, observability, GPU and secure/air-gapped design — the way an architect uses them in front of a customer. Each topic: the concept in plain words, a real-world example, an <b>interview answer</b> you can say out loud, and the traps. Read in order, then drill the quiz. The last topic is the CSE playbook + a curated set of free labs and videos. Golden rule: <b>Kubernetes is the engine; OpenShift is the whole car plus the warranty.</b>',
+    topics: [
+      { id: 'rh-role', title: '0 · The role, and Red Hat\'s story', body: `
+<div class="plain"><b>What a CSE/Solution Architect actually does.</b> You sit between the customer and the product. You run discovery, design the blueprint, prove it works (POC), advise executives, and feed reality back to engineering. You are judged on <i>customer outcomes and trust</i>, not lines of YAML.</div>
+<p><b>The one-paragraph Red Hat pitch</b> (memorise the shape):</p>
+<div class="eg"><b>📝 Say this.</b> "Red Hat's thesis is the <b>open hybrid cloud</b>: one consistent, open-source-based platform that runs the same on-prem, in any public cloud, and at the edge — so customers aren't locked to one vendor's stack. RHEL is the operating foundation, OpenShift is the application platform (enterprise Kubernetes), Ansible automates everything around it, and OpenShift AI brings the model lifecycle onto that same platform. The value isn't a secret-sauce core — it's a <i>curated, security-hardened, fully life-cycled, supported</i> stack."</div>
+<p>Why customers care: they don't want to <i>build and babysit</i> raw Kubernetes. They want to ship apps and models, pass audits, and sleep at night. You sell time-to-value, reduced risk, and consistency — backed by support.</p>
+<div class="kp"><b>✅ Remember</b><ul>
+<li>Open hybrid cloud = <b>same platform everywhere</b> (on-prem / cloud / edge), no lock-in.</li>
+<li>Portfolio map: <b>RHEL</b> (OS) → <b>OpenShift</b> (app platform) → <b>Ansible</b> (automation) → <b>OpenShift AI</b> (ML lifecycle).</li>
+<li>OpenShift is <b>certified-conformant Kubernetes</b> plus an opinionated, supported stack — not a fork that changes the core.</li>
+</ul></div>
+<div class="trap"><b>⚠️ Traps</b><ul>
+<li>Calling OpenShift "a cloud that competes with AWS" — it <i>runs on</i> AWS/Azure/GCP and on-prem.</li>
+<li>Pitching features to a CFO. Switch register: outcomes, risk, TCO.</li>
+</ul></div>` },
+
+      { id: 'rh-k8s', title: '1 · Kubernetes in ten minutes', body: `
+<div class="plain"><b>The core idea: declarative + self-healing.</b> You tell Kubernetes the <i>desired state</i> ("run 3 copies of this image, reachable here"). Controllers run a loop comparing desired vs actual and fixing the difference forever. Kill a pod and a new one appears — nobody issued a command; the loop just reconciled.</div>
+<p><b>The objects you must name fluently:</b></p>
+<ul>
+<li><b>Pod</b> — smallest unit; one or more containers sharing one IP. Usually one app container (+ optional sidecar).</li>
+<li><b>Deployment</b> — declares replicas of a pod, does rolling updates and self-heals (via a ReplicaSet).</li>
+<li><b>Service</b> — one stable virtual IP + DNS name that load-balances to the healthy pods behind a label selector (pods are ephemeral; the Service is not).</li>
+<li><b>ConfigMap / Secret</b> — config and sensitive values injected at runtime, kept out of the image.</li>
+<li><b>Namespace</b> — a logical partition (in OpenShift, a <b>Project</b>).</li>
+</ul>
+<div class="eg"><b>📝 Example.</b> You deploy a web API: a <b>Deployment</b> keeps 3 pods alive and upgrades them one at a time; a <b>Service</b> gives them one internal address; a <b>Route/Ingress</b> exposes it to users. Traffic to a dying pod is drained; a replacement is already up. That's the loop doing its job.</div>
+<div class="kp"><b>✅ Remember</b><ul>
+<li>Desired state in → controllers reconcile → self-healing out. This is <i>why GitOps works</i> (Git becomes the desired state).</li>
+<li>You rarely create Pods directly — a Deployment owns them.</li>
+<li>Service = stable front door inside the cluster; pods come and go behind it.</li>
+</ul></div>` },
+
+      { id: 'rh-ocp', title: '2 · OpenShift vs vanilla Kubernetes', body: `
+<div class="plain"><b>Same engine, more car.</b> OpenShift is upstream Kubernetes plus the things every enterprise ends up needing anyway — assembled, secured, and supported as one product with a long lifecycle.</div>
+<p><b>What Red Hat adds on top of Kubernetes:</b></p>
+<ul>
+<li><b>Opinionated install + upgrades</b> — the cluster upgrades itself over-the-air; you don't hand-stitch versions.</li>
+<li><b>Security defaults</b> — non-root by default via <b>SCC</b>, built-in OAuth/OIDC, an integrated image registry.</li>
+<li><b>Developer experience</b> — <b>Routes</b> (native HTTP exposure with TLS modes), builds/source-to-image, the web console, Dev Spaces.</li>
+<li><b>Operations</b> — bundled monitoring (Prometheus), logging (Loki), and a certified <b>Operator</b> ecosystem via OperatorHub.</li>
+<li><b>Consistency + support</b> — identical on bare metal, VMware, every cloud, and single-node edge, under one support contract.</li>
+</ul>
+<div class="eg"><b>📝 "Why pay for OpenShift over DIY k8s?" answer.</b> "With DIY you're also signing up to build and <i>maintain</i> the registry, ingress, auth, monitoring, logging, upgrade tooling and security hardening — and to staff a platform team to keep it patched and audited. OpenShift ships that curated and supported, so the customer's team spends its time on <i>their</i> apps, not on plumbing. It's still conformant Kubernetes — portable manifests run fine."</div>
+<div class="trap"><b>⚠️ Traps</b><ul>
+<li>Claiming OpenShift "makes Kubernetes faster" with a secret core. It doesn't — the differentiation is operational (curation, security, lifecycle, support).</li>
+<li>Forgetting it supports standard <b>Ingress</b> too (implemented via Routes under the hood).</li>
+</ul></div>` },
+
+      { id: 'rh-tenancy', title: '3 · Projects, RBAC & multi-tenancy', body: `
+<div class="plain"><b>How many teams safely share one cluster.</b> The tenant boundary is the <b>Project</b> (a Namespace with default RBAC + metadata). You then layer controls so one tenant can't hog resources, can't do dangerous things, and can't reach another tenant's pods.</div>
+<p><b>The three different planes of control — don't mix them up:</b></p>
+<ul>
+<li><b>RBAC</b> = <i>who can do what to the API</i> (users/groups/ServiceAccounts → roles). Wire it to corporate SSO and map AD/LDAP groups to roles.</li>
+<li><b>SCC (Security Context Constraints)</b> = <i>what a pod may do at runtime</i> — run as root? use host paths/ports? which capabilities/UIDs? The default <code>restricted-v2</code> blocks root.</li>
+<li><b>NetworkPolicy</b> = <i>which pods may talk to which</i> over the network.</li>
+</ul>
+<p><b>Capacity guard-rails per Project:</b> <b>ResourceQuota</b> caps the namespace's total CPU/memory/object count; <b>LimitRange</b> sets per-pod defaults and ceilings so one workload can't grab everything or run unbounded.</p>
+<div class="eg"><b>📝 Real example.</b> A customer image "works on my laptop" but crashes on OpenShift with <i>permission denied</i>. Cause: <code>restricted-v2</code> runs it as a random non-root UID; the image assumed root. Fix: make the image non-root-friendly (writable dirs owned by group 0, arbitrary-UID safe) — only grant a looser SCC to a specific ServiceAccount if genuinely justified. Never <code>privileged: true</code> cluster-wide.</div>
+<div class="kp"><b>✅ Remember</b><ul>
+<li>Namespace = <b>soft</b> multi-tenancy (shared kernel + control plane). Hard isolation adds node pools, default-deny network, tight SCC/RBAC, or separate clusters.</li>
+<li>RBAC → API; SCC → runtime privilege; NetworkPolicy → connectivity. Three planes.</li>
+<li>ResourceQuota = namespace budget; LimitRange = per-pod rule.</li>
+</ul></div>
+<div class="trap"><b>⚠️ Trap.</b> "A namespace per tenant is enough for strict regulatory isolation." No — a bare namespace is logical only; regulators want network default-deny, node isolation, and often separate clusters.</div>` },
+
+      { id: 'rh-net', title: '4 · Networking: Routes, OVN & policy', body: `
+<div class="plain"><b>Two directions of traffic.</b> <i>North-south</i> is users ↔ cluster (Routes/Ingress). <i>East-west</i> is pod ↔ pod (the CNI + NetworkPolicy). The default CNI is <b>OVN-Kubernetes</b>.</div>
+<ul>
+<li><b>Route</b> — OpenShift's native way to expose a Service externally through the router, with TLS modes: <b>edge</b> (TLS ends at the router), <b>passthrough</b> (encrypted all the way to the pod), <b>re-encrypt</b> (router terminates, then re-encrypts to the pod).</li>
+<li><b>NetworkPolicy</b> — the pod network is <b>flat by default</b> (any pod can reach any pod). You move to <b>default-deny + explicit allow</b> to get micro-segmentation / zero-trust east-west.</li>
+<li><b>EgressFirewall</b> — restrict which <i>external</i> destinations a namespace may reach.</li>
+<li><b>EgressIP</b> — pin a namespace's outbound traffic to a fixed, firewall-allow-listed source IP.</li>
+</ul>
+<div class="eg"><b>📝 Compliance example.</b> "Only the payments namespace may reach the external card API, from one known IP." Answer: <b>EgressFirewall</b> (where it may go) + <b>EgressIP</b> (what IP it comes from) + a <b>NetworkPolicy</b> default-deny so nothing else in the cluster can even talk to those pods.</div>
+<div class="kp"><b>✅ Remember</b><ul>
+<li>NetworkPolicy controls <b>connectivity</b>, not encryption. Encryption in transit = service mesh mTLS or cluster-network IPsec.</li>
+<li>TLS modes: edge / passthrough / re-encrypt — know which terminates where.</li>
+</ul></div>` },
+
+      { id: 'rh-storage', title: '5 · Persistent storage for apps & ML', body: `
+<div class="plain"><b>Pods are disposable; some data isn't.</b> Storage is requested declaratively and provisioned on demand.</div>
+<p><b>The object chain:</b> a pod references a <b>PVC</b> (PersistentVolumeClaim — "I need 50Gi, fast") → a <b>StorageClass</b> (a tier + CSI provisioner) dynamically creates a <b>PV</b> (the real volume) that binds to the claim. The app never names the storage vendor — just a class like <code>fast-rwo</code> or <code>shared-rwx</code>.</p>
+<p><b>Access modes decide concurrency — critical for ML:</b></p>
+<ul>
+<li><b>RWO</b> (ReadWriteOnce) — mounts read-write on <i>one node</i>. Great for a database. Wrong for a shared dataset.</li>
+<li><b>RWX</b> (ReadWriteMany) — many pods across many nodes read/write the <i>same</i> volume at once. Needed for shared training datasets and multi-notebook teams.</li>
+</ul>
+<p><b>OpenShift Data Foundation (ODF)</b> = Ceph delivered as an operator, giving <b>block + RWX file + S3 object</b> storage inside the cluster. It's the go-to on bare metal / edge / disconnected where no cloud storage class exists (and the S3 bucket is handy for model artifacts).</p>
+<div class="eg"><b>📝 ML example.</b> Ten notebook pods and a training job must share one dataset volume concurrently. RWO block storage can't do it (single node). Answer: <b>RWX file storage</b> (CephFS via ODF, or NFS).</div>
+<div class="trap"><b>⚠️ Trap.</b> Assuming "any StorageClass works for shared access." The <i>access mode</i>, not the class alone, decides concurrency.</div>` },
+
+      { id: 'rh-operators', title: '6 · Operators & the Day-2 story', body: `
+<div class="plain"><b>An Operator is "an SRE for one app, shipped as software."</b> It encodes human operational knowledge — install, configure, upgrade, back up, fail over — as a controller watching a Custom Resource.</div>
+<ul>
+<li><b>CRD</b> (CustomResourceDefinition) = a new API type + its schema (the class). <b>CR</b> = an instance of it (the object), e.g. <code>kind: InferenceService</code>.</li>
+<li>The operator's controller watches CRs and reconciles reality to match — the same loop as built-in objects, extended to your app.</li>
+<li><b>OLM</b> (Operator Lifecycle Manager) is the package + upgrade manager: install from <b>OperatorHub</b> catalogs, pick a channel, choose automatic or <b>manual</b> approval for upgrades (manual = change control for regulated shops).</li>
+</ul>
+<p><b>Why it matters for the interview:</b> OpenShift itself, and nearly every add-on — GitOps, Pipelines, OpenShift AI, ODF, ACS, Compliance — ships as an Operator. "Day-1" is deploying something; "Day-2" is running it for years. Operators automate Day-2.</p>
+<div class="eg"><b>📝 Example.</b> You don't hand-upgrade a database across the fleet. You bump the CR's version; the operator orchestrates the rolling upgrade, backups and schema steps it was taught. In air-gapped clusters you mirror the operator catalog and use manual-approval channels.</div>
+<div class="kp"><b>✅ Remember</b><ul><li>CRD = schema; CR = instance; controller = the loop. Operator = CRD + controller + operational know-how.</li><li>OLM/OperatorHub = how operators are installed, versioned and upgraded.</li></ul></div>` },
+
+      { id: 'rh-rhoai', title: '7 · OpenShift AI (RHOAI) overview', body: `
+<div class="plain"><b>The model lifecycle, on the same platform as your apps.</b> OpenShift AI (formerly OpenShift Data Science) is an operator-delivered MLOps layer on OpenShift. This is the <i>centre of gravity</i> for this JD — know it cold.</div>
+<p><b>The pieces:</b></p>
+<ul>
+<li><b>Workbenches</b> — containerised Jupyter dev environments (PyTorch / TensorFlow / CUDA images) running as pods, with a PVC and optional GPU. Reproducible notebooks without laptop toolchain drift.</li>
+<li><b>Data-science pipelines</b> — ML workflows as versioned DAGs (built on Kubeflow Pipelines / Argo Workflows): data prep → train → evaluate → register → deploy. Turns "worked in my notebook" into reproducible, re-runnable automation.</li>
+<li><b>Model serving</b> — <b>KServe</b> (single-model, incl. <b>vLLM</b> for LLMs) and <b>ModelMesh</b> (multi-model density). Covered next topic.</li>
+<li><b>Model registry</b> — the system of record: versions, lineage, stage (dev/staging/prod), metrics, artifact location. Governed promotion, clean rollback, audit.</li>
+<li><b>Distributed training</b> — <b>CodeFlare + KubeRay</b> (Ray clusters) with <b>Kueue</b> for fair-share GPU queuing; PyTorch FSDP / DeepSpeed across nodes.</li>
+<li><b>ISV ecosystem</b> — certified partners (NVIDIA, Starburst, etc.) integrated as operators.</li>
+</ul>
+<div class="eg"><b>📝 Lifecycle example.</b> A scientist experiments in a <b>workbench</b> → promotes the clean flow into a <b>pipeline</b> that retrains on new data nightly → the best model is pushed to the <b>registry</b> at stage "staging" → GitOps promotes it to "prod" as a <b>KServe InferenceService</b> → metrics and drift are monitored. Every step is versioned and auditable.</div>
+<div class="kp"><b>✅ Remember</b><ul><li>RHOAI = notebooks + pipelines + serving + registry + distributed training + GPU, all operators on OpenShift.</li><li>Registry governs provenance — a <b>compliance requirement</b> in regulated AI, not a nicety.</li></ul></div>` },
+
+      { id: 'rh-serving', title: '8 · Model serving: KServe, vLLM, scaling', body: `
+<div class="plain"><b>Getting a trained model to answer requests, at the right cost and latency.</b> This is the highest-value deep-dive for an AI-focused CSE.</div>
+<p><b>Two serving platforms, two jobs:</b></p>
+<ul>
+<li><b>KServe single-model</b> — one model per endpoint with its own resources and autoscaling. The choice for <b>large models / LLMs</b>. You deploy an <b>InferenceService</b> CR (model location, runtime, GPU, scaling) and KServe reconciles it into serving pods + routing.</li>
+<li><b>ModelMesh multi-model</b> — pack <i>many small</i> models behind shared servers for density. Right when you have hundreds of tiny models.</li>
+</ul>
+<p><b>Why vLLM</b> (the KServe ServingRuntime for LLMs): <b>PagedAttention</b> manages the KV-cache like virtual memory (less waste, longer contexts per GPU); <b>continuous batching</b> keeps the GPU busy across concurrent requests; and it exposes an <b>OpenAI-compatible API</b>. Newer RHOAI adds <b>llm-d</b> for distributed LLM inference across GPUs/nodes and a Gateway API path.</p>
+<p><b>Scaling trade-off</b> (classic architect question): KServe on Knative scales on request load and can <b>scale-to-zero</b> — free GPUs when idle, at the cost of <b>cold starts</b> (model reload + GPU warm-up). Use scale-to-zero for bursty/rare models; keep <code>min-replicas≥1</code> for latency-SLA models.</p>
+<div class="eg"><b>📝 Say this.</b> "For a spiky internal tool I'd use KServe serverless with scale-to-zero to save GPU spend, accepting a few seconds of cold start. For a customer-facing endpoint with a latency SLA, I'd pin min-replicas and use vLLM's continuous batching to hold throughput up under load."</div>
+<div class="trap"><b>⚠️ Traps</b><ul><li>"KServe is deprecated" — false; it's the strategic single-model platform.</li><li>Scale-to-zero on a latency-critical endpoint. Cold starts will blow the SLA.</li><li>Thinking vLLM removes the need for a GPU. It makes GPU use efficient, not optional.</li></ul></div>` },
+
+      { id: 'rh-gpu', title: '9 · GPUs: operator, MIG & slicing', body: `
+<div class="plain"><b>Turning raw GPU servers into a self-service accelerator pool.</b> You don't SSH to nodes installing drivers — operators do it.</div>
+<ul>
+<li><b>Node Feature Discovery (NFD)</b> labels nodes with their hardware.</li>
+<li><b>NVIDIA GPU Operator</b> then deploys the whole stack on GPU nodes — driver, container toolkit, device plugin, DCGM monitoring — exposing <code>nvidia.com/gpu</code> as a schedulable resource.</li>
+<li><b>Scheduling:</b> <b>taint</b> GPU nodes so ordinary pods are repelled; GPU workloads carry a matching <b>toleration</b> + nodeSelector/affinity and request the GPU. Scarce accelerators stay reserved for the workloads that need them.</li>
+</ul>
+<p><b>Sharing expensive GPUs — two mechanisms, know the difference:</b></p>
+<ul>
+<li><b>MIG (Multi-Instance GPU)</b>, on A100/H100-class cards — partitions one GPU into <b>hardware-isolated</b> instances with dedicated memory/compute. Strong isolation + predictable QoS → good for multi-tenant / regulated sharing.</li>
+<li><b>Time-slicing</b> — multiple pods share a GPU by interleaving in time, <b>no memory isolation</b>. Higher density, but noisy-neighbour risk → good for trusted, bursty dev workloads.</li>
+</ul>
+<div class="eg"><b>📝 Example.</b> A bank's shared inference cluster → MIG, so tenants get isolated slices with guaranteed memory. A research team's experiment pool on trusted workloads → time-slicing for cheap density.</div>
+<div class="trap"><b>⚠️ Trap.</b> Treating MIG and time-slicing as equivalent. MIG isolates; time-slicing oversubscribes without isolation.</div>` },
+
+      { id: 'rh-aap', title: '10 · Ansible Automation Platform', body: `
+<div class="plain"><b>Automate everything around and into the platform.</b> Ansible is <b>agentless</b> (pushes tasks over SSH/WinRM/APIs — nothing to pre-install on targets) and <b>idempotent</b> (re-running converges to desired state and changes nothing if already correct).</div>
+<p><b>Content structure</b> (smallest → shipping unit): <b>task</b> → <b>role</b> (reusable bundle of tasks/handlers/templates/vars) → <b>collection</b> (the distributable package of roles + modules/plugins) → a <b>playbook</b> orchestrates roles against inventory groups.</p>
+<p><b>AAP = Ansible as an enterprise service.</b> The pieces:</p>
+<ul>
+<li><b>Automation controller</b> (formerly Tower/AWX) — RBAC, web UI/API, job templates, workflows, scheduling, managed credentials, and an audit trail. Turns "runs on my laptop" into governed, self-service automation.</li>
+<li><b>Execution Environments</b> — container images (built with <code>ansible-builder</code>) pinning ansible-core + Python + collections, so jobs run in a consistent, portable runtime. Containerising the Ansible runtime itself.</li>
+<li><b>Private Automation Hub</b> — internal registry of curated, <b>signed</b> collections/EEs: controls the automation supply chain and enables air-gapped use (no public Galaxy).</li>
+<li><b>Event-Driven Ansible (EDA)</b> — <b>rulebooks</b> (sources → conditions → actions) listen to events (alerts, webhooks, Kafka) and trigger playbooks automatically → closed-loop auto-remediation.</li>
+</ul>
+<div class="eg"><b>📝 Example.</b> Prometheus fires "disk 90% full" → EDA rulebook matches → runs a cleanup playbook → ticket updated. No human in the loop. Elsewhere, one controller job template patches 5,000 RHEL hosts to a CIS baseline on a schedule, with full audit.</div>
+<div class="kp"><b>✅ Remember</b><ul><li>Agentless + idempotent are the two words that signal you get Ansible.</li><li>EE = containerised runtime; Private Hub = signed internal content + air-gap; EDA = event→playbook.</li><li>Ansible's sweet spots: patching, CIS/STIG remediation, multi-vendor <b>network</b> automation, provisioning. <i>Not</i> serving models.</li></ul></div>` },
+
+      { id: 'rh-ansible-ocp', title: '11 · Ansible + OpenShift together', body: `
+<div class="plain"><b>They complement, not compete.</b> A frequent interview "gotcha": do you reach for Ansible or Kubernetes here?</div>
+<ul>
+<li><b>Kubernetes/OpenShift</b> continuously reconciles <i>in-cluster</i> app state (declarative, controller loop).</li>
+<li><b>Ansible</b> automates the <i>world around</i> the cluster — provision bare metal/VMs, configure OS/network/firewalls, integrate legacy systems — and can also drive the cluster via the <code>kubernetes.core</code> collection (apply manifests, run <code>oc</code>-style tasks).</li>
+</ul>
+<div class="eg"><b>📝 Blueprint example.</b> Ansible stands up the bare-metal nodes, configures the network/load balancer/DNS and installs the cluster; <b>GitOps</b> (Argo CD) then manages everything that runs <i>inside</i> the cluster; <b>EDA</b> handles cross-system remediation that spans both. Ansible for the edges and Day-0/1 of external systems; Kubernetes controllers for in-cluster Day-2.</div>
+<div class="trap"><b>⚠️ Trap.</b> "OpenShift makes Ansible obsolete" or "use Ansible to manage pods instead of the scheduler." Wrong tool framing — the scheduler reconciles pods; Ansible handles what Kubernetes doesn't own.</div>` },
+
+      { id: 'rh-gitops', title: '12 · GitOps & CI/CD on OpenShift', body: `
+<div class="plain"><b>Git is the single source of truth.</b> Desired state lives in a repo; a controller continuously makes the cluster match it. Deployment history = git history. Rollback = <code>git revert</code>.</div>
+<ul>
+<li><b>OpenShift GitOps = Argo CD.</b> An <b>Application</b> CR points at a repo/path + target cluster/namespace; Argo CD syncs it, shows <b>OutOfSync</b> drift, and can <b>auto-heal</b> and <b>prune</b>. The <b>app-of-apps</b> pattern bootstraps a whole fleet from one root Application.</li>
+<li><b>OpenShift Pipelines = Tekton.</b> Kubernetes-native CI: build, test, scan, push the image, then <i>bump the manifest/tag in Git</i>.</li>
+</ul>
+<p><b>The clean split:</b> <b>CI (Tekton) writes to Git; CD (Argo CD) reads from Git.</b> Tekton builds and updates the manifest; Argo CD detects the Git change and deploys. Pull-based CD = auditable and drift-corrected.</p>
+<p><b>Secrets vs GitOps</b> (everything in Git, but not plaintext secrets): encrypt-in-Git with <b>Sealed Secrets</b> (only the cluster can decrypt), or keep secrets in Vault/cloud store and pull via the <b>External Secrets Operator</b> (only a reference in Git), and prefer short-lived injected creds. <b>base64 is encoding, not encryption</b> — never commit it.</p>
+<div class="eg"><b>📝 Say this.</b> "Developers merge code; Tekton builds a signed image, scans it, and opens a PR bumping the tag in the config repo. On merge, Argo CD syncs the change to staging automatically and to prod on approval. If someone hand-edits the cluster, Argo flags OutOfSync and heals it back to Git."</div>` },
+
+      { id: 'rh-observability', title: '13 · Observability', body: `
+<div class="plain"><b>Three pillars.</b> Metrics tell you <i>something is wrong</i> and trend it; logs give the detailed <i>events</i>; traces show a request's <i>path</i> across services.</div>
+<ul>
+<li><b>Metrics → Prometheus / Grafana.</b> OpenShift ships an operator-managed Prometheus stack out of the box: cluster monitoring, optional <b>user-workload monitoring</b>, <b>Thanos</b> for HA/long-term storage, <b>Alertmanager</b> for routing. Expose to the console dashboards or your own Grafana.</li>
+<li><b>Logs → Loki</b> (OpenShift Logging).</li>
+<li><b>Traces → OpenTelemetry → Tempo/Jaeger.</b></li>
+</ul>
+<p><b>Why OpenTelemetry matters architecturally:</b> it's a <b>vendor-neutral standard</b> (SDKs + Collector). You instrument <i>once</i> and can switch backends without re-instrumenting — no lock-in. That portability is the whole argument.</p>
+<div class="eg"><b>📝 Example.</b> Latency alert fires in Prometheus → you open the trace in Tempo and see the slow span is a downstream DB call → Loki logs for that pod show connection-pool exhaustion. Metrics found it, traces located it, logs explained it.</div>
+<div class="kp"><b>✅ Remember</b><ul><li>Metrics=Prometheus/Grafana, Logs=Loki, Traces=OTel+Tempo/Jaeger. Don't swap them.</li><li>OpenShift gives you a managed Prometheus stack on day one — you rarely start from zero.</li></ul></div>` },
+
+      { id: 'rh-secure', title: '14 · Secure, regulated & air-gapped', body: `
+<div class="plain"><b>The compliance-heavy part of the JD.</b> Regulated customers (banks, gov, defence) need proof, isolation, and often no internet at all.</div>
+<p><b>Air-gapped / disconnected install</b> — the core moves:</p>
+<ul>
+<li>Mirror the release payload, operator catalogs and images with <code>oc-mirror</code> into an internal <b>mirror registry</b> (mirror-registry / Quay) from a connected host.</li>
+<li>Redirect all pulls to the mirror via <b>ImageDigestMirrorSet</b> / ImageContentSourcePolicy.</li>
+<li>Supply internal DNS + NTP, and a mirrored <b>Private Automation Hub</b> for Ansible content.</li>
+<li><b>Zero outbound internet</b> is the point — don't leave it "open just in case."</li>
+</ul>
+<p><b>Supply-chain & runtime security:</b></p>
+<ul>
+<li><b>Quay</b> registry + <b>Clair</b> scanning + image <b>signing</b>; enforce signature/allowed-registry policy at admission (cosign/sigstore) so unsigned or untrusted images are rejected; gate in CI.</li>
+<li><b>Advanced Cluster Security (ACS / StackRox)</b> — Kubernetes-native security across build/deploy/runtime: vuln & config risk, CIS checks, NetworkPolicy recommendations, admission control, and <b>runtime threat detection</b>, fleet-wide.</li>
+<li><b>Compliance Operator</b> — scheduled OpenSCAP scans against named profiles (CIS, PCI-DSS, NIST 800-53), pass/fail evidence + auto-remediation. Turns audit from a quarterly scramble into continuous proof.</li>
+<li><b>Identity</b> — federate OpenShift's OAuth to corporate SSO (AD/LDAP, SAML, OIDC, Keycloak/RHBK); map groups to RBAC. Never share kubeadmin.</li>
+</ul>
+<p><b>Fleet scale — RHACM</b> (Advanced Cluster Management): one pane to provision, observe and <b>govern by policy</b> across dozens of clusters and edge sites, with GitOps-driven app placement. It keeps clusters <i>separate</i> (blast-radius/isolation) while enforcing consistency — it does not merge them.</p>
+<div class="eg"><b>📝 Edge example (sovereignty).</b> Many sites need local, low-latency LLM inference with intermittent links and data that can't leave. Design: single-node/small OpenShift with GPUs at each site serving via KServe/vLLM (data stays local), models <b>quantised</b> to fit edge accelerators, all pushed and governed centrally by <b>RHACM + GitOps</b>. Round-tripping raw data to a central cloud API is the wrong answer — it breaks sovereignty and latency.</div>` },
+
+      { id: 'rh-playbook', title: '15 · The CSE playbook + free labs & videos', body: `
+<div class="plain"><b>The behaviours that pass a senior CSE interview</b> — and where to get hands-on for free.</div>
+<p><b>Discovery before design.</b> When a customer says "we want AI on Kubernetes," you don't send a mega reference architecture. You run discovery: business outcome + success metrics, existing skills/estate, <b>data gravity & sovereignty</b>, latency/SLA, security/compliance constraints, budget, timeline. Then right-size the blueprint to <i>those</i>.</p>
+<p><b>Scope a POC properly.</b> Tightly scoped, tied to the customer's real use case and highest-risk assumption, fixed timebox, and an agreed definition of "pass" <i>before</i> delivery teams engage. No open-ended "just explore," no "show every feature."</p>
+<p><b>Be a trusted advisor, not a yes-machine.</b> If the customer proposes something risky, surface it with evidence, lay out trade-offs and a recommended alternative, and let them decide. Advocacy for their success beats a short-term yes.</p>
+<p><b>Switch registers.</b> To a CFO: time-to-value, risk reduction, TCO, consistency, support. To engineers: the architecture. Reading the room is in the JD.</p>
+<div class="eg"><b>📝 STAR stories to prepare.</b> Have 3–4 ready in Situation-Task-Action-Result form: a design you led, a POC you scoped and won/lost (and why), a time you told a customer "no," and a complex idea you made simple for a non-technical audience. Map each to a JD bullet.</div>
+<div class="kp"><b>🧪 Free hands-on labs (do these — nothing beats touching it)</b><ul>
+<li><b>Developer Sandbox for OpenShift</b> — free 30-day shared cluster, no credit card, includes <b>OpenShift AI</b>, Pipelines, Virtualization, Serverless: <a href="https://developers.redhat.com/developer-sandbox">developers.redhat.com/developer-sandbox</a> and <a href="https://developers.redhat.com/developer-sandbox/get-started">get-started</a>.</li>
+<li><b>Try OpenShift</b> (ROSA demo, trials): <a href="https://www.redhat.com/en/technologies/cloud-computing/openshift/try-it">redhat.com/.../openshift/try-it</a>.</li>
+<li><b>Red Hat interactive labs & learning paths</b>: <a href="https://developers.redhat.com/learn">developers.redhat.com/learn</a> and the AI experiences kiosk <a href="https://www.redhat.com/en/interactive-experiences/kiosk/ai">redhat.com/.../kiosk/ai</a>.</li>
+<li><b>Ansible — free technical overview (AU094/DO007)</b>, on-demand videos on AAP 2.5: <a href="https://www.redhat.com/en/services/training/au094-ansible-essentials-simplicity-automation-technical-overview">redhat.com/.../au094</a>, plus the <a href="https://www.redhat.com/en/resources/ansible-automation-platform-skills-path">AAP skills path</a>.</li>
+</ul></div>
+<div class="kp"><b>📺 Video & reading (authoritative, stays current)</b><ul>
+<li><b>Red Hat YouTube</b>: <a href="https://www.youtube.com/@RedHat">youtube.com/@RedHat</a> · <b>Ansible</b>: <a href="https://www.youtube.com/@AnsibleAutomation">youtube.com/@AnsibleAutomation</a> (search "OpenShift AI model serving", "KServe vLLM", "Event-Driven Ansible demo").</li>
+<li><b>OpenShift docs</b>: <a href="https://docs.redhat.com/en/documentation/openshift_container_platform">docs.redhat.com/.../openshift_container_platform</a> · <b>OpenShift AI docs</b> (model serving / KServe / vLLM): <a href="https://docs.redhat.com/en/documentation/red_hat_openshift_ai">docs.redhat.com/.../red_hat_openshift_ai</a>.</li>
+<li><b>Upstream projects</b> worth a skim: <a href="https://kserve.github.io/website/">KServe</a>, <a href="https://docs.vllm.ai">vLLM</a>, <a href="https://argo-cd.readthedocs.io">Argo CD</a>.</li>
+<li><b>RHACM</b> (multi-cluster): <a href="https://www.redhat.com/en/technologies/management/advanced-cluster-management">redhat.com/.../advanced-cluster-management</a>.</li>
+</ul></div>
+<div class="trap"><b>⚠️ Final traps</b><ul><li>Leading with technology instead of the customer's outcome.</li><li>Open-ended POCs with no pass/fail — they erode trust and never close.</li><li>Agreeing with a risky customer choice to be liked. Honesty, with evidence, is the senior move.</li></ul></div>
+<p><b>Now drill the quiz.</b> Run it at <i>Interview</i> pace, reveal the "Why" on every question even when you're right, and keep going until Hard/Extreme feel routine.</p>` },
+    ],
+  };
+
   if (typeof module !== 'undefined' && module.exports) module.exports = S;
   else root.STUDY_NOTES = S;
 })(this);

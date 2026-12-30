@@ -9,10 +9,11 @@ A personal practice platform with five tracks. Switch between them with the tabs
 | 🐳 **Docker & Terraform** | Write Dockerfiles, Compose files, nginx/mosquitto configs, HCL and CLI commands | Acceptance criteria, checked like a strict code review | 20 mini-projects (10 Docker, 10 Terraform) |
 | 🔐 **Service Auth & TLS** | Concept quiz: mTLS, PKI, JWT/JWKS, OAuth, SPIFFE, DPoP, zero trust | Single answer or "select all that apply", with explanations | 30 questions |
 | 🤖 **AI & Architecture** | Concept quiz: ML basics, LLMs, LangChain/LangGraph, MCP, RAG variants, inference, system and cloud architecture | Single answer or "select all that apply", with explanations | 49 questions |
+| 🎩 **Red Hat / OpenShift & Ansible** | Concept quiz for the Red Hat **Customer Success Engineer / Solution Architect** interview: OpenShift vs Kubernetes, multi-tenancy/SCC/RBAC, networking & storage, operators, OpenShift AI (KServe/vLLM, GPU, MIG), Ansible Automation Platform (controller, EE, EDA), GitOps (Argo CD), observability, and secure/air-gapped/regulated design | Single answer or "select all that apply", with explanations | 61 questions + 16 study-note topics |
 
 ### 📖 Study Notes
 
-Read-before-you-practise material, reachable from the **📖 Study Notes** button. A table-of-contents reader with teaching notes per track (47 topics, ~53 min total): concepts, worked examples, **Key points** and **Common traps** boxes that map to the actual quiz distractors. Switch tracks inside the reader, then hit **Start the questions →**. The two quiz tracks (Service Auth & TLS, AI & Architecture) are the richest, since reading there most directly lifts your score. You can still jump straight into any track.
+Read-before-you-practise material, reachable from the **📖 Study Notes** button. A table-of-contents reader with teaching notes per track (72 topics, ~92 min total): concepts, worked examples, **Key points** and **Common traps** boxes that map to the actual quiz distractors. The Red Hat track's notes double as a full interview course — guided tutorials, real-world examples, an **interview answer** per topic, and a closing CSE playbook with free hands-on labs and curated video links. Switch tracks inside the reader, then hit **Start the questions →**. The two quiz tracks (Service Auth & TLS, AI & Architecture) are the richest, since reading there most directly lifts your score. You can still jump straight into any track.
 
 ### 🧪 Test Lab (every SQL, Python and Docker & Terraform item)
 

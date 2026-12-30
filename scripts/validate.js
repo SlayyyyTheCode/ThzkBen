@@ -20,6 +20,7 @@ const PY_QUESTIONS = require(pub('js/py-questions.js'));
 const PY_PROJECTS = require(pub('js/py-projects.js'));
 const DEVOPS = require(pub('js/devops-projects.js'));
 const { SEC_QUESTIONS, AI_QUESTIONS } = require(pub('js/quizzes.js'));
+const RH_QUESTIONS = require(pub('js/rh-questions.js'));
 const { compare } = require(pub('js/grader.js'));
 const { runChecks } = require(pub('js/config-checker.js'));
 const PY_HARNESS = require(pub('js/py-harness.js'));
@@ -174,7 +175,7 @@ function validateLessons() {
 
 function validateNotes() {
   const NOTES = require(pub('js/study-notes.js'));
-  const tracks = ['sql', 'python', 'devops', 'security', 'ai'];
+  const tracks = ['sql', 'python', 'devops', 'security', 'ai', 'redhat'];
   let topics = 0, words = 0;
   for (const k of tracks) {
     const d = NOTES[k];
@@ -217,6 +218,7 @@ function validateQuiz(name, items, expected) {
   validateDevops();
   validateQuiz('Security', SEC_QUESTIONS, 30);
   validateQuiz('AI', AI_QUESTIONS, 49);
+  validateQuiz('RedHat', RH_QUESTIONS);
   validatePlaylists();
   validateLessons();
   validateNotes();
