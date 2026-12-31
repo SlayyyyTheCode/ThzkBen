@@ -1520,7 +1520,7 @@ output "arn" { value = aws_s3_bucket.data.arn }   # a result to show</pre>
 <ul>
 <li><b>Workbenches</b> — containerised Jupyter dev environments (PyTorch / TensorFlow / CUDA images) running as pods, with a PVC and optional GPU. Reproducible notebooks without laptop toolchain drift.</li>
 <li><b>Data-science pipelines</b> — ML workflows as versioned DAGs (built on Kubeflow Pipelines / Argo Workflows): data prep → train → evaluate → register → deploy. Turns "worked in my notebook" into reproducible, re-runnable automation.</li>
-<li><b>Model serving</b> — <b>KServe</b> (single-model, incl. <b>vLLM</b> for LLMs) and <b>ModelMesh</b> (multi-model density). Covered next topic.</li>
+<li><b>Model serving</b> — <b>KServe</b> single-model (incl. <b>vLLM</b> for LLMs). The old <b>ModelMesh</b> multi-model platform is deprecated (RHOAI 2.19) and removed in 3.x. Covered next topic.</li>
 <li><b>Model registry</b> — the system of record: versions, lineage, stage (dev/staging/prod), metrics, artifact location. Governed promotion, clean rollback, audit.</li>
 <li><b>Distributed training</b> — <b>CodeFlare + KubeRay</b> (Ray clusters) with <b>Kueue</b> for fair-share GPU queuing; PyTorch FSDP / DeepSpeed across nodes.</li>
 <li><b>ISV ecosystem</b> — certified partners (NVIDIA, Starburst, etc.) integrated as operators.</li>
@@ -1530,13 +1530,14 @@ output "arn" { value = aws_s3_bucket.data.arn }   # a result to show</pre>
 
       { id: 'rh-serving', title: '8 · Model serving: KServe, vLLM, scaling', body: `
 <div class="plain"><b>Getting a trained model to answer requests, at the right cost and latency.</b> This is the highest-value deep-dive for an AI-focused CSE.</div>
-<p><b>Two serving platforms, two jobs:</b></p>
+<p><b>KServe is the platform; ModelMesh is legacy:</b></p>
 <ul>
 <li><b>KServe single-model</b> — one model per endpoint with its own resources and autoscaling. The choice for <b>large models / LLMs</b>. You deploy an <b>InferenceService</b> CR (model location, runtime, GPU, scaling) and KServe reconciles it into serving pods + routing.</li>
-<li><b>ModelMesh multi-model</b> — pack <i>many small</i> models behind shared servers for density. Right when you have hundreds of tiny models.</li>
+<li><b>ModelMesh multi-model</b> (packing many tiny models behind shared servers for density) is <b>deprecated since RHOAI 2.19 and removed in the 3.x line</b> — treat it as legacy and migrate those cases to KServe. Name it in an interview so they know you track the roadmap, then move on.</li>
+<li><b>Deployment mode within KServe:</b> <b>Serverless</b> (Knative) vs <b>RawDeployment</b> (plain Kubernetes). Red Hat <b>deprecated the Serverless mode (2.25)</b> in favour of RawDeployment, so new builds target RawDeployment.</li>
 </ul>
 <p><b>Why vLLM</b> (the KServe ServingRuntime for LLMs): <b>PagedAttention</b> manages the KV-cache like virtual memory (less waste, longer contexts per GPU); <b>continuous batching</b> keeps the GPU busy across concurrent requests; and it exposes an <b>OpenAI-compatible API</b>. Newer RHOAI adds <b>llm-d</b> for distributed LLM inference across GPUs/nodes and a Gateway API path.</p>
-<p><b>Scaling trade-off</b> (classic architect question): KServe on Knative scales on request load and can <b>scale-to-zero</b> — free GPUs when idle, at the cost of <b>cold starts</b> (model reload + GPU warm-up). Use scale-to-zero for bursty/rare models; keep <code>min-replicas≥1</code> for latency-SLA models.</p>
+<p><b>Scaling trade-off</b> (classic architect question): <b>scale-to-zero</b> frees GPUs when a model is idle at the cost of <b>cold starts</b> (model reload + GPU warm-up) — use it for bursty/rare models and keep <code>min-replicas≥1</code> for latency-SLA models. Currency note: scale-to-zero came from the Knative-based <b>Serverless</b> mode, now deprecated; on <b>RawDeployment</b> you drive autoscaling with HPA or <b>KEDA</b> (KEDA can scale to zero on a custom metric). Say the trade-off AND that you know the mode is changing.</p>
 <div class="eg"><b>📝 Say this.</b> "For a spiky internal tool I'd use KServe serverless with scale-to-zero to save GPU spend, accepting a few seconds of cold start. For a customer-facing endpoint with a latency SLA, I'd pin min-replicas and use vLLM's continuous batching to hold throughput up under load."</div>
 <div class="trap"><b>⚠️ Traps</b><ul><li>"KServe is deprecated" — false; it's the strategic single-model platform.</li><li>Scale-to-zero on a latency-critical endpoint. Cold starts will blow the SLA.</li><li>Thinking vLLM removes the need for a GPU. It makes GPU use efficient, not optional.</li></ul></div>` },
 
@@ -1602,8 +1603,8 @@ output "arn" { value = aws_s3_bucket.data.arn }   # a result to show</pre>
 <div class="plain"><b>The compliance-heavy part of the JD.</b> Regulated customers (banks, gov, defence) need proof, isolation, and often no internet at all.</div>
 <p><b>Air-gapped / disconnected install</b> — the core moves:</p>
 <ul>
-<li>Mirror the release payload, operator catalogs and images with <code>oc-mirror</code> into an internal <b>mirror registry</b> (mirror-registry / Quay) from a connected host.</li>
-<li>Redirect all pulls to the mirror via <b>ImageDigestMirrorSet</b> / ImageContentSourcePolicy.</li>
+<li>Mirror the release payload, operator catalogs and images with <code>oc-mirror v2</code> into an internal <b>mirror registry</b> (mirror-registry / Quay) from a connected host.</li>
+<li>Redirect all pulls to the mirror via <b>ImageDigestMirrorSet (IDMS)</b> / ImageTagMirrorSet — these replace the legacy <b>ImageContentSourcePolicy (ICSP)</b> that oc-mirror v1 used.</li>
 <li>Supply internal DNS + NTP, and a mirrored <b>Private Automation Hub</b> for Ansible content.</li>
 <li><b>Zero outbound internet</b> is the point — don't leave it "open just in case."</li>
 </ul>
