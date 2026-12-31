@@ -233,15 +233,15 @@
     answer: [1], hint: 'It is the data scientist\'s notebook pod.',
     explain: 'A workbench is a notebook server pod from a chosen image (minimal, PyTorch, TensorFlow, CUDA, etc.) with a PVC for the user\'s work and optional accelerators. It gives reproducible, isolated dev environments without each scientist managing their own laptop toolchain.' });
 
-  q({ id: 142, title: 'KServe Single-Model vs ModelMesh', difficulty: 'Hard', tags: ['OpenShift AI', 'model serving', 'KServe'],
-    prompt: 'OpenShift AI offers single-model serving (KServe) and multi-model serving (ModelMesh). When do you pick each?',
+  q({ id: 142, title: 'KServe, ModelMesh & Deployment Modes', difficulty: 'Hard', tags: ['OpenShift AI', 'model serving', 'KServe'],
+    prompt: 'Which statements reflect the <b>current</b> direction of OpenShift AI model serving? Select all that apply.',
     options: [
-      'Always ModelMesh; KServe is deprecated',
-      'KServe single-model: one model per endpoint with its own resources/autoscaling — the choice for large models/LLMs (e.g. vLLM runtime). ModelMesh multi-model: pack many small models behind shared servers for density when you have lots of tiny models',
-      'They are identical',
-      'KServe is only for CPU, ModelMesh only for GPU'],
-    answer: [1], hint: 'Big models want isolation and scale; many tiny models want density.',
-    explain: 'Single-model serving (KServe) gives each model its own InferenceService with dedicated resources and autoscaling — right for LLMs and large models via runtimes like vLLM. ModelMesh maximises density for many small models sharing servers. Newer RHOAI emphasises KServe (and llm-d for distributed LLM inference).' });
+      'Single-model serving (KServe) is the strategic platform; each model gets its own InferenceService with dedicated resources/autoscaling — the choice for large models/LLMs via runtimes like vLLM',
+      'The ModelMesh multi-model platform is deprecated (since RHOAI 2.19) and removed in the 3.x line — "many small models" use cases should migrate to KServe',
+      'KServe runs in two modes — Serverless (Knative-based) and RawDeployment (plain Kubernetes) — and Red Hat has deprecated the Serverless mode in favour of RawDeployment',
+      'ModelMesh is the recommended default for new large-model deployments'],
+    answer: [0, 1, 2], hint: 'KServe is where it\'s going; both ModelMesh and the Knative-Serverless mode are on the way out.',
+    explain: 'The real-world trajectory: KServe single-model is strategic; ModelMesh (multi-model) is deprecated from 2.19 and dropped in 3.x; and within KServe the Knative-based Serverless mode is deprecated (2.25) in favour of RawDeployment. For an interview, lead with KServe + vLLM and show you know ModelMesh is legacy — recommending ModelMesh for a new large model is the dated/wrong answer.' });
 
   q({ id: 143, title: 'Why vLLM for LLM Serving', difficulty: 'Hard', tags: ['OpenShift AI', 'model serving', 'vLLM', 'inference'],
     prompt: 'OpenShift AI ships vLLM as a KServe ServingRuntime for LLMs. What does vLLM give you that a naive serving loop does not? Select all that apply.',
@@ -294,14 +294,24 @@
     explain: 'RHOAI\'s distributed workloads use CodeFlare + KubeRay (Ray clusters) and Kueue for gang/fair-share scheduling, running PyTorch FSDP/DeepSpeed across nodes. This is the architecture answer for "model won\'t fit on one GPU" — definitely not a single CPU notebook cell.' });
 
   q({ id: 148, title: 'Autoscaling Inference & Scale-to-Zero', difficulty: 'Hard', tags: ['OpenShift AI', 'serving', 'cost'],
-    prompt: 'A customer wants GPU inference endpoints that cost nothing when idle but handle bursts. What do you design?',
+    prompt: 'A customer wants GPU inference endpoints that cost nothing when idle but handle bursts. How do you reason about it?',
     options: [
       'A fixed Deployment of 10 replicas running 24/7',
-      'KServe serverless (Knative) with request-based autoscaling and scale-to-zero for spiky/low-traffic models, accepting cold-start latency; use min-replicas>0 for latency-critical ones',
+      'Scale-to-zero for spiky/low-traffic models (free the GPU when idle) accepting cold-start latency, and keep min-replicas>0 for latency-SLA models; just know the mechanism is shifting',
       'Scale-to-zero on every model with no exceptions, ignoring latency',
       'Remove all limits and let it burst freely'],
     answer: [1], hint: 'Scale-to-zero saves money but adds cold starts — reserve it for the right models.',
-    explain: 'KServe on Knative scales on concurrency/RPS and can scale to zero for bursty or rarely used models to free GPUs, at the cost of cold-start latency (model load + GPU warm-up). Latency-SLA models keep min-replicas≥1. Articulating that trade-off is exactly the architect-level reasoning interviewers probe.' });
+    explain: 'The trade-off is the point: scale-to-zero frees GPUs for bursty/rare models at the cost of cold starts (model reload + GPU warm-up), while latency-SLA models keep min-replicas≥1. Currency note: scale-to-zero came from KServe\'s Knative-based Serverless mode, which Red Hat has deprecated (RHOAI 2.25) in favour of RawDeployment; on RawDeployment you drive autoscaling with HPA or KEDA (KEDA can scale to zero on a custom metric). Show the reasoning AND that you know the mode is changing.' });
+
+  q({ id: 149, title: 'Distributed Inference (llm-d)', difficulty: 'Extreme', tags: ['OpenShift AI', 'serving', 'vLLM', 'llm-d'],
+    prompt: 'A model is too large or too busy to serve from a single GPU/node and needs high-throughput, multi-node inference. What does OpenShift AI\'s llm-d give you? Select all that apply.',
+    options: [
+      'A Kubernetes-native distributed LLM serving stack (vLLM + KServe) that spreads a model across multiple GPUs/nodes',
+      'Inference-aware request routing (an endpoint picker, e.g. KV-cache-aware) and prefill/decode disaggregation to raise throughput and GPU utilisation',
+      'A Gateway API data path for LLM traffic (via Red Hat Connectivity Link)',
+      'A way to run large models on a single CPU with no GPU'],
+    answer: [0, 1, 2], hint: 'Distributed vLLM across nodes, with smart routing — not a CPU trick.',
+    explain: 'llm-d is Red Hat\'s Kubernetes-native distributed inference stack (vLLM + the KServe LLMInferenceService controller + an endpoint-picker router + a Gateway API path). It targets models too big or too busy for one GPU/node: multi-node serving, KV-cache-aware routing and prefill/decode disaggregation. It still needs accelerators — it is not a CPU workaround. This is the current-generation answer to "scale LLM inference beyond one box."' });
 
   /* ============================ GPUs & INFRASTRUCTURE ============================ */
   q({ id: 150, title: 'NVIDIA GPU Operator', difficulty: 'Medium', tags: ['GPU', 'operators', 'infrastructure'],
@@ -500,12 +510,12 @@
   q({ id: 200, title: 'Disconnected / Air-Gapped Install', difficulty: 'Extreme', tags: ['regulated', 'air-gapped', 'architecture'],
     prompt: 'You must install and run OpenShift in a fully air-gapped (no internet) secure facility. Which are core to the design? Select all that apply.',
     options: [
-      'A mirror registry (e.g. mirror-registry/Quay) holding mirrored release images, operator catalogs and sample images, populated via oc-mirror from a connected host',
-      'ImageContentSourcePolicy / ImageDigestMirrorSet so the cluster pulls from the internal mirror instead of the internet',
+      'A mirror registry (e.g. mirror-registry/Quay) holding mirrored release images, operator catalogs and sample images, populated via oc-mirror v2 from a connected host',
+      'ImageDigestMirrorSet (IDMS) / ImageTagMirrorSet so the cluster pulls from the internal mirror instead of the internet (these replace the legacy ImageContentSourcePolicy)',
       'An internal time source, DNS, and a mirrored Private Automation Hub for Ansible content',
       'Leaving nodes with open outbound internet "just in case"'],
     answer: [0, 1, 2], hint: 'Mirror everything inside; redirect pulls to the mirror; no outbound internet.',
-    explain: 'Air-gapped installs mirror release payload, operator catalogs and images with oc-mirror into an internal registry, then redirect pulls via ImageDigestMirrorSet/ICSP, and supply internal DNS/NTP and a private hub for Ansible. The whole point is zero outbound internet — leaving it open defeats the control.' });
+    explain: 'Air-gapped installs mirror release payload, operator catalogs and images with oc-mirror v2 into an internal registry, then redirect pulls via ImageDigestMirrorSet/ImageTagMirrorSet (which replaced the older ICSP), and supply internal DNS/NTP and a private hub for Ansible. The whole point is zero outbound internet — leaving it open defeats the control.' });
 
   q({ id: 201, title: 'Image Trust & Signing', difficulty: 'Hard', tags: ['security', 'supply chain', 'Quay'],
     prompt: 'How do you ensure only trusted, scanned images run in a regulated cluster? Select all that apply.',
