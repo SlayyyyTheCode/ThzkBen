@@ -638,6 +638,87 @@
     answer: [1], hint: 'Name the risk with evidence, offer the alternative, let them decide.',
     explain: 'Client advocacy means telling customers what they need to hear, backed by evidence and alternatives, not just what they want to hear. Silent agreement creates failed deployments and lost trust; condescension loses the room. Informed, respectful honesty is the senior behaviour the role rewards.' });
 
+  /* ============================ KUBERNETES / OPENSHIFT TROUBLESHOOTING ============================ */
+  q({ id: 230, title: 'The Debug Method', difficulty: 'Medium', tags: ['troubleshooting', 'method'],
+    prompt: 'A pod is misbehaving and you don\'t know why. What is the fastest systematic first move on OpenShift?',
+    options: [
+      'Delete the cluster and reinstall',
+      '<code>oc describe pod</code> (read the Events at the bottom) and <code>oc logs</code> (add <code>--previous</code> for a crashed container) — events tell you the scheduling/image/mount layer, logs tell you the app layer',
+      'Restart every node',
+      'Immediately raise CPU/memory limits and hope'],
+    answer: [1], hint: 'describe → Events, logs → app. Narrow which layer first.',
+    explain: 'Because failures live in different layers, you narrow before you fix: <code>oc describe pod</code> surfaces Events (scheduling, image pull, volume mount, probes); <code>oc logs --previous</code> shows why a container exited. Only once the layer is known do you act. Guessing (bump limits, restart nodes) wastes the interview — the signal that you debug methodically is what they\'re scoring.' });
+
+  q({ id: 231, title: 'CrashLoopBackOff', difficulty: 'Medium', tags: ['troubleshooting', 'pods'],
+    prompt: 'A pod cycles in <code>CrashLoopBackOff</code>. What does that actually mean and how do you find the cause?',
+    options: [
+      'The image can\'t be pulled',
+      'The container starts then exits/crashes repeatedly, so the kubelet backs off and retries with growing delay; read <code>oc logs --previous</code> and check for a bad config/missing secret or a failing liveness probe',
+      'The node is out of disk',
+      'The Service selector is wrong'],
+    answer: [1], hint: 'It started and died — so look at why it exited, not at image pulling.',
+    explain: 'CrashLoopBackOff means the container ran and exited non-zero again and again (the "backoff" is the growing retry delay). The cause is almost always inside: a missing env/Secret/ConfigMap, a bad command, an unmet dependency, or a liveness probe killing a slow starter. <code>oc logs --previous</code> shows the last death. Contrast with ImagePullBackOff, where it never started at all.' });
+
+  q({ id: 232, title: 'ImagePullBackOff', difficulty: 'Medium', tags: ['troubleshooting', 'registry', 'air-gapped'],
+    prompt: 'Pods are stuck in <code>ImagePullBackOff</code> / <code>ErrImagePull</code>. Which are plausible root causes? Select all that apply.',
+    options: [
+      'Wrong image name or tag (typo, or the tag doesn\'t exist)',
+      'Missing/invalid registry pull secret (private registry auth failed)',
+      'In a disconnected cluster, the image isn\'t in the mirror registry or the IDMS mirror mapping is missing',
+      'The container started but its liveness probe failed'],
+    answer: [0, 1, 2], hint: 'The container never started — the node couldn\'t get the image.',
+    explain: 'ImagePullBackOff is a pre-start failure: the node can\'t fetch the image. Usual causes: a bad name/tag, missing/expired pull secret for a private registry, or — in air-gapped clusters — the image not mirrored or no IDMS mapping pointing pulls at the internal registry. A failing liveness probe is a *post*-start symptom (that\'s CrashLoopBackOff), so it\'s the wrong bucket.' });
+
+  q({ id: 233, title: 'Pod Stuck Pending', difficulty: 'Hard', tags: ['troubleshooting', 'scheduling'],
+    prompt: 'A pod sits in <code>Pending</code> and never schedules. <code>oc describe pod</code> shows "0/6 nodes are available". What are the usual reasons? Select all that apply.',
+    options: [
+      'Insufficient allocatable CPU/memory for the pod\'s requests on any node',
+      'A nodeSelector/affinity or a GPU request that no node satisfies, or a taint with no matching toleration',
+      'Its PVC is unbound, so the pod can\'t be placed',
+      'The application threw an exception on startup'],
+    answer: [0, 1, 2], hint: 'Pending = the scheduler found nowhere to put it — read the describe Events.',
+    explain: 'Pending is a *scheduling* failure, so the fix follows the reason in the Events: no node has room for the requests (scale up / lower requests), no node matches the selector/affinity or tolerates the taint (e.g. a <code>nvidia.com/gpu</code> request with no free GPU node), or an unbound PVC blocks placement. An app exception happens only after scheduling — that\'s CrashLoopBackOff, not Pending.' });
+
+  q({ id: 234, title: 'PVC Stuck Pending', difficulty: 'Hard', tags: ['troubleshooting', 'storage'],
+    prompt: 'A PersistentVolumeClaim stays <code>Pending</code> and the pod won\'t start. Most likely causes?',
+    options: [
+      'The app logged an error',
+      'No default/named StorageClass or no working provisioner to create the volume, or the requested access mode (e.g. RWX) isn\'t supported by the backend',
+      'The Route is misconfigured',
+      'RBAC denies the user API access'],
+    answer: [1], hint: 'Nothing provisioned the volume — or the access mode is impossible on that backend.',
+    explain: 'A PVC binds when a provisioner creates a matching PV. It hangs when there\'s no (default) StorageClass, the provisioner is broken, or you asked for an access mode the backend can\'t give — classically <b>RWX on block storage that only does RWO</b>. The fix is to name a class that supports the mode (e.g. CephFS/ODF or NFS for RWX), because the access mode, not just capacity, has to be satisfiable.' });
+
+  q({ id: 235, title: 'Service Returns Nothing', difficulty: 'Hard', tags: ['troubleshooting', 'networking'],
+    prompt: 'A Service is up but requests time out or get connection-refused, and <code>oc get endpoints</code> shows none. What happened?',
+    options: [
+      'The cluster is down',
+      'The Service\'s label selector doesn\'t match any ready pods (wrong labels, or pods failing readiness), so it has no endpoints to load-balance to',
+      'You need a bigger node',
+      'DNS is always the cause'],
+    answer: [1], hint: 'A Service with no endpoints has nothing behind it — check the selector and pod readiness.',
+    explain: 'A Service builds its endpoint list from pods whose labels match its selector AND that pass their readiness probe. No endpoints means either the selector/labels don\'t match or the pods aren\'t Ready. Fix the label mismatch or the readiness failure — because the Service is only a stable front door; if nothing healthy is behind it, traffic has nowhere to go. (A NetworkPolicy default-deny is the next suspect if endpoints exist but calls still fail.)' });
+
+  q({ id: 236, title: 'DNS / Connectivity Fails', difficulty: 'Hard', tags: ['troubleshooting', 'networking', 'DNS'],
+    prompt: 'Pod A can\'t reach pod B by its Service name. Endpoints exist and B is healthy. What do you check, in order?',
+    options: [
+      'Reinstall the cluster',
+      'In-cluster DNS name is right (<code>service.namespace.svc</code>), CoreDNS is healthy, then whether a <b>NetworkPolicy</b> default-deny is blocking A→B, then the EgressFirewall if B is external',
+      'Add more CPU to pod A',
+      'Change the StorageClass'],
+    answer: [1], hint: 'Name resolution first, then policy. Most "DNS" issues are actually NetworkPolicy.',
+    explain: 'Work the layers: confirm the DNS name and that CoreDNS resolves it, then — because a flat cluster becomes default-deny once you add policy — check whether a NetworkPolicy blocks the A→B path (the most common "it\'s DNS" that isn\'t). For external targets, the EgressFirewall is the gate. Narrowing layer by layer beats random changes and shows the interviewer a real mental model.' });
+
+  q({ id: 237, title: 'OOMKilled', difficulty: 'Medium', tags: ['troubleshooting', 'capacity'],
+    prompt: 'A container keeps getting <code>OOMKilled</code> (exit 137). What is happening and what are the trade-offs in fixing it?',
+    options: [
+      'The CPU limit is too low; raise CPU',
+      'It exceeded its memory limit and the kernel killed it; either raise the memory limit (costs capacity/scheduling room) or fix the leak/right-size the workload (better, but needs investigation)',
+      'The image is corrupt',
+      'DNS failed'],
+    answer: [1], hint: 'Exit 137 = killed for memory, not CPU. CPU over-limit throttles instead.',
+    explain: 'OOMKilled means the container hit its memory limit and was killed (exit 137). Note the contrast the interview wants: memory over-limit is fatal (killed), CPU over-limit only throttles (slow). The trade-off: bumping the limit is fast but consumes node capacity and can worsen scheduling/bin-packing, whereas finding the leak or right-sizing is the durable fix. Saying both — and picking based on whether it\'s a leak or genuine growth — is the defensible answer.' });
+
   /* Order by difficulty tier, then renumber 1..n (same as the AI track). */
   const RANK = { Easy: 0, Medium: 1, Hard: 2, Extreme: 3 };
   RH.sort((x, y) => RANK[x.difficulty] - RANK[y.difficulty] || x.id - y.id);
