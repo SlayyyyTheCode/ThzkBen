@@ -1475,6 +1475,7 @@ output "arn" { value = aws_s3_bucket.data.arn }   # a result to show</pre>
 <li>RBAC → API; SCC → runtime privilege; NetworkPolicy → connectivity. Three planes.</li>
 <li>ResourceQuota = namespace budget; LimitRange = per-pod rule.</li>
 </ul></div>
+<div class="eg"><b>🎯 Say this.</b> "For multi-tenancy I start with Projects plus ResourceQuota and LimitRange, then a default-deny NetworkPolicy — because a namespace alone is only <i>logical</i> isolation; the kernel and control plane are still shared. If the customer is regulated I escalate to dedicated node pools or separate clusters under RHACM, trading some efficiency for real blast-radius isolation. The decision hinges on their compliance bar, not a default."</div>
 <div class="trap"><b>⚠️ Trap.</b> "A namespace per tenant is enough for strict regulatory isolation." No — a bare namespace is logical only; regulators want network default-deny, node isolation, and often separate clusters.</div>` },
 
       { id: 'rh-net', title: '4 · Networking: Routes, OVN & policy', body: `
@@ -1501,6 +1502,7 @@ output "arn" { value = aws_s3_bucket.data.arn }   # a result to show</pre>
 </ul>
 <p><b>OpenShift Data Foundation (ODF)</b> = Ceph delivered as an operator, giving <b>block + RWX file + S3 object</b> storage inside the cluster. It's the go-to on bare metal / edge / disconnected where no cloud storage class exists (and the S3 bucket is handy for model artifacts).</p>
 <div class="eg"><b>📝 ML example.</b> Ten notebook pods and a training job must share one dataset volume concurrently. RWO block storage can't do it (single node). Answer: <b>RWX file storage</b> (CephFS via ODF, or NFS).</div>
+<div class="eg"><b>🎯 Say this.</b> "I pick the access mode from the workload, not habit: RWO block for a database because it wants one fast writer; RWX file (CephFS/ODF or NFS) for a shared training dataset because many pods on different nodes must write at once. The trade-off is that RWX file is slower per client than block — so I won't use it where a single owner needs maximum IOPS."</div>
 <div class="trap"><b>⚠️ Trap.</b> Assuming "any StorageClass works for shared access." The <i>access mode</i>, not the class alone, decides concurrency.</div>` },
 
       { id: 'rh-operators', title: '6 · Operators & the Day-2 story', body: `
@@ -1513,6 +1515,33 @@ output "arn" { value = aws_s3_bucket.data.arn }   # a result to show</pre>
 <p><b>Why it matters for the interview:</b> OpenShift itself, and nearly every add-on — GitOps, Pipelines, OpenShift AI, ODF, ACS, Compliance — ships as an Operator. "Day-1" is deploying something; "Day-2" is running it for years. Operators automate Day-2.</p>
 <div class="eg"><b>📝 Example.</b> You don't hand-upgrade a database across the fleet. You bump the CR's version; the operator orchestrates the rolling upgrade, backups and schema steps it was taught. In air-gapped clusters you mirror the operator catalog and use manual-approval channels.</div>
 <div class="kp"><b>✅ Remember</b><ul><li>CRD = schema; CR = instance; controller = the loop. Operator = CRD + controller + operational know-how.</li><li>OLM/OperatorHub = how operators are installed, versioned and upgraded.</li></ul></div>` },
+
+      { id: 'rh-troubleshoot', title: '6b · Troubleshooting common failures', body: `
+<div class="plain"><b>Interviewers don't want a memorised list — they want to see you <i>narrow the layer</i>.</b> Every pod failure lives in one layer: scheduling, image, config, app, network or storage. Find the layer first, then fix. Guessing (bump limits, restart nodes) signals you don't have a model.</div>
+<p><b>The method — two commands, in order:</b></p>
+<ul>
+<li><code>oc describe pod &lt;name&gt;</code> → read the <b>Events</b> at the bottom: they cover scheduling, image pull, volume mount and probes.</li>
+<li><code>oc logs &lt;name&gt; --previous</code> → why a container <i>exited</i> (the app layer). Then <code>oc get events</code>, <code>oc get endpoints</code>, <code>oc exec</code> to test from inside.</li>
+</ul>
+<p><b>The failures you must recognise on sight:</b></p>
+<ul>
+<li><b>CrashLoopBackOff</b> — container started then keeps dying. App layer: missing Secret/ConfigMap, bad command, or a liveness probe killing a slow starter. → <code>logs --previous</code>.</li>
+<li><b>ImagePullBackOff / ErrImagePull</b> — never started; node can't fetch the image. Wrong tag, missing pull secret, or (air-gapped) not mirrored / no IDMS mapping.</li>
+<li><b>Pending</b> — scheduler found nowhere to put it: not enough CPU/mem for the requests, no node matches nodeSelector/affinity or tolerates a taint (e.g. GPU), or an unbound PVC.</li>
+<li><b>PVC Pending</b> — no (default) StorageClass / broken provisioner, or an access mode the backend can't give (RWX on RWO-only block). → name a class that supports the mode.</li>
+<li><b>Service returns nothing</b> — <code>oc get endpoints</code> empty: selector doesn't match ready pods, or pods failing readiness.</li>
+<li><b>"DNS" failures</b> — check the name (<code>svc.namespace.svc</code>) and CoreDNS, but most are actually a <b>NetworkPolicy</b> default-deny blocking the path.</li>
+<li><b>OOMKilled (exit 137)</b> — hit the memory limit and was killed. (Memory over-limit = killed; CPU over-limit = only throttled.)</li>
+<li><b>CreateContainerConfigError</b> — a referenced ConfigMap/Secret doesn't exist.</li>
+<li><b>permission denied / won't run as root</b> — the <code>restricted-v2</code> SCC; fix the image to be non-root-friendly (see topic 3).</li>
+</ul>
+<div class="eg"><b>🎯 Say this (your debug framework out loud).</b> "I narrow by layer. <code>oc describe</code> first — the Events tell me if it's scheduling, image or mount. If it scheduled and crashed, <code>oc logs --previous</code> for the app error. I separate <i>never-started</i> failures (ImagePull, Pending) from <i>started-then-died</i> (CrashLoop, OOMKilled), because they point at completely different layers. For networking I check endpoints and DNS, then assume NetworkPolicy before blaming the cluster."</div>
+<div class="kp"><b>✅ Remember</b><ul>
+<li>Never-started = Pending (scheduling) or ImagePullBackOff (image). Started-then-died = CrashLoopBackOff or OOMKilled (app/memory).</li>
+<li>Service dead? <code>oc get endpoints</code>. "DNS" broken? Suspect NetworkPolicy. PVC stuck? Access mode vs backend.</li>
+<li>exit 137 = OOM (memory killed); CPU over-limit throttles, it doesn't kill.</li>
+</ul></div>
+<div class="trap"><b>⚠️ Trap.</b> Jumping to a fix (raise limits, restart) before reading the Events. The interviewer is scoring your <i>method</i>, not whether you can recite a fix.</div>` },
 
       { id: 'rh-rhoai', title: '7 · OpenShift AI (RHOAI) overview', body: `
 <div class="plain"><b>The model lifecycle, on the same platform as your apps.</b> OpenShift AI (formerly OpenShift Data Science) is an operator-delivered MLOps layer on OpenShift. This is the <i>centre of gravity</i> for this JD — know it cold.</div>
@@ -1554,6 +1583,7 @@ output "arn" { value = aws_s3_bucket.data.arn }   # a result to show</pre>
 <li><b>Time-slicing</b> — multiple pods share a GPU by interleaving in time, <b>no memory isolation</b>. Higher density, but noisy-neighbour risk → good for trusted, bursty dev workloads.</li>
 </ul>
 <div class="eg"><b>📝 Example.</b> A bank's shared inference cluster → MIG, so tenants get isolated slices with guaranteed memory. A research team's experiment pool on trusted workloads → time-slicing for cheap density.</div>
+<div class="eg"><b>🎯 Say this.</b> "For shared GPUs I choose by trust and compliance: MIG when tenants must be isolated, because it gives hardware-partitioned memory and predictable QoS; time-slicing for a trusted dev pool, because it's cheaper density but has no memory isolation, so a noisy neighbour can starve others. Multi-tenant or regulated → MIG; internal experimentation → time-slicing."</div>
 <div class="trap"><b>⚠️ Trap.</b> Treating MIG and time-slicing as equivalent. MIG isolates; time-slicing oversubscribes without isolation.</div>` },
 
       { id: 'rh-aap', title: '10 · Ansible Automation Platform', body: `
@@ -1567,6 +1597,7 @@ output "arn" { value = aws_s3_bucket.data.arn }   # a result to show</pre>
 <li><b>Event-Driven Ansible (EDA)</b> — <b>rulebooks</b> (sources → conditions → actions) listen to events (alerts, webhooks, Kafka) and trigger playbooks automatically → closed-loop auto-remediation.</li>
 </ul>
 <div class="eg"><b>📝 Example.</b> Prometheus fires "disk 90% full" → EDA rulebook matches → runs a cleanup playbook → ticket updated. No human in the loop. Elsewhere, one controller job template patches 5,000 RHEL hosts to a CIS baseline on a schedule, with full audit.</div>
+<div class="eg"><b>🎯 Say this.</b> "I reach for Ansible for everything around and into the cluster — provisioning, OS/network config, patching, CIS remediation — because it's agentless and idempotent, so it's safe to re-run and easy to get approved in locked-down estates. I don't use it to serve models or replace the scheduler; Kubernetes reconciles in-cluster state. EDA is how I close the loop when an event should trigger a playbook automatically."</div>
 <div class="kp"><b>✅ Remember</b><ul><li>Agentless + idempotent are the two words that signal you get Ansible.</li><li>EE = containerised runtime; Private Hub = signed internal content + air-gap; EDA = event→playbook.</li><li>Ansible's sweet spots: patching, CIS/STIG remediation, multi-vendor <b>network</b> automation, provisioning. <i>Not</i> serving models.</li></ul></div>` },
 
       { id: 'rh-ansible-ocp', title: '11 · Ansible + OpenShift together', body: `
